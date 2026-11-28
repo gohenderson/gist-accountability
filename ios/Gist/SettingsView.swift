@@ -45,6 +45,15 @@ struct SettingsView: View {
             }
 
             ProfilesSection()
+
+            if SyncthingEngine.available {
+                Section {
+                    NavigationLink("Syncthing (experiment)") { SyncthingSpikeView() }
+                        .accessibilityIdentifier("syncthing-experiment")
+                } footer: {
+                    Text("Gist's own Syncthing, for trying out automatic connections on the iPhone.")
+                }
+            }
         }
         .navigationTitle("Settings")
         .pageBar()
@@ -76,6 +85,17 @@ struct AboutView: View {
                     .font(.footnote)
                     .foregroundStyle(Theme.muted)
                 Link("Read the license", destination: URL(string: "https://github.com/gohenderson/gist-accountability/blob/main/LICENSE")!)
+            }
+
+            if SyncthingEngine.available {
+                Section {
+                    Text("Automatic connections use Syncthing (syncthing.net), © the Syncthing contributors, under the Mozilla Public License 2.0, unchanged. Gist's way of running it inside the app is modelled on Sushitrain's. Their source and licenses:")
+                        .font(.footnote)
+                        .foregroundStyle(Theme.muted)
+                        .accessibilityIdentifier("syncthing-notice")
+                    Link("Syncthing on GitHub", destination: URL(string: "https://github.com/syncthing/syncthing")!)
+                    Link("Sushitrain on GitHub", destination: URL(string: "https://github.com/pixelspark/sushitrain")!)
+                }
             }
         }
         .navigationTitle("About")

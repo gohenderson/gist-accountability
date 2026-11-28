@@ -5,13 +5,15 @@ name: iOS
 #    sample backups in shared/backups that the Android tests import too);
 #  - the app: its Xcode project is generated from ios/project.yml (XcodeGen), built for the
 #    simulator (no signing), then launched on a simulator for screenshots;
-#  - the app's UI tests (ios/GistUITests), on a simulator.
-# Runs only when ios/ or shared/ (or this file) changes.
+#  - the app's UI tests (ios/GistUITests), on a simulator;
+#  - Syncthing for the app (Gistsync.xcframework, gomobile), built from Syncthing's source at
+#    android/syncthing.version and cached; the app and UI test jobs build with it.
+# Runs only when ios/ or shared/ (or this file, or the Syncthing build) changes.
 
 # Runs on pull requests (before merging), not on pushes to main.
 on:
   pull_request:
-    paths: ["ios/**", "shared/**", ".github/workflows/ios.yml"]
+    paths: ["ios/**", "shared/**", ".github/workflows/ios.yml", ".github/scripts/build-syncthing-ios.sh", "android/syncthing.version"]
   workflow_dispatch:
 
 permissions:
@@ -69,8 +71,66 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
 
+  syncthing:
+    name: Syncthing for iOS
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Syncthing version
+        id: v
+        run: echo "version=$(tr -d '[:space:]' < android/syncthing.version)" >> "$GITHUB_OUTPUT"
+
+      - name: Cached build
+        id: cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ios/Syncthing/build
+          key: syncthing-ios-${{ steps.v.outputs.version }}-${{ hashFiles('.github/scripts/build-syncthing-ios.sh', 'ios/Syncthing/**') }}
+
+      - name: Syncthing's source
+        if: steps.cache.outputs.cache-hit != 'true'
+        env:
+          VERSION: ${{ steps.v.outputs.version }}
+        run: git clone -q --depth 1 --branch "$VERSION" https://github.com/syncthing/syncthing _syncthing-src
+
+      - name: Set up Go
+        if: steps.cache.outputs.cache-hit != 'true'
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: _syncthing-src/go.mod
+          cache: false
+
+      - name: Build
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: bash .github/scripts/build-syncthing-ios.sh _syncthing-src ios/Syncthing/build
+
+      - name: Sizes
+        env:
+          VERSION: ${{ steps.v.outputs.version }}
+        run: |
+          {
+            echo "### Syncthing $VERSION for iOS"
+            echo '```'
+            find ios/Syncthing/build/Gistsync.xcframework -name Gistsync -type f -exec du -h {} \;
+            echo '```'
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: syncthing-ios
+          path: ios/Syncthing/build
+          if-no-files-found: error
+          retention-days: 7
+
   app:
     name: App (simulator build)
+    needs: syncthing
     runs-on: macos-26
     permissions:
       contents: write   # publishes the screenshots to the ios-screenshots branch
@@ -79,11 +139,19 @@ jobs:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
+      - name: Syncthing (Gistsync.xcframework)
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: syncthing-ios
+          path: ios/Syncthing/build
+
       - name: Install XcodeGen
         run: brew install xcodegen
 
       - name: Generate the Xcode project
         working-directory: ios
+        env:
+          GIST_SYNCTHING: "YES"
         run: xcodegen generate
 
       - name: Build for the simulator
@@ -126,7 +194,7 @@ jobs:
           version="$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$app/Info.plist")"
           size="$(du -h "$GITHUB_WORKSPACE/dist/Gist.ipa" | cut -f1)"
           {
-            echo "### 📦 Gist.ipa ($version, $size, unsigned)"
+            echo "### 📦 Gist.ipa ($version, $size, unsigned; its program: $(du -h "$app/Gist" | cut -f1))"
             echo "Download the **Gist-ipa** artifact below, then sideload it with AltServer or Sideloadly (see BUILDING.md)."
           } >> "$GITHUB_STEP_SUMMARY"
 
@@ -231,17 +299,26 @@ jobs:
 
   ui:
     name: App UI tests (simulator)
+    needs: syncthing
     runs-on: macos-26
     timeout-minutes: 45
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
+      - name: Syncthing (Gistsync.xcframework)
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: syncthing-ios
+          path: ios/Syncthing/build
+
       - name: Install XcodeGen
         run: brew install xcodegen
 
       - name: Generate the Xcode project
         working-directory: ios
+        env:
+          GIST_SYNCTHING: "YES"
         run: xcodegen generate
 
       - name: Run the UI tests
@@ -258,7 +335,7 @@ jobs:
           xcodebuild -project Gist.xcodeproj -scheme Gist -configuration Debug \
             -destination "id=$udid" -derivedDataPath build -resultBundlePath "$GITHUB_WORKSPACE/build-logs/ui-tests.xcresult" \
             CODE_SIGNING_ALLOWED=NO test 2>&1 | tee "$GITHUB_WORKSPACE/build-logs/ui-tests.log" \
-            | grep -E "error:|Test Case .* (passed|failed)|\*\* TEST" || true
+            | grep -E "error:|Test Case .* (passed|failed)|\*\* TEST|GIST-MEASURE" || true
           grep -q "\*\* TEST SUCCEEDED \*\*" "$GITHUB_WORKSPACE/build-logs/ui-tests.log"
 
       - name: Summary

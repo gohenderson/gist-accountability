@@ -1,0 +1,19 @@
+# Included by project.yml when GIST_SYNCTHING=YES: Syncthing inside Gist, as a library
+# (Gistsync.xcframework, made with gomobile by .github/scripts/build-syncthing-ios.sh from
+# Syncthing's source at android/syncthing.version, put at Syncthing/build/). See SYNCTHING.md.
+targets:
+  Gist:
+    dependencies:
+      - framework: Syncthing/build/Gistsync.xcframework
+        embed: false   # a static library: linked into Gist's program
+    settings:
+      base:
+        SWIFT_ACTIVE_COMPILATION_CONDITIONS: $(inherited) GIST_SYNCTHING
+        OTHER_LDFLAGS: $(inherited) -lresolv
+    info:
+      properties:
+        # Syncthing's API is on 127.0.0.1 (plain HTTP, only there), and it finds devices on
+        # the same network itself.
+        NSAppTransportSecurity:
+          NSAllowsLocalNetworking: true
+        NSLocalNetworkUsageDescription: Gist's automatic connections find your other devices on the same Wi-Fi, and connect to them directly.
