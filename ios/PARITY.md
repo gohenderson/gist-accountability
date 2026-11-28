@@ -45,7 +45,7 @@ Legend: ✅ done · 🟡 partly · ⬜ not yet
 | New connection, step by step (who, create or connect, how) | ✅ (manual only until 6) | 4 |
 | Confirm before connecting; Not this one withdraws the code (manual) | ✅ | 4 |
 | Every sync withdraws a turned-down code first | ✅ | 4 |
-| Syncthing built in (gomobile, Sushitrain as the reference) | ⬜ | 5 |
+| Syncthing built in (gomobile, Sushitrain as the reference) | 🟡 experiment: Settings → Syncthing (`ios/SYNCTHING.md`) | 5 |
 | Automatic connections: setup link, confirm, withdraw, status | ⬜ | 6 |
 
 ## Docs

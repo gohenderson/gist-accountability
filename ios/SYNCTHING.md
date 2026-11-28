@@ -45,16 +45,29 @@ Settings → **Syncthing (experiment)** (only in builds with Syncthing):
 
 ## Results
 
+From CI on PR #119 (Syncthing v2.1.7, Go 1.26, gomobile `47699113`, macOS 26 runners).
+
 | What | Result |
 |---|---|
-| Builds with gomobile from Syncthing's release source | (CI, see below) |
-| Starts inside Gist, and its API answers on 127.0.0.1 | (UI test `testSyncthingStartsAndShowsItsDeviceID`) |
-| Size of Gistsync for iPhones (arm64) | (CI summary) |
-| Size of Gist's program, with and without Syncthing | (CI summary) |
-| Start time and memory on the simulator | (UI test log, `GIST-MEASURE`) |
+| Builds with gomobile from Syncthing's release source | ✅ about 10 minutes, then cached |
+| Starts inside Gist, and its API answers on 127.0.0.1 | ✅ `testSyncthingStartsAndShowsItsDeviceID` starts it, reads the device ID back through the API, and stops it |
+| Gistsync for iPhones (arm64, static, before linking) | 39 MB (simulator slice, arm64 and x86_64: 77 MB) |
+| Gist's program, Release for iPhones | 38 MB (Syncthing is nearly all of it) |
+| Gist.ipa | 13 MB (2.1 MB before) |
+| Start time on CI's simulator | 0.2–0.3 s (the first start also makes its keys) |
+| Gist's memory on CI's simulator, Syncthing running | 71–77 MB |
 | On an iPhone: start time, memory, battery while open | not measured yet (needs the phone) |
 | A Pixel reaches it with an automatic code | not tested yet (needs both phones) |
 | What keeps running in the background | expected: nothing (see below); to confirm on the phone |
+
+Building notes:
+
+- gomobile needs `golang.org/x/mobile` in Syncthing's module, and adding it raises a few
+  `golang.org/x/*` modules Syncthing uses (crypto, net, sys, text and tools by a minor
+  version or two) to what x/mobile needs. Syncthing's own code is the release's, unchanged.
+  An older x/mobile could avoid the raise if it ever matters.
+- Nothing else was needed: no `-checklinkname=0` (that's for Android's network-interface
+  library), and the `noassets` tag leaves out the web GUI (Gist has its own pages).
 
 ## What we know already
 
@@ -73,4 +86,8 @@ Settings → **Syncthing (experiment)** (only in builds with Syncthing):
 
 ## Go / no-go for phase 6
 
-To be filled in once CI and the phone tests above have results.
+**Go, pending the phone tests.** Syncthing builds for iOS from the same release as Android,
+starts in a fraction of a second inside Gist, and answers the same REST API, so phase 6 can
+port `EasyConnect` call for call. The cost is size (Gist.ipa from 2 to 13 MB) and that it
+only runs while Gist is open. Before phase 6: run "Trying it" above on the iPhone with the
+Pixel, and note the iPhone's start time, memory and battery here.
