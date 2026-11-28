@@ -193,7 +193,26 @@ class Connections(
      * Brings every connection up to date: notices who joined, publishes what you share (only
      * what changed), and reads what they share. True when what they share changed.
      */
+    /**
+     * Invites someone turned down ("not this one", proved with the invite's code, in its
+     * folder): withdrawn, with the connection waiting on them. Who each was for (the folder's
+     * name). Checked before every sync, so nobody can join with an invite after its "no" arrived.
+     */
+    fun withdrawDeclined(): List<String> {
+        val out = mutableListOf<String>()
+        for (l in here.filter { !it.connected }) {
+            val token = l.inviteToken?.let { java.util.Base64.getDecoder().decode(it) } ?: continue
+            val f = runCatching { openFolder(l.folder) }.getOrNull() ?: continue
+            if (!Handshake.declined(f, token)) continue
+            Handshake.clear(f)
+            remove(l.id)
+            out += l.folder.substringAfterLast('/')
+        }
+        return out
+    }
+
     fun sync(): Boolean {
+        runCatching { withdrawDeclined() }
         val items = Store(context).checkins
         var changed = false
         for (l in here) {

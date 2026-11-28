@@ -266,7 +266,21 @@ class Devices(
      * Brings this device and the folder up to date: takes in the others' changes, then
      * publishes everything here. True when anything here changed.
      */
+    /**
+     * The invite shown here, if someone turned it down ("not this one", proved with its code, in
+     * My devices): withdrawn. Checked before every sync, so nobody is let in with it after.
+     */
+    fun withdrawDeclined(): Boolean {
+        val inv = openInvitation() ?: return false
+        val f = runCatching { openFolder(folder ?: return false) }.getOrNull() ?: return false
+        if (!Handshake.declined(f, inv.token)) return false
+        Handshake.clear(f)
+        cancelInvitation()
+        return true
+    }
+
     fun sync(): Boolean {
+        runCatching { withdrawDeclined() }
         val loc = folder ?: return false
         val f = openFolder(loc)
         val id = groupId ?: return false

@@ -79,31 +79,11 @@ object Handshake {
     /**
      * The side that showed manual codes: withdraws any someone turned down (their "no" has
      * arrived in its folder). Who each was for (a person's folder name, or "your device").
+     * Every sync does this first too ([Connections.sync], [Devices.sync]), so a turned-down code
+     * can't be used once its "no" has arrived, whether or not this page is open.
      */
-    fun withdrawDeclined(context: android.content.Context): List<String> {
-        val out = mutableListOf<String>()
-        val links = Connections(context)
-        for (l in links.all.filter { it.isHere && !it.connected }) {
-            val token = l.inviteToken?.let { Base64.getDecoder().decode(it) } ?: continue
-            val f = runCatching { LinkFolder.open(context, l.folder) }.getOrNull() ?: continue
-            if (!declined(f, token)) continue
-            clear(f)
-            links.remove(l.id)
-            out += l.folder.substringAfterLast('/')
-        }
-        val devices = Devices(context)
-        val inv = devices.openInvitation()
-        val loc = devices.folder
-        if (inv != null && loc != null) {
-            val f = runCatching { LinkFolder.open(context, loc) }.getOrNull()
-            if (f != null && declined(f, inv.token)) {
-                clear(f)
-                devices.cancelInvitation()
-                out += "your device"
-            }
-        }
-        return out
-    }
+    fun withdrawDeclined(context: android.content.Context): List<String> =
+        Connections(context).withdrawDeclined() + (if (Devices(context).withdrawDeclined()) listOf("your device") else emptyList())
 
     /** Takes the preview and any "no" out of [folder] (the code's used or withdrawn). */
     fun clear(folder: LinkFolder) {

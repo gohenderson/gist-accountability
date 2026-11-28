@@ -480,7 +480,8 @@ they see what you share, but only you can change it, and the other way round.
   a few seconds after scanning; for a manual one, from the connection's folder once it has
   arrived, encrypted so only someone with the code can read it. **Not this one** saves
   nothing and tells the other phone, which withdraws its code: at once for an automatic
-  connection, or when its folder catches up for a manual one. **Cancel the code**, on the
+  connection; for a manual one, as soon as its folder catches up, before it would ever let
+  anyone in with that code. **Cancel the code**, on the
   phone showing it, withdraws it straight away too (it also runs out after 15 minutes).
 - **The code is the key to the door.** It never goes in the folder, so someone who can
   see the folder but not your screen can't join. It works **once**, for **15 minutes**;

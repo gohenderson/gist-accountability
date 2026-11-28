@@ -179,6 +179,29 @@ class ConnectionsWizardTest {
     }
 
     @Test
+    fun anySyncWithdrawsATurnedDownCodeFirst() {
+        // Not on the Connections page: the background sync (start page, automatic connections) sees the "no".
+        links.myName = "Alex"
+        val jess = File(dir, "People/Jess").apply { mkdirs() }
+        val l = links.invite(jess.path)
+        val inv = links.invitation(l)!!.first
+        Handshake.putPreview(FileFolder(jess), inv.token, ConnectPreview(name = "Alex"))
+        links.sync()
+        assertEquals("no answer yet: still open", 1, links.all.size)
+        Handshake.decline(FileFolder(jess), inv.token)
+        links.sync()
+        assertTrue("withdrawn by the sync", links.all.isEmpty())
+        assertTrue("preview and answer gone", FileFolder(jess).read(Handshake.PREVIEW) == null && FileFolder(jess).read(Handshake.DECLINED) == null)
+        // Your devices too: the open invite is withdrawn.
+        val devices = Devices(ctx)
+        devices.setUp(File(dir, "My devices").apply { mkdirs() }.path)
+        val dinv = devices.invitation()!!.first
+        Handshake.decline(FileFolder(File(dir, "My devices")), dinv.token)
+        devices.sync()
+        assertNull("withdrawn by the sync", devices.openInvitation())
+    }
+
+    @Test
     fun aPreviewOnlyOpensWithItsCode() {
         val token = LinkInvites.newToken()
         val p = ConnectPreview(name = "Alex", device = "Pixel", sample = listOf("Morning pills"), count = 2)
