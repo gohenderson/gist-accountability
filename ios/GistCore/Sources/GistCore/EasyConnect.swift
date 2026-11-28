@@ -306,7 +306,8 @@ public final class EasyConnect {
         try? await Task.sleep(nanoseconds: 1_500_000_000)
         while Date() < until {
             let on = (try? await api.connected())?.contains(code.deviceId) == true
-            heard = on && ((try? await api.completion(id, code.deviceId)) ?? 0) >= 100
+            let done = on ? ((try? await api.completion(id, code.deviceId)) ?? 0) : 0
+            heard = on && done >= 100
             if heard { break }
             try? await Task.sleep(nanoseconds: 1_000_000_000)
         }
