@@ -98,6 +98,16 @@ open Gist.xcodeproj          # then pick an iPhone simulator and press Run
 
 It runs on iPhones and iPads.
 
+That builds Gist without Syncthing (the Syncthing experiment is hidden). With it, as CI
+builds it: on a Mac with Go, build `Gistsync.xcframework` first, then generate with
+`GIST_SYNCTHING=YES` (see `ios/SYNCTHING.md`):
+
+```
+git clone --depth 1 --branch "$(cat android/syncthing.version)" https://github.com/syncthing/syncthing _syncthing-src
+bash .github/scripts/build-syncthing-ios.sh _syncthing-src ios/Syncthing/build
+cd ios && GIST_SYNCTHING=YES xcodegen generate
+```
+
 ### On your iPhone or iPad, without a Mac
 
 Every run of the **iOS** workflow (Actions → iOS, for any change to `ios/` or `shared/`)

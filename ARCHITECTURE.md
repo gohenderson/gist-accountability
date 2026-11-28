@@ -38,7 +38,9 @@ How Gist is put together, for anyone reading or changing the code. To build it, 
   Its Gist folder is in the app's Documents (`docs:Gist/<Profile> - <code>`, a location
   that survives the app's container moving), shown in Files; manual connections confirm
   through the same sealed preview and decline mark as Android's (`Handshake` in
-  `ConnectFormats.swift`).
+  `ConnectFormats.swift`). Syncthing goes in as a library (`Gistsync.xcframework`, made by
+  CI with gomobile from Syncthing's source and `ios/Syncthing/gistsync`), driven through the
+  same REST API as on Android (`SyncthingAPI.swift`); see `ios/SYNCTHING.md`.
   Backups, and what goes to your other devices and connections, are still the same JSON
   (written as YAML for backups, through `Yaml.kt`). Background photos and video, and
   voice clips, are files in the app's private storage.

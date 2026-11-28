@@ -48,6 +48,11 @@ Gist is designed to have as little to protect as possible:
   shown: the database, media and settings stay in Gist's private storage. A folder picked
   in Files instead is reached through a security-scoped bookmark, and paths from
   connections are checked the same way.
+- **Syncthing on the iPhone** (an experiment for now, Settings → Syncthing) is linked into
+  Gist as a library, built by CI from Syncthing's source at the same release as Android's,
+  and runs only while Gist is open and you've started it. As on Android, Gist talks to it
+  only on 127.0.0.1 with a key made new for each run (plain HTTP allowed to the local
+  network only), and usage reports, crash reports and upgrade checks are off.
 - **Before connecting** (manual codes), the side showing the code puts a short preview in
   the connection's folder (names only), encrypted with a key derived from the code, so only
   whoever has the code can read it; "Not this one" leaves a mark only the code could make,

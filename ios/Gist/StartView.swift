@@ -10,6 +10,7 @@ enum Route: Hashable {
     case connections
     case backup
     case about
+    case syncthing
 }
 
 /// The start page (laid out like the Android app's): a summary for the tab, setup and
@@ -62,6 +63,7 @@ struct StartView: View {
                 case .connections: ConnectionsView()
                 case .backup: BackupView()
                 case .about: AboutView()
+                case .syncthing: SyncthingSpikeView()
                 case .library:
                     LibraryView { c in
                         path.removeLast()
@@ -96,6 +98,7 @@ struct StartView: View {
             case "connections": path.append(Route.connections)
             case "backup": path.append(Route.backup)
             case "about": path.append(Route.about)
+            case "syncthing": path.append(Route.syncthing)
             case "tab": if parts.count == 2, let t = StartTab(rawValue: parts[1]) { model.setTab(t) }
             case "again":
                 #if DEBUG

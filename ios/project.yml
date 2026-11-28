@@ -2,6 +2,11 @@
 #   brew install xcodegen && cd ios && xcodegen generate && open Gist.xcodeproj
 # The generated Gist.xcodeproj isn't committed; this file is the source of truth.
 name: Gist
+# Syncthing (Gistsync.xcframework, built by CI: see SYNCTHING.md), when it's there:
+#   GIST_SYNCTHING=YES xcodegen generate   (NO, or unset in CI's checks of the spec, leaves it out)
+include:
+  - path: syncthing.yml
+    enable: ${GIST_SYNCTHING}
 options:
   bundleIdPrefix: dev.gist
   deploymentTarget:

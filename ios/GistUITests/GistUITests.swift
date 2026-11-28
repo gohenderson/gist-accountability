@@ -30,7 +30,8 @@ final class GistUITests: XCTestCase {
 
     /// Scrolls the current screen until [e] is on it.
     func scrollTo(_ e: XCUIElement, file: StaticString = #filePath, line: UInt = #line) {
-        for _ in 0..<8 where !(e.exists && e.isHittable) { app.swipeUp() }
+        // A cold simulator (the first test) can be slow to lay out what's below the fold.
+        for _ in 0..<12 where !(e.waitForExistence(timeout: 1) && e.isHittable) { app.swipeUp() }
         XCTAssertTrue(e.exists && e.isHittable, "couldn't scroll to \(e)", file: file, line: line)
     }
 
@@ -39,7 +40,13 @@ final class GistUITests: XCTestCase {
         let h = element("section-header:\(key)")
         waitFor(h, file: file, line: line)
         if !h.isHittable { scrollTo(h, file: file, line: line) }
-        if h.value as? String != "expanded" { h.tap() }
+        // A cold simulator (the first test) can lose a tap: try again until it's open.
+        for _ in 0..<3 where h.value as? String != "expanded" {
+            h.tap()
+            let open = NSPredicate(format: "value == %@", "expanded")
+            if XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: open, object: h)], timeout: 5) == .completed { break }
+        }
+        XCTAssertEqual(h.value as? String, "expanded", "\(key) didn't open", file: file, line: line)
     }
 
     /// The page's Back button (not ☰ or the profile badge, which share the bar).
@@ -652,5 +659,29 @@ final class GistUITests: XCTestCase {
         waitFor(again)
         again.tap()
         waitFor(showing("Rings in 30 min"))
+    }
+
+    // MARK: Syncthing (experiment)
+
+    /// Syncthing starts inside Gist and its API answers: it reads its device ID back.
+    func testSyncthingStartsAndShowsItsDeviceID() {
+        launch("syncthing")
+        let start = app.buttons["syncthing-start"].firstMatch
+        waitFor(start)
+        XCTAssertFalse(element("syncthing-unavailable").exists, "CI's builds include Syncthing")
+        XCTAssertTrue(showing("v2.").exists, "the Syncthing release built in")
+        start.tap()
+        let id = element("syncthing-device-id")
+        waitFor(id, 90)
+        // 8 groups of 7 letters and digits.
+        XCTAssertEqual(id.label.count, 63)
+        XCTAssertEqual(id.label.split(separator: "-").count, 8)
+        let took = element("syncthing-start-time")
+        waitFor(took)
+        // For ios/SYNCTHING.md: how long it took, and Gist's memory, on CI's simulator.
+        print("GIST-MEASURE " + app.staticTexts.matching(NSPredicate(format: "label ENDSWITH ' s' OR label ENDSWITH ' MB'"))
+            .allElementsBoundByIndex.map(\.label).joined(separator: " | "))
+        app.buttons["syncthing-stop"].firstMatch.tap()
+        waitFor(app.buttons["syncthing-start"].firstMatch, 30)
     }
 }
