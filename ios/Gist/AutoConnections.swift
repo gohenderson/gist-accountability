@@ -21,7 +21,7 @@ final class AutoConnections {
     private(set) var isOn: Bool = AppDB.shared.state(AutoConnections.onKey) == "1"
     /// What the status line says (nil while Syncthing isn't running).
     private(set) var status: String?
-    /// When it last synced with Syncthing running.
+    /// When it last synced with Syncthing running (the status line says so).
     private(set) var lastSync: Date?
     @ObservationIgnored private var ticking = false
 

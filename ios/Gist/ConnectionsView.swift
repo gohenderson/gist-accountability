@@ -411,7 +411,9 @@ struct ConnectionsView: View {
                     .accessibilityIdentifier("devices-leave")
             }
             if auto.isOn {
-                Text(auto.status ?? "Automatic connections are on.").font(.footnote).foregroundStyle(Theme.muted)
+                Text((auto.status ?? "Automatic connections are on.")
+                     + (auto.lastSync.map { " · last synced \($0.formatted(date: .omitted, time: .shortened))" } ?? ""))
+                    .font(.footnote).foregroundStyle(Theme.muted)
                     .accessibilityIdentifier("easy-status")
                 Button("Turn off automatic connections") { Task { await auto.setOn(false) } }
                     .accessibilityIdentifier("easy-off")
