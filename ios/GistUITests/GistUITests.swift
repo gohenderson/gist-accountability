@@ -532,6 +532,38 @@ final class GistUITests: XCTestCase {
         waitFor(showing("Person · Manual"))
     }
 
+    func testMyDeviceAutomaticallyShowsOnlyAQRCode() {
+        launchConnections(["-gist-auto-test"])
+        newConnection("It's my device", "Create the connection")
+        let auto = app.buttons["Automatic connection"].firstMatch
+        waitFor(auto)
+        auto.tap()
+        // Syncthing starts inside Gist, then the code: a QR code only (it holds more than a typed code would).
+        let qr = element("invite-qr")
+        waitFor(qr, 90)
+        XCTAssertFalse(element("invite-code").exists)
+        XCTAssertTrue(showing("Keep Gist open on both").exists)
+        app.buttons["invite-cancel"].firstMatch.tap()
+        XCTAssertTrue(qr.waitForNonExistence(timeout: 10))
+        waitFor(element("no-connections"))
+    }
+
+    func testAPersonAutomaticallyShowsTheirCard() {
+        launchConnections(["-gist-auto-test"])
+        newConnection("Another person", "Create the connection")
+        let who = app.alerts.textFields.firstMatch
+        waitFor(who)
+        who.typeText("Jess")
+        app.alerts.buttons["Next"].firstMatch.tap()
+        let auto = app.buttons["Automatic connection"].firstMatch
+        waitFor(auto)
+        auto.tap()
+        waitFor(element("invite-qr"), 90)
+        app.buttons["Done"].firstMatch.tap()
+        waitFor(showing("Waiting for Jess to join"))
+        XCTAssertTrue(showing("Person · Automatic · code open").exists)
+    }
+
     // MARK: Profiles
 
     func testTheBadgeShowsTheProfileOnEveryPage() {

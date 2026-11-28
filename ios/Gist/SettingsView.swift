@@ -46,14 +46,16 @@ struct SettingsView: View {
 
             ProfilesSection()
 
+            #if DEBUG
             if SyncthingEngine.available {
                 Section {
-                    NavigationLink("Syncthing (experiment)") { SyncthingSpikeView() }
+                    NavigationLink("Syncthing") { SyncthingSpikeView() }
                         .accessibilityIdentifier("syncthing-experiment")
                 } footer: {
-                    Text("Gist's own Syncthing, for trying out automatic connections on the iPhone.")
+                    Text("Debug builds: Gist's own Syncthing, by hand.")
                 }
             }
+            #endif
         }
         .navigationTitle("Settings")
         .pageBar()

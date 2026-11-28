@@ -1,4 +1,4 @@
-# Syncthing on the iPhone (phase 5 spike)
+# Syncthing on the iPhone
 
 Automatic connections on Android run Syncthing inside Gist (`SyncthingEngine.kt`,
 `EasyConnect.kt`). This is the experiment to find out whether the iPhone app can do the same,
@@ -29,9 +29,23 @@ before building automatic connections on it (phase 6 of `claude/ios-catch-up-pla
   compile flag, allows local networking for the API, and adds the Local Network usage text).
   Without it (`xcodegen generate` alone), Gist builds as before and the experiment is hidden.
 
-## Trying it
+## Automatic connections (phase 6)
 
-Settings → **Syncthing (experiment)** (only in builds with Syncthing):
+`EasyConnect.swift` in GistCore is Android's `EasyConnect.kt`: the same offers, tags, setup
+folders, previews, answers and folder ids, tested against a Syncthing that answers its API
+from memory (`EasyConnectTests`, there's only one Syncthing per process, so no two-engine
+test). `AutoConnections.swift` runs it: while automatic connections are on and Gist is open,
+every 3 seconds it lets in the devices open codes were shown to, finishes a join waiting for
+its folder and syncs every profile; going to the background it keeps on for about 20 seconds
+and asks iOS for a background refresh (`dev.gist.checkin.sync`, about every 15 minutes at
+best, when iOS decides). At each start Syncthing is told its folders' paths again, since the
+app's container moves.
+
+## Trying it (phase 5)
+
+Settings → **Syncthing** (debug builds only, as on Android) starts and stops it by hand. The
+steps below were phase 5's experiment page; automatic connections now do them from the
+Connections page:
 
 1. **Start**: Syncthing starts inside Gist; the page shows how long it took, Gist's memory,
    and this iPhone's device ID (and its QR code).

@@ -152,6 +152,30 @@ public final class SyncthingAPI {
         }
     }
 
+    /// Each folder's devices: folder id → device ids.
+    public func folderDevices() async throws -> [String: [String]] {
+        var out: [String: [String]] = [:]
+        for f in try await array("/rest/config/folders") {
+            guard let o = f.objectValue else { continue }
+            out[o.string("id")] = (o.array("devices") ?? []).compactMap { $0.objectValue?.string("deviceID") }
+        }
+        return out
+    }
+
+    /// Each folder's path: folder id → path.
+    public func folderPaths() async throws -> [String: String] {
+        var out: [String: String] = [:]
+        for f in try await array("/rest/config/folders") {
+            if let o = f.objectValue { out[o.string("id")] = o.string("path") }
+        }
+        return out
+    }
+
+    /// Moves folder [id] to [path] (the app's container moves between installs).
+    public func setFolderPath(_ id: String, _ path: String) async throws {
+        try await call("PATCH", "/rest/config/folders/\(id)", .object(JSONObject([("path", .string(path))])))
+    }
+
     /// Stops sharing folder [id] (its files stay where they are).
     public func removeFolder(_ id: String) async throws { try await call("DELETE", "/rest/config/folders/\(id)") }
 

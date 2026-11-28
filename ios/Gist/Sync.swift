@@ -78,6 +78,15 @@ enum FolderAccess {
         (try? url(String(location.split(separator: "#").first ?? "")))?.lastPathComponent ?? "Your folder"
     }
 
+    /// A folder's path on this device ("docs:Gist/P#People/Jess" → …/Documents/Gist/P/People/Jess),
+    /// for Syncthing, which reaches folders by path; nil for one picked in Files.
+    static func path(_ location: String) -> String? {
+        let parts = location.split(separator: "#", maxSplits: 1).map(String.init)
+        guard let base = parts.first, base.hasPrefix("docs:") || base.hasPrefix("/"), let u = try? url(base) else { return nil }
+        guard parts.count == 2 else { return u.path }
+        return parts[1].split(separator: "/").reduce(u) { $0.appendingPathComponent(String($1), isDirectory: true) }.path
+    }
+
     /// Where a folder is, to show: "On My iPhone › Gist › Personal - crti", or its name.
     static func place(_ location: String) -> String {
         let base = String(location.split(separator: "#").first ?? "")
@@ -183,6 +192,8 @@ final class SyncParts {
     let gistFolder: GistFolder
     let connections: Connections
     let devices: Devices
+    /// Automatic connections' bookkeeping for this profile (the Syncthing is the app's one).
+    let easy: EasyConnect
 
     init(profile: String, defaults: DBDefaults) {
         let open: (String) throws -> LinkFolder = { try FolderAccess.folder($0) }
@@ -196,6 +207,9 @@ final class SyncParts {
                                 },
                                 base: { FolderAccess.gistBase })
         connections = Connections(prefs: syncPrefs("gist-links", profile: profile), openFolder: open)
+        easy = EasyConnect(prefs: syncPrefs("gist-easy", profile: profile),
+                           setupRoot: FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+                               .appendingPathComponent("handshake", isDirectory: true))
         let media = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
             .appendingPathComponent("backgrounds", isDirectory: true)
         devices = Devices(prefs: syncPrefs("gist-devices", profile: profile), openFolder: open, connections: connections,
