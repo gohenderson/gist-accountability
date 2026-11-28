@@ -295,8 +295,9 @@ final class GistUITests: XCTestCase {
         waitFor(into)
         into.tap()
         let minutes = element("run-minutes")
-        waitFor(minutes, 20)
-        scrollTo(minutes)
+        // It may open below the fold, where the list hasn't made it yet.
+        if !minutes.waitForExistence(timeout: 10) { scrollTo(minutes) }
+        waitFor(minutes)
         app.navigationBars.buttons.element(boundBy: 0).tap()
         waitFor(trigger)
         XCTAssertTrue(trigger.label.contains("into a run"), trigger.label)
