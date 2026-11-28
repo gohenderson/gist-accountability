@@ -35,6 +35,10 @@ How Gist is put together, for anyone reading or changing the code. To build it, 
   one AlarmKit list (AlarmKit has one per app), so all of them ring.
   Its ☰ menu (`NavMenu.swift`) is an overlay above the start page's navigation stack, and
   each of the menu's pages replaces what's on that stack (so Back goes to the start page).
+  Its Gist folder is in the app's Documents (`docs:Gist/<Profile> - <code>`, a location
+  that survives the app's container moving), shown in Files; manual connections confirm
+  through the same sealed preview and decline mark as Android's (`Handshake` in
+  `ConnectFormats.swift`).
   Backups, and what goes to your other devices and connections, are still the same JSON
   (written as YAML for backups, through `Yaml.kt`). Background photos and video, and
   voice clips, are files in the app's private storage.

@@ -4,38 +4,78 @@ import SwiftUI
 import UIKit
 import UniformTypeIdentifiers
 
-/// Settings → Connections, laid out like Android's: your name, your Gist folder (and a join
-/// waiting for its folder), your devices, a new connection (Invite / Join), then each
-/// connection. Folders are shared between devices by whatever you use to share folders.
+/// Connections, as on Android: + New connection at the top, then one list of cards for your
+/// devices and the people you share with (who it's with, and its type), and This device at the
+/// bottom. + New connection walks through it: who it's with, then creating it (show a code) or
+/// connecting to one (scan or type it). The side connecting sees who and what it's connecting
+/// to (the other side's preview, in the folder) and confirms before anything is saved; "Not this
+/// one" withdraws the code on the other side. Folders are shared by any app that shares folders.
 struct ConnectionsView: View {
     @Environment(AppModel.self) private var model
     @State private var name = ""
     @State private var deviceName = ""
-    @State private var picking: Pick?
-    @State private var showing: ShownInvite?
-    @State private var joining: Character?
-    @State private var askingWho = false
-    @State private var who = ""
     @State private var message: String?
+
+    // A new connection, step by step.
+    @State private var askingWho = false
+    @State private var choosing: Character?
+    @State private var askingPerson = false
+    @State private var person = ""
+    @State private var askingMyName = false
+    @State private var myName = ""
+    @State private var afterName: (() -> Void)?
+    @State private var joining: Character?
+    @State private var showing: ShownCode?
+    @State private var confirming: Confirm?
+
+    // A card's details, and what they lead to.
+    @State private var detail: Detail?
+    @State private var picking: Pick?
     @State private var confirmRemove: Connection?
     @State private var confirmRemoveDevice: (side: String, name: String)?
     @State private var confirmLeave = false
     @State private var confirmAdopt: Connection?
-    /// A scanned or typed invite waiting for its folder to be picked (no Gist folder yet).
-    @State private var pendingInvite: LinkInvite?
-    @State private var adopting: String?
 
     enum Pick: Identifiable {
-        case root, setUp, join, adopt
-        var id: Self { self }
+        /// A folder from another app for this profile's folder, or the folder a code joins.
+        case root, join(LinkInvite), adopt(String)
+        var id: String {
+            switch self {
+            case .root: return "root"
+            case .join(let i): return "join:" + i.code
+            case .adopt(let id): return "adopt:" + id
+            }
+        }
     }
 
-    struct ShownInvite: Identifiable {
+    /// A code showing here: for your devices, or for a person (their connection's id).
+    struct ShownCode: Identifiable {
         let title: String
         let how: String
         let invite: LinkInvite
         let expires: Int
+        let person: String?
         var id: String { invite.code }
+    }
+
+    /// Asking before connecting: [preview] is what the other side says it is (nil: it didn't).
+    struct Confirm: Identifiable {
+        let invite: LinkInvite
+        let preview: ConnectPreview?
+        /// The folder it joins (one you picked; nil: the one in your Gist folder).
+        let picked: String?
+        var id: String { invite.code }
+    }
+
+    enum Detail: Identifiable {
+        case waiting, device(side: String, name: String, code: String), link(String)
+        var id: String {
+            switch self {
+            case .waiting: return "waiting"
+            case .device(let side, _, _): return "device:" + side
+            case .link(let id): return "link:" + id
+            }
+        }
     }
 
     private var parts: SyncParts { model.sync }
@@ -46,50 +86,107 @@ struct ConnectionsView: View {
         let _ = model.syncRevision
         Form {
             Section {
-                TextField("Your name", text: $name)
-                    .textInputAutocapitalization(.words)
-                    .onSubmit { model.linkName = name }
-                    .accessibilityIdentifier("my-name")
-            } header: {
-                Text("Your name")
-            } footer: {
-                Text("What the people you connect with see.")
+                Button {
+                    askingWho = true
+                } label: {
+                    Label("New connection", systemImage: "plus").frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.borderedProminent)
+                .listRowBackground(Color.clear)
+                .listRowInsets(EdgeInsets())
+                .accessibilityIdentifier("new-connection")
             }
-            gistFolderSection
-            devicesSection
-            newConnectionSection
-            ForEach(parts.connections.all, id: \.id) { linkSection($0) }
+            #if DEBUG
+            if let code = model.debugInviteCode {
+                Text(code).font(.caption2).accessibilityIdentifier("debug-invite-code")
+            }
+            #endif
+            cards
+            thisDevice
         }
         .navigationTitle("Connections")
         .pageBar()
         .onAppear {
             name = model.linkName
             deviceName = parts.devices.name
+            makeGistFolder()
             tryWaiting(quiet: true)
         }
-        .onDisappear { if name != model.linkName { model.linkName = name } }
+        .onDisappear { saveNames() }
         .refreshable { model.syncNow() }
+        .task {
+            // Every few seconds: a code here turned down (withdrawn) or used, and a join
+            // waiting for its folder.
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(3))
+                poll()
+            }
+        }
+        .confirmationDialog("New connection", isPresented: $askingWho, titleVisibility: .visible) {
+            Button("It's my device") { choosing = "d" }.accessibilityIdentifier("new-device")
+            Button("Another person") { choosing = "c" }.accessibilityIdentifier("new-person")
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("Who's the connection with? Your device: another of your phones or tablets, everything kept in step. Another person: share check-ins and tasks with someone.")
+        }
+        .confirmationDialog(choosing == "d" ? "It's my device" : "Another person",
+                            isPresented: Binding(get: { choosing != nil }, set: { if !$0 { choosing = nil } }),
+                            titleVisibility: .visible, presenting: choosing) { kind in
+            Button("Create the connection") { create(kind) }.accessibilityIdentifier("new-create")
+            Button(kind == "d" ? "Connect to my other device's" : "Connect to someone else's") { connect(kind) }
+                .accessibilityIdentifier("new-connect")
+            Button("Cancel", role: .cancel) {}
+        } message: { kind in
+            Text("Are you creating the connection (show a code for \(kind == "d" ? "your other device" : "their phone") to scan), or connecting to one (scan the code \(kind == "d" ? "your other device" : "their phone") shows)?")
+        }
+        .alert("Who's it with?", isPresented: $askingPerson) {
+            TextField("e.g. Jess", text: $person).accessibilityIdentifier("invite-who")
+            Button("Next") { startPerson(person.trimmingCharacters(in: .whitespaces)) }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("Their name: Gist makes a folder for the connection, named for them.")
+        }
+        .alert("Your name", isPresented: $askingMyName) {
+            TextField("e.g. Alex", text: $myName).accessibilityIdentifier("ask-my-name")
+            Button("Next") {
+                let n = myName.trimmingCharacters(in: .whitespaces)
+                guard !n.isEmpty else { return }
+                name = n
+                model.linkName = n
+                afterName?()
+                afterName = nil
+            }
+            Button("Cancel", role: .cancel) { afterName = nil }
+        } message: {
+            Text("What the people you connect with see.")
+        }
+        .sheet(item: $showing) { shown in
+            InviteSheet(shown: shown) { cancelCode(shown) }
+        }
+        .sheet(isPresented: Binding(get: { joining != nil }, set: { if !$0 { joining = nil } })) {
+            JoinSheet(kind: joining ?? "c") { code in
+                joining = nil
+                Task {
+                    try? await Task.sleep(for: .milliseconds(500)) // after the sheet's gone
+                    scanned(code)
+                }
+            }
+        }
+        .sheet(item: $confirming) { c in
+            ConfirmConnectSheet(invite: c.invite, preview: c.preview, auto: false,
+                                onYes: { answered(c, yes: true) }, onNo: { answered(c, yes: false) })
+                .interactiveDismissDisabled()
+        }
+        .sheet(item: $detail) { d in
+            NavigationStack { detailView(d) }
+                .presentationDetents([.medium, .large])
+        }
         .sheet(item: $picking) { p in
             FolderPicker { url in
                 picking = nil
                 guard let url else { return }
                 picked(p, url)
             }
-        }
-        .sheet(item: $showing) { InviteSheet(shown: $0) }
-        .sheet(isPresented: Binding(get: { joining != nil }, set: { if !$0 { joining = nil } })) {
-            JoinSheet(kind: joining ?? "c") { code in
-                let kind = joining ?? "c"
-                joining = nil
-                gotInvite(kind, code)
-            }
-        }
-        .alert("Who's it for?", isPresented: $askingWho) {
-            TextField("e.g. Jess", text: $who).accessibilityIdentifier("invite-who")
-            Button("Invite") { invite(for: who) }
-            Button("Cancel", role: .cancel) {}
-        } message: {
-            Text("Gist makes a folder for it in People in your Gist folder, named for them.")
         }
         .alert("Connections", isPresented: Binding(get: { message != nil }, set: { if !$0 { message = nil } })) {
             Button("OK", role: .cancel) {}
@@ -99,11 +196,9 @@ struct ConnectionsView: View {
         .confirmationDialog("Remove this connection?", isPresented: Binding(get: { confirmRemove != nil },
                                                                             set: { if !$0 { confirmRemove = nil } }),
                             titleVisibility: .visible) {
-            Button("Remove", role: .destructive) {
-                if let l = confirmRemove { model.removeConnection(l.id) }
-            }
+            Button("Remove", role: .destructive) { if let l = confirmRemove { model.removeConnection(l.id) } }
         } message: {
-            Text("You stop sharing with them and forget what they shared. Your own check-ins stay.")
+            Text("You stop sharing with \(confirmRemove.map { $0.peerName.isEmpty ? "them" : $0.peerName } ?? "them") and no longer see what they share. The folder is left as it is.")
         }
         .confirmationDialog("Remove \(confirmRemoveDevice?.name ?? "it")?",
                             isPresented: Binding(get: { confirmRemoveDevice != nil }, set: { if !$0 { confirmRemoveDevice = nil } }),
@@ -115,10 +210,10 @@ struct ConnectionsView: View {
                 }
             }
         } message: {
-            Text("It stops getting your changes, and your devices switch to a new key it doesn't have, so it can't read anything synced from now on. Use this for a device that's lost; on one you have, tap Stop syncing there instead.")
+            Text("It stops getting your changes, and your devices switch to a new key it doesn't have, so it can't read anything synced from now on. Use this for a device that's lost or that you can't open; on one you have, tap Stop syncing there instead. What's already on it stays on it.")
         }
         .confirmationDialog("Stop syncing here?", isPresented: $confirmLeave, titleVisibility: .visible) {
-            Button("Stop syncing", role: .destructive) { model.leaveDevices() }
+            Button("Stop", role: .destructive) { model.leaveDevices() }
         } message: {
             Text("Everything stays on this device; it stops keeping in step with your others, and they stop listing it.")
         }
@@ -127,178 +222,474 @@ struct ConnectionsView: View {
                             titleVisibility: .visible) {
             Button("Go ahead") { if let l = confirmAdopt { adopt(l) } }
         } message: {
-            Text("This device takes over reading and sharing for it, and \(confirmAdopt?.homeName ?? "the other device") stops once it hears. Do this when that device is gone: if both share at once, changes can clash.")
+            Text("This device takes over reading and sharing for \(confirmAdopt.map { $0.peerName.isEmpty ? "this connection" : $0.peerName } ?? "it"), and \(confirmAdopt.map { $0.homeName.isEmpty ? "your other device" : $0.homeName } ?? "the other device") stops once it hears. Do this when that device is gone or won't be opening Gist: if both share at once before hearing, changes can clash.")
         }
     }
 
-    // MARK: Gist folder
+    // MARK: The cards
 
-    @ViewBuilder private var gistFolderSection: some View {
+    @ViewBuilder private var cards: some View {
+        let list = cardList
         Section {
-            if let root = parts.gistFolder.root {
-                Text(FolderAccess.name(root)).accessibilityIdentifier("gist-folder")
-                Text("My devices: share it with your other devices. People: one folder per connection, each shared with that person only.")
-                    .font(.footnote).foregroundStyle(Theme.muted)
-                Button("Change…") { picking = .root }.accessibilityIdentifier("gist-folder-change")
-            } else {
-                Text("Pick one folder for Gist to sync through (say Gist in Files). Gist keeps a folder in it for your devices (My devices) and one for each person you connect with (People/Jess). Share each of those with whatever you use to share folders, not the Gist folder itself.")
-                    .foregroundStyle(Theme.muted)
-                Button("Pick the Gist folder…") { picking = .root }
-                    .buttonStyle(.borderedProminent)
-                    .accessibilityIdentifier("gist-folder-pick")
+            if list.isEmpty {
+                Text("No connections yet.").foregroundStyle(Theme.muted).accessibilityIdentifier("no-connections")
             }
-            if let w = parts.gistFolder.waiting {
-                let devices = w.hasPrefix("d:")
-                Text("Waiting for \(devices ? "My devices" : "their folder") to arrive. Put the shared folder in \(devices ? "your Gist folder as My devices" : "People in your Gist folder"); Gist joins as soon as it's there.")
-                    .foregroundStyle(Color.orange)
-                    .accessibilityIdentifier("join-waiting")
-                Button("Look again") { tryWaiting(quiet: false) }.accessibilityIdentifier("join-look")
-                Button("Pick it myself…") {
-                    pendingInvite = LinkInvite.parse(String(w.dropFirst(2)))
-                    parts.gistFolder.waiting = nil
-                    joiningDevicesByPick = devices
-                    picking = .join
+            ForEach(list) { c in
+                Button { c.open() } label: {
+                    HStack(spacing: 12) {
+                        Text(c.icon).font(.title2).frame(minWidth: 36).accessibilityHidden(true)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(c.title).font(.headline).lineLimit(2)
+                            Text(c.type).font(.subheadline).foregroundStyle(Theme.muted)
+                            if let extra = c.extra { Text(extra).font(.footnote).foregroundStyle(Theme.muted) }
+                        }
+                        Spacer(minLength: 0)
+                        Image(systemName: "chevron.right").font(.footnote).foregroundStyle(Theme.muted)
+                    }
+                    .contentShape(Rectangle())
                 }
-                Button("Cancel", role: .destructive) { parts.gistFolder.waiting = nil; model.syncNow() }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier(c.id)
             }
-        } header: {
-            Text("Your Gist folder")
         }
     }
 
-    @State private var joiningDevicesByPick = false
+    struct Card: Identifiable {
+        let id: String
+        let icon: String
+        let title: String
+        let type: String
+        var extra: String? = nil
+        let open: () -> Void
+    }
 
-    // MARK: Devices
-
-    @ViewBuilder private var devicesSection: some View {
+    /// Every connection, devices and people alike.
+    private var cardList: [Card] {
+        var out: [Card] = []
+        if let w = parts.gistFolder.waiting {
+            out.append(Card(id: "join-waiting", icon: w.hasPrefix("d:") ? "📱" : "👤", title: "Connecting…",
+                            type: "\(w.hasPrefix("d:") ? "Your device" : "Person") · waiting for its folder to arrive") { detail = .waiting })
+        }
         let d = parts.devices
-        Section {
-            if d.folder == nil {
-                Text("Keep all your check-ins, tasks and answers in step on your iPhone and iPad (say). Set up on one: Gist makes My devices in your Gist folder; share it with your other devices. Then, for each, tap Add a device on one that's in and Join on the new one (scan or type its code).")
-                    .foregroundStyle(Theme.muted)
-                Button("Set up…") { setUpDevices() }.accessibilityIdentifier("devices-setup")
-                Button("Join…") { joining = "d" }.accessibilityIdentifier("devices-join")
-            } else {
-                TextField("This device's name", text: $deviceName)
-                    .onSubmit { d.name = deviceName; model.syncSoon() }
-                    .accessibilityIdentifier("device-name")
-                Text("This device's files are in from-\(d.side) in the folder.")
-                    .font(.footnote).foregroundStyle(Theme.muted)
-                if !d.ready {
-                    Text("Waiting to be let in: open Gist on the device whose code you used.")
-                        .foregroundStyle(Color.orange).accessibilityIdentifier("devices-waiting")
-                }
-                let others = d.others()
-                if others.isEmpty {
-                    Text("No other devices yet: tap Add a device, then Join on the other device.").foregroundStyle(Theme.muted)
-                }
-                ForEach(others.indices, id: \.self) { i in
-                    let o = others[i]
-                    HStack {
-                        VStack(alignment: .leading) {
-                            Text("\(o.name) · code \(o.code)").accessibilityIdentifier("device:\(o.side)")
-                            Text("from-\(o.side)").font(.footnote).foregroundStyle(Theme.muted)
-                        }
-                        Spacer()
-                        if d.ready {
-                            Button("Remove", role: .destructive) { confirmRemoveDevice = (o.side, o.name) }
-                                .buttonStyle(.borderless)
-                        }
-                    }
-                }
-                Text("Each pair shows the same code on both devices when nobody swapped a key.")
-                    .font(.footnote).foregroundStyle(Theme.muted)
-                if d.ready {
-                    Button("Add a device…") {
-                        if let i = d.invitation() {
-                            showing = ShownInvite(title: "Add a device", how: "On the other device, open Connections, tap Join under Your devices, and scan this (or type the code).", invite: i.invite, expires: i.expires)
-                        }
-                    }
-                    .accessibilityIdentifier("devices-add")
-                }
-                Toggle("Ring on this device", isOn: Binding(get: { model.ringHere }, set: { model.setRingHere($0) }))
-                    .accessibilityIdentifier("ring-here")
-                if !model.ringHere {
-                    Text("Check-ins don't ring here; what's waiting still shows, and answering it here counts on all your devices.")
-                        .font(.footnote).foregroundStyle(Theme.muted)
-                }
-                Button("Stop syncing on this device", role: .destructive) { confirmLeave = true }
-                    .accessibilityIdentifier("devices-leave")
-            }
-        } header: {
-            Text("Your devices")
+        if d.folder != nil && !d.ready {
+            out.append(Card(id: "devices-waiting", icon: "📱", title: "Your devices",
+                            type: "Waiting to be let in: open Gist on the device whose code you used") {})
         }
-    }
-
-    // MARK: Connections
-
-    @ViewBuilder private var newConnectionSection: some View {
-        Section {
-            Text("One side invites: Gist makes a folder for the connection in your Gist folder (People/Jess, say) and shows an invite code; share that folder with them. The other joins: scans or types the code, and Gist finds the folder once it's arrived. What you share is encrypted, and only you can change it.")
-                .foregroundStyle(Theme.muted)
-            Button("Invite…") {
-                guard needName() else { return }
-                if parts.gistFolder.root != nil { who = ""; askingWho = true } else { picking = .setUp; invitingByPick = true }
-            }
-            .accessibilityIdentifier("invite")
-            Button("Join…") { if needName() { joining = "c" } }.accessibilityIdentifier("join")
-        } header: {
-            Text("New connection")
+        for o in d.others() {
+            out.append(Card(id: "device:\(o.side)", icon: "📱", title: o.name, type: "Your device · Manual", extra: "Code \(o.code)") {
+                detail = .device(side: o.side, name: o.name, code: o.code)
+            })
         }
-    }
-
-    @State private var invitingByPick = false
-
-    @ViewBuilder private func linkSection(_ l: Connection) -> some View {
-        Section {
-            Text(l.connected ? (l.peerName.isEmpty ? "Someone" : l.peerName) : "Waiting for someone to join…")
-                .font(.headline)
-                .accessibilityIdentifier("link-name:\(l.id)")
+        for l in parts.connections.all {
+            let type = "Person · Manual"
             if l.connected {
-                Text("Code \(l.code ?? ""): it's the same on their phone when nobody swapped a key. Compare it once.")
-                    .font(.footnote).foregroundStyle(Theme.muted)
                 let mine = model.checkins.filter { $0.sharedWith.contains(l.id) }.count
                 let theirs = parts.connections.shared(l).count
-                Text("You share \(mine) \(mine == 1 ? "item" : "items") · they share \(theirs) \(theirs == 1 ? "item" : "items")")
+                out.append(Card(id: "link:\(l.id)", icon: "👤", title: l.peerName.isEmpty ? "Someone" : l.peerName, type: type,
+                                extra: "You share \(Self.plural(mine, "item")) · they share \(Self.plural(theirs, "item"))") {
+                    detail = .link(l.id)
+                })
+            } else if l.isHere {
+                out.append(Card(id: "link:\(l.id)", icon: "👤", title: "Waiting for \(Self.personOf(l) ?? "them") to join",
+                                type: "\(type) · code open") { detail = .link(l.id) })
+            } else {
+                out.append(Card(id: "link:\(l.id)", icon: "👤", title: "Waiting for someone to join",
+                                type: "\(type) · code on \(l.homeName.isEmpty ? "your other device" : l.homeName)") { detail = .link(l.id) })
+            }
+        }
+        return out
+    }
+
+    static func plural(_ n: Int, _ word: String) -> String { n == 1 ? "1 \(word)" : "\(n) \(word)s" }
+
+    /// People/<name>: who a connection's folder is for.
+    static func personOf(_ l: Connection) -> String? {
+        guard let r = l.folder.range(of: "\(GistFolder.peopleName)/", options: .backwards) else { return nil }
+        let n = String(l.folder[r.upperBound...])
+        return n.isEmpty || n.contains("/") ? nil : n
+    }
+
+    // MARK: This device
+
+    @ViewBuilder private var thisDevice: some View {
+        let d = parts.devices
+        Section {
+            TextField("Your name (people you connect with see it)", text: $name)
+                .textInputAutocapitalization(.words)
+                .onSubmit { saveNames() }
+                .accessibilityIdentifier("my-name")
+            TextField("This device's name", text: $deviceName)
+                .onSubmit { saveNames() }
+                .accessibilityIdentifier("device-name")
+            Toggle("Ring on this device", isOn: Binding(get: { model.ringHere }, set: { model.setRingHere($0) }))
+                .accessibilityIdentifier("ring-here")
+            if !model.ringHere {
+                Text("Check-ins don't ring here: they remind quietly and wait on the start page, where you can still check in or dismiss them.")
                     .font(.footnote).foregroundStyle(Theme.muted)
-                    .accessibilityIdentifier("link-counts:\(l.id)")
+            }
+            if let root = parts.gistFolder.root {
+                Text("Folder: \(FolderAccess.place(root))").font(.footnote).foregroundStyle(Theme.muted)
+                    .accessibilityIdentifier("gist-folder")
+            }
+            if parts.connections.all.isEmpty && d.folder == nil && parts.gistFolder.waiting == nil {
+                if parts.gistFolder.picked == nil {
+                    Button("Use a folder from another app…") { picking = .root }
+                        .accessibilityIdentifier("gist-folder-pick")
+                } else {
+                    Button("Use the Gist folder instead") { parts.gistFolder.picked = nil; makeGistFolder(); model.syncNow() }
+                        .accessibilityIdentifier("gist-folder-reset")
+                }
+            }
+            if d.folder != nil {
+                Button("Stop syncing with your devices", role: .destructive) { confirmLeave = true }
+                    .accessibilityIdentifier("devices-leave")
+            }
+            if !parts.connections.all.isEmpty || d.folder != nil {
+                Button("Check for changes now") { model.syncNow() }.accessibilityIdentifier("sync-now")
+            }
+        } header: {
+            Text("This device")
+        } footer: {
+            Text("Share each folder in it (My devices, or one in People) with a sync app of your choice, not the folder itself. In Files it's under On My \(UIDevice.current.userInterfaceIdiom == .pad ? "iPad" : "iPhone") → Gist.")
+        }
+    }
+
+    private func saveNames() {
+        if name != model.linkName { model.linkName = name }
+        if deviceName != parts.devices.name {
+            parts.devices.name = deviceName
+            model.syncSoon()
+        }
+    }
+
+    /// The profile's folder, with People in it, so it's there in Files from the start.
+    private func makeGistFolder() {
+        guard let root = parts.gistFolder.root, root.hasPrefix("docs:"), let u = try? FolderAccess.url(root) else { return }
+        try? FileManager.default.createDirectory(at: u.appendingPathComponent(GistFolder.peopleName, isDirectory: true),
+                                                 withIntermediateDirectories: true)
+    }
+
+    // MARK: Details
+
+    @ViewBuilder private func detailView(_ d: Detail) -> some View {
+        switch d {
+        case .waiting:
+            Form {
+                Text("Waiting for the connection's folder to arrive in your Gist folder (\(parts.gistFolder.waiting?.hasPrefix("d:") == true ? "as My devices" : "in People")). Gist asks you as soon as it's there.")
+                Button("Look again") { detail = nil; tryWaiting(quiet: false) }.accessibilityIdentifier("join-look")
+                Button("It's in another folder: pick it…") {
+                    guard let w = parts.gistFolder.waiting, let inv = LinkInvite.parse(String(w.dropFirst(2))) else { return }
+                    detail = nil
+                    Task {
+                        try? await Task.sleep(for: .milliseconds(500))
+                        picking = .join(inv)
+                    }
+                }
+                .accessibilityIdentifier("join-pick")
+                Button("Cancel it", role: .destructive) {
+                    parts.gistFolder.waiting = nil
+                    detail = nil
+                    model.syncNow()
+                }
+                .accessibilityIdentifier("join-cancel")
+            }
+            .navigationTitle("Connecting…")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Close") { detail = nil } } }
+        case .device(let side, let name, let code):
+            Form {
+                Text("Your device · Manual").accessibilityIdentifier("device-type")
+                Text("Code \(code): the same on both devices when nobody swapped a key.").foregroundStyle(Theme.muted)
+                Text("Its files: from-\(side) in My devices.").font(.footnote).foregroundStyle(Theme.muted)
+                    .accessibilityIdentifier("device-folder:\(side)")
+                if parts.devices.ready {
+                    Button("Remove", role: .destructive) {
+                        detail = nil
+                        confirmRemoveDevice = (side, name)
+                    }
+                }
+            }
+            .navigationTitle(name)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Close") { detail = nil } } }
+        case .link(let id):
+            if let l = parts.connections.get(id) ?? parts.connections.all.first(where: { $0.id == id }) {
+                linkDetail(l)
+            } else {
+                Text("This connection is gone.").toolbar { ToolbarItem(placement: .confirmationAction) { Button("Close") { detail = nil } } }
+            }
+        }
+    }
+
+    @ViewBuilder private func linkDetail(_ l: Connection) -> some View {
+        Form {
+            Text("Person · Manual").accessibilityIdentifier("link-type:\(l.id)")
+            if l.connected {
+                Text("Code \(l.code ?? ""): it's the same on their phone when nobody swapped a key. Compare it once.")
+                    .foregroundStyle(Theme.muted).accessibilityIdentifier("link-code:\(l.id)")
+                Text("In its folder: yours is from-\(l.side), theirs from-\(l.peer ?? "").")
+                    .font(.footnote).foregroundStyle(Theme.muted)
                 Toggle("Show on the start page", isOn: Binding(get: { l.shown }, set: { on in
                     parts.connections.setShown(l.id, on)
                     model.syncNow()
                 }))
+                .accessibilityIdentifier("link-shown:\(l.id)")
             } else if l.isHere {
-                Text("Show them the invite: they tap Join and scan it (or type the code).")
-                    .font(.footnote).foregroundStyle(Theme.muted)
-                Button("Show the invite") { showLinkInvite(l) }.accessibilityIdentifier("link-invite:\(l.id)")
+                Text("They scan the code on their phone to connect.").foregroundStyle(Theme.muted)
+                Button("Show the code") {
+                    detail = nil
+                    Task {
+                        try? await Task.sleep(for: .milliseconds(500))
+                        showLinkCode(l)
+                    }
+                }
+                .accessibilityIdentifier("link-invite:\(l.id)")
+                Button("Cancel the code", role: .destructive) {
+                    detail = nil
+                    model.cancelPerson(l)
+                    message = "Cancelled: the code no longer works."
+                }
+                .accessibilityIdentifier("link-cancel:\(l.id)")
             } else {
-                Text("The invite is on \(l.homeName.isEmpty ? "your other device" : l.homeName).")
-                    .font(.footnote).foregroundStyle(Theme.muted)
+                Text("The code is on \(l.homeName.isEmpty ? "your other device" : l.homeName).").foregroundStyle(Theme.muted)
             }
             if !l.isHere {
                 Text("Kept on \(l.homeName.isEmpty ? "your other device" : l.homeName): it reads and shares for this connection, and what you change here reaches it through your devices.")
                     .font(.footnote).foregroundStyle(Theme.muted)
                     .accessibilityIdentifier("link-home:\(l.id)")
-                Button("Keep it on this device instead…") { confirmAdopt = l }
-            } else {
+                Button("Keep it on this device instead…") { detail = nil; confirmAdopt = l }
+                    .accessibilityIdentifier("link-adopt:\(l.id)")
+            } else if l.connected {
                 if parts.devices.folder != nil {
                     Text("Kept on this device: it reads and shares for this connection for all your devices.")
                         .font(.footnote).foregroundStyle(Theme.muted)
                 }
-                Button("Remove", role: .destructive) { confirmRemove = l }
+                Button("Remove", role: .destructive) { detail = nil; confirmRemove = l }
                     .accessibilityIdentifier("link-remove:\(l.id)")
             }
         }
+        .navigationTitle(l.connected ? (l.peerName.isEmpty ? "Someone" : l.peerName)
+                         : l.isHere ? "Waiting for \(Self.personOf(l) ?? "them")" : "Waiting for someone to join")
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Close") { detail = nil } } }
     }
 
-    // MARK: Actions
+    // MARK: A new connection
 
-    private func needName() -> Bool {
-        if name.trimmingCharacters(in: .whitespaces).isEmpty && model.linkName.isEmpty {
-            message = "Add your name first, so they know it's you."
+    /// You've a name to show them; asks for it if not, then [then].
+    private func withName(_ then: @escaping () -> Void) {
+        saveNames()
+        if !model.linkName.trimmingCharacters(in: .whitespaces).isEmpty { return then() }
+        myName = ""
+        afterName = then
+        later { askingMyName = true }
+    }
+
+    /// After a dialog has gone (SwiftUI shows one at a time).
+    private func later(_ f: @escaping () -> Void) {
+        Task {
+            try? await Task.sleep(for: .milliseconds(400))
+            f()
+        }
+    }
+
+    /// Creating: a person (who for), then the code. (Automatic connections come later on the iPhone.)
+    private func create(_ kind: Character) {
+        let d = parts.devices
+        if kind == "d" {
+            if d.folder != nil && !d.ready {
+                return later { message = "This device is still waiting to be let in by your other device." }
+            }
+            return later { startDevices() }
+        }
+        withName {
+            person = ""
+            later { askingPerson = true }
+        }
+    }
+
+    /// Connecting: scan the code the other side shows, or type it.
+    private func connect(_ kind: Character) {
+        if kind == "d" && parts.devices.folder != nil {
+            return later { message = "This device already syncs with your devices." }
+        }
+        if kind == "c" { withName { later { joining = kind } } } else { later { joining = kind } }
+    }
+
+    /// Your devices: sets up My devices if it isn't, puts this side's preview there, and shows the code.
+    private func startDevices() {
+        let d = parts.devices
+        if d.folder == nil {
+            guard let loc = parts.gistFolder.devices() else { return }
+            if let f = try? FolderAccess.folder(loc), Devices.groupOf(f) != nil {
+                message = "My devices is already set up in your Gist folder: on this device, connect to your other device's code instead."
+                return
+            }
+            do {
+                try model.setUpDevices(loc)
+            } catch {
+                message = "Couldn't make My devices in your Gist folder: \(error.localizedDescription)"
+                return
+            }
+        }
+        guard let i = d.invitation() else { return }
+        if let loc = d.folder, let f = try? FolderAccess.folder(loc) {
+            try? Handshake.putPreview(f, token: i.invite.token, model.connectPreview("d"))
+        }
+        showing = ShownCode(title: "Your device",
+                            how: "Share My devices (in your Gist folder) with your other device, using a sync app. On it, in Gist: Connections → New connection → It's my device → Connect, and scan this.",
+                            invite: i.invite, expires: i.expires, person: nil)
+    }
+
+    /// A person: makes People/<who> and its connection, then shows its code.
+    private func startPerson(_ who: String) {
+        guard !who.isEmpty else { return }
+        makeGistFolder()
+        guard let loc = parts.gistFolder.newPerson(who) else { return }
+        do {
+            let l = try parts.connections.invite(folder: loc)
+            model.syncNow()
+            later { showLinkCode(l) }
+        } catch {
+            message = "Couldn't make the folder: check Gist can still reach its folder."
+        }
+    }
+
+    /// A person's code (again), with this side's preview in their folder.
+    private func showLinkCode(_ l: Connection) {
+        guard let i = parts.connections.invitation(l) else { return }
+        if let f = try? FolderAccess.folder(l.folder) {
+            try? Handshake.putPreview(f, token: i.invite.token, model.connectPreview("c"))
+        }
+        let folder = Self.personOf(l)
+        showing = ShownCode(title: "Connect with \(folder ?? "them")",
+                            how: (folder.map { "Share People/\($0) (in your Gist folder) with them, using a sync app. " } ?? "") +
+                                "On their phone, in Gist: Connections → New connection → Another person → Connect, and scan this (or type the code).",
+                            invite: i.invite, expires: i.expires, person: l.id)
+    }
+
+    /// "Cancel the code": withdrawn at once.
+    private func cancelCode(_ shown: ShownCode) {
+        showing = nil
+        if let id = shown.person {
+            if let l = parts.connections.get(id) { model.cancelPerson(l) }
+        } else {
+            parts.devices.cancelInvitation()
+            if let loc = parts.devices.folder, let f = try? FolderAccess.folder(loc) { Handshake.clear(f) }
+            model.syncNow()
+        }
+    }
+
+    /// A code scanned or typed: before anything is saved, Gist waits for its folder and asks.
+    private func scanned(_ text: String) {
+        let raw = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        if EasyCode.parse(raw) != nil {
+            message = "That's an automatic connection's code, and this iPhone can't make those yet. On the other phone, make a manual connection instead."
+            return
+        }
+        guard let inv = LinkInvite.parse(raw) else { message = "That isn't a Gist connection code."; return }
+        if inv.kind == "d" && parts.devices.folder != nil { message = "This device already syncs with your devices."; return }
+        let go = {
+            parts.gistFolder.waiting = "\(inv.kind):\(inv.code)"
+            makeGistFolder()
+            tryWaiting(quiet: false)
+        }
+        if inv.kind == "c" { withName(go) } else { go() }
+    }
+
+    /// The folder a manual code joins, once it's here: My devices (set up), or theirs in People.
+    private func arrivedFolder(_ inv: LinkInvite) -> String? {
+        let gf = parts.gistFolder
+        if inv.kind == "d" {
+            guard let loc = gf.devices(), let f = try? FolderAccess.folder(loc), Devices.groupOf(f) != nil else { return nil }
+            return loc
+        }
+        return parts.connections.findInvited(Array(gf.people().values), inv)
+    }
+
+    /// Joins with the code waiting for its folder, if the folder's here: asks first.
+    private func tryWaiting(quiet: Bool) {
+        let gf = parts.gistFolder
+        guard let w = gf.waiting else { return }
+        guard let inv = LinkInvite.parse(String(w.dropFirst(2))) else { gf.waiting = nil; return }
+        if !gf.waitingConfirmed {
+            guard confirming == nil else { return }
+            guard let loc = arrivedFolder(inv), let f = try? FolderAccess.folder(loc) else {
+                if !quiet { message = "Its folder isn't here yet: Gist asks you as soon as it arrives." }
+                model.syncNow()
+                return
+            }
+            confirming = Confirm(invite: inv, preview: Handshake.preview(f, token: inv.token), picked: nil)
+            return
+        }
+        if join(inv, at: nil, quiet: quiet) { gf.waiting = nil }
+        model.syncNow()
+    }
+
+    /// The answer to "Connect?".
+    private func answered(_ c: Confirm, yes: Bool) {
+        confirming = nil
+        let gf = parts.gistFolder
+        if yes {
+            if let loc = c.picked {
+                if join(c.invite, at: loc, quiet: false) { gf.waiting = nil }
+            } else {
+                gf.waitingConfirmed = true
+                tryWaiting(quiet: false)
+            }
+            return
+        }
+        let loc = c.picked ?? arrivedFolder(c.invite)
+        if let loc, let f = try? FolderAccess.folder(loc) { try? Handshake.decline(f, token: c.invite.token) }
+        gf.waiting = nil
+        model.syncNow()
+        later { message = "Nothing was saved. Their code stops working as soon as their Gist sees your answer in the folder." }
+    }
+
+    /// Joins with [inv] in [loc] (nil: the folder in your Gist folder). False when it's not there yet.
+    private func join(_ inv: LinkInvite, at picked: String?, quiet: Bool) -> Bool {
+        let gf = parts.gistFolder
+        if inv.kind == "d" {
+            guard let loc = picked ?? gf.devices() else { return false }
+            if parts.devices.folder != nil { later { message = "This device already syncs with your devices." }; return true }
+            do {
+                try model.joinDevices(loc, inv)
+                later { message = "Joined. Open Gist on the device that showed the code to let this one in." }
+                return true
+            } catch {
+                if !quiet { later { message = "My devices isn't here yet, or the code's device isn't in it yet." } }
+                return false
+            }
+        }
+        guard let loc = picked ?? parts.connections.findInvited(Array(gf.people().values), inv) else {
+            if !quiet { later { message = "Their folder isn't in People yet." } }
             return false
         }
-        if name != model.linkName { model.linkName = name }
-        return true
+        do {
+            let l = try model.joinConnection(loc, inv)
+            later { message = "Connected with \(l.peerName.isEmpty ? "them" : l.peerName)." }
+            return true
+        } catch {
+            if !quiet { later { message = Self.problem(error) } }
+            return false
+        }
+    }
+
+    /// Every few seconds while the page is open.
+    private func poll() {
+        let declined = model.withdrawDeclined()
+        if let s = showing {
+            if !declined.isEmpty {
+                showing = nil
+                later { message = "They said it wasn't the one they meant, so the code is cancelled." }
+            } else if let id = s.person, let l = parts.connections.get(id), l.connected {
+                showing = nil
+                later { message = "Connected with \(l.peerName.isEmpty ? "them" : l.peerName)." }
+            } else {
+                model.syncNow() // to hear who joined
+            }
+        }
+        if parts.gistFolder.waiting != nil { tryWaiting(quiet: true) }
     }
 
     private func picked(_ p: Pick, _ url: URL) {
@@ -306,151 +697,47 @@ struct ConnectionsView: View {
             message = "Gist couldn't keep that folder. Try another."
             return
         }
-        do {
-            switch p {
-            case .root:
-                parts.gistFolder.root = loc
-                tryWaiting(quiet: true)
-            case .setUp:
-                if invitingByPick {
-                    invitingByPick = false
-                    let l = try parts.connections.invite(folder: loc)
-                    showLinkInvite(l)
-                } else {
-                    try model.setUpDevices(loc)
-                }
-            case .join:
-                guard let inv = pendingInvite else { return }
-                pendingInvite = nil
-                if joiningDevicesByPick || inv.kind == "d" {
-                    joiningDevicesByPick = false
-                    try model.joinDevices(loc, inv)
-                    message = "Joined. Open Gist on the device that showed the invite to let this one in."
-                } else {
-                    let l = try parts.connections.join(folder: loc, invite: inv)
-                    message = "Connected with \(l.peerName.isEmpty ? "them" : l.peerName)."
-                    model.syncNow()
-                }
-            case .adopt:
-                guard let id = adopting else { return }
-                adopting = nil
+        switch p {
+        case .root:
+            parts.gistFolder.picked = loc
+            model.syncNow()
+        case .join(let inv):
+            guard let f = try? FolderAccess.folder(loc) else { return }
+            let fits = inv.kind == "d" ? Devices.groupOf(f) != nil : parts.connections.findInvited([loc], inv) != nil
+            guard fits else {
+                message = inv.kind == "d" ? "That folder isn't set up for your devices." : "That folder isn't the one for this code."
+                return
+            }
+            later { confirming = Confirm(invite: inv, preview: Handshake.preview(f, token: inv.token), picked: loc) }
+        case .adopt(let id):
+            do {
                 try parts.connections.adopt(id, folder: loc)
                 model.syncNow()
                 message = "Kept on this device now."
+            } catch {
+                message = Self.problem(error)
             }
-        } catch {
-            message = Self.problem(error)
         }
-        model.syncNow()
     }
 
     static func problem(_ e: Error) -> String {
         if let p = e as? Connections.JoinProblem {
             switch p {
-            case .notAConnection: return "There's no invite to join in that folder."
+            case .notAConnection: return "There's no code to join in that folder."
             case .alreadyYours: return "You're already in that connection."
-            case .notTheirInvite: return "That invite isn't for the connection in that folder."
+            case .notTheirInvite: return "That code isn't for the connection in that folder."
             }
         }
         if let p = e as? Devices.JoinProblem {
             switch p {
-            case .notDevices: return "That folder isn't set up for your devices: tap Set up on one of them first."
-            case .notTheirInvite: return "That invite isn't from a device in that folder."
+            case .notDevices: return "That folder isn't set up for your devices."
+            case .notTheirInvite: return "That code isn't from a device in that folder."
             }
         }
         if let p = e as? Connections.AdoptProblem, p == .notItsFolder {
             return "That isn't this connection's folder: pick the one you share with the other person."
         }
         return "Gist couldn't use that folder: \(e.localizedDescription)"
-    }
-
-    private func setUpDevices() {
-        guard let loc = parts.gistFolder.devices() else { picking = .setUp; return }
-        if let f = try? FolderAccess.folder(loc), Devices.groupOf(f) != nil {
-            message = "My devices is already set up in your Gist folder: tap Join instead."
-            return
-        }
-        do {
-            try model.setUpDevices(loc)
-            message = "Set up. Now share My devices (in your Gist folder) with your other devices."
-        } catch {
-            message = Self.problem(error)
-        }
-    }
-
-    private func invite(for person: String) {
-        guard let loc = parts.gistFolder.newPerson(person) else { return }
-        do {
-            let l = try parts.connections.invite(folder: loc)
-            showLinkInvite(l, person: String(loc.split(separator: "/").last ?? ""))
-            model.syncNow()
-        } catch {
-            message = "Couldn't make the folder: pick your Gist folder again."
-        }
-    }
-
-    private func showLinkInvite(_ l: Connection, person: String? = nil) {
-        let folder = person ?? (l.folder.contains("#\(GistFolder.peopleName)/") ? String(l.folder.split(separator: "/").last ?? "") : nil)
-        guard let i = parts.connections.invitation(l) else { return }
-        showing = ShownInvite(title: "Invite",
-                              how: (folder.map { "Share People/\($0) (in your Gist folder) with them. " } ?? "") +
-                                  "On their phone, they open Connections, tap Join and scan this (or type the code).",
-                              invite: i.invite, expires: i.expires)
-    }
-
-    private func gotInvite(_ kind: Character, _ text: String) {
-        guard let inv = LinkInvite.parse(text) else { message = "That isn't a Gist invite code: check it and try again."; return }
-        guard inv.kind == kind else {
-            message = kind == "c" ? "That's an invite for your devices: use Join under Your devices."
-                : "That's an invite for a connection: use Join under New connection."
-            return
-        }
-        if parts.gistFolder.root != nil {
-            if !joinInGistFolder(inv, quiet: true) { parts.gistFolder.waiting = "\(kind):\(inv.code)" }
-            model.syncNow()
-        } else {
-            pendingInvite = inv
-            joiningDevicesByPick = kind == "d"
-            message = "Now pick the same folder they picked."
-            picking = .join
-        }
-    }
-
-    /// Joins with [inv] in the Gist folder. False when its folder isn't there yet.
-    private func joinInGistFolder(_ inv: LinkInvite, quiet: Bool) -> Bool {
-        let gf = parts.gistFolder
-        if inv.kind == "d" {
-            guard let loc = gf.devices() else { return false }
-            if parts.devices.folder != nil { message = "This device already syncs with your devices."; return true }
-            do {
-                try model.joinDevices(loc, inv)
-                message = "Joined. Open Gist on the device that showed the invite to let this one in."
-                return true
-            } catch {
-                if !quiet { message = "My devices isn't here yet, or the invite's device isn't in it yet." }
-                return false
-            }
-        }
-        guard let loc = parts.connections.findInvited(Array(gf.people().values), inv) else {
-            if !quiet { message = "Their folder isn't in People yet." }
-            return false
-        }
-        do {
-            let l = try parts.connections.join(folder: loc, invite: inv)
-            message = "Connected with \(l.peerName.isEmpty ? "them" : l.peerName)."
-            return true
-        } catch {
-            return false
-        }
-    }
-
-    private func tryWaiting(quiet: Bool) {
-        guard let w = parts.gistFolder.waiting else { return }
-        guard let inv = LinkInvite.parse(String(w.dropFirst(2))) else { parts.gistFolder.waiting = nil; return }
-        if joinInGistFolder(inv, quiet: quiet) {
-            parts.gistFolder.waiting = nil
-            model.syncNow()
-        }
     }
 
     private func adopt(_ l: Connection) {
@@ -461,15 +748,81 @@ struct ConnectionsView: View {
             message = "Kept on this device now."
             model.syncNow()
         } else {
-            adopting = l.id
-            picking = .adopt
+            later { picking = .adopt(l.id) }
         }
     }
 }
 
-/// An invite: its QR code, and the code to type under it, until it runs out.
+/// "Connect?": who and what the other side says it is, how it connects, and what you can
+/// change, before anything is saved. As on Android.
+struct ConfirmConnectSheet: View {
+    let invite: LinkInvite
+    let preview: ConnectPreview?
+    let auto: Bool
+    let onYes: () -> Void
+    let onNo: () -> Void
+
+    var body: some View {
+        let device = invite.kind == "d"
+        let who = preview?.name
+        let them = who ?? "them"
+        NavigationStack {
+            Form {
+                Section {
+                    Text(device ? "Your device" : "Another person").font(.footnote).foregroundStyle(Theme.muted)
+                    Text(device ? (preview?.device ?? "Your other device") : (who ?? "Someone"))
+                        .font(.title3.bold()).accessibilityIdentifier("confirm-who")
+                    if !device, let d = preview?.device {
+                        Text("On \(d)").foregroundStyle(Theme.muted).accessibilityIdentifier("confirm-device")
+                    }
+                    if device, let who { Text("\(who)'s").foregroundStyle(Theme.muted) }
+                }
+                Section {
+                    Text(auto ? "Automatic connection" : "Manual connection").bold().accessibilityIdentifier("confirm-how")
+                    Text(auto ? "Gist keeps you in step itself, over the internet, encrypted."
+                              : "Through a folder in your Gist folder, shared with an app of your choice.")
+                        .foregroundStyle(Theme.muted)
+                }
+                Section("What you can change") {
+                    Text(device ? "Everything, from either device: check-ins, tasks, answers and settings are kept in step both ways."
+                                : "Read-only both ways: you see what \(them) shares, and only \(them) can change it; \(them) sees only what you share, and only you can change that.")
+                        .accessibilityIdentifier("confirm-control")
+                }
+                Section {
+                    if device {
+                        if let preview {
+                            if preview.sample.isEmpty {
+                                Text("There are no check-ins or tasks there yet.").accessibilityIdentifier("confirm-sample")
+                            } else {
+                                Text("Some of its check-ins and tasks (\(preview.count) in all)").bold()
+                                Text(preview.sample.map { "• \($0)" }.joined(separator: "\n")).accessibilityIdentifier("confirm-sample")
+                            }
+                        } else {
+                            Text("The other device didn't say what's on it.").accessibilityIdentifier("confirm-sample")
+                        }
+                    } else {
+                        Text("Nothing is shared yet: each of you chooses what to share, check-in by check-in.")
+                            .foregroundStyle(Theme.muted).accessibilityIdentifier("confirm-sample")
+                    }
+                }
+                Section {
+                    Button { onYes() } label: { Text("Connect").bold().frame(maxWidth: .infinity) }
+                        .accessibilityIdentifier("confirm-yes")
+                    Button(role: .destructive) { onNo() } label: { Text("Not this one").frame(maxWidth: .infinity) }
+                        .accessibilityIdentifier("confirm-no")
+                }
+            }
+            .navigationTitle(device ? "Connect to your device?" : "Connect with \(who ?? "them")?")
+            .navigationBarTitleDisplayMode(.inline)
+        }
+    }
+}
+
+/// A code for the other side to scan: its QR code, and the code to type under it, until it
+/// runs out. Cancel the code withdraws it at once.
 struct InviteSheet: View {
-    let shown: ConnectionsView.ShownInvite
+    let shown: ConnectionsView.ShownCode
+    let onCancel: () -> Void
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
@@ -483,7 +836,7 @@ struct InviteSheet: View {
                             .resizable()
                             .scaledToFit()
                             .frame(maxWidth: 260)
-                            .accessibilityLabel("Invite QR code")
+                            .accessibilityLabel("Connection QR code")
                             .accessibilityIdentifier("invite-qr")
                     }
                     Text(shown.invite.code)
@@ -494,6 +847,9 @@ struct InviteSheet: View {
                     Text("Works once, until \(Date(timeIntervalSince1970: Double(shown.expires) / 1000).formatted(date: .omitted, time: .shortened)). Don't send it through the shared folder.")
                         .font(.footnote).foregroundStyle(Theme.muted)
                     Button("Copy code") { UIPasteboard.general.string = shown.invite.code }
+                        .accessibilityIdentifier("invite-copy")
+                    Button("Cancel the code", role: .destructive) { onCancel() }
+                        .accessibilityIdentifier("invite-cancel")
                 }
                 .padding()
             }
@@ -524,7 +880,7 @@ struct JoinSheet: View {
         NavigationStack {
             Form {
                 Section {
-                    Text("Scan the invite's QR code on the other \(kind == "c" ? "phone" : "device"), or type the code shown under it.")
+                    Text("On the other \(kind == "c" ? "phone" : "device"), create the connection; it shows a code. Scan it here, or type the code shown under it.")
                         .foregroundStyle(Theme.muted)
                     if CodeScanner.supported {
                         Button(scanning ? "Scanning…" : "Scan") {
@@ -536,7 +892,7 @@ struct JoinSheet: View {
                 if scanning {
                     Section {
                         CodeScanner { code in
-                            if LinkInvite.parse(code) != nil {
+                            if LinkInvite.parse(code) != nil || EasyCode.parse(code) != nil {
                                 scanning = false
                                 onCode(code)
                             }
@@ -554,7 +910,7 @@ struct JoinSheet: View {
                         .accessibilityIdentifier("invite-next")
                 }
             }
-            .navigationTitle(kind == "c" ? "Join a connection" : "Join your devices")
+            .navigationTitle("Scan their code")
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } } }
         }
     }

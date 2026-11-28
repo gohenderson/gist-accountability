@@ -415,60 +415,114 @@ final class GistUITests: XCTestCase {
     // MARK: Connections and your devices
 
     /// Connections, from a fresh start, with a Gist folder in temporary storage.
-    private func launchConnections() {
+    private func launchConnections(_ more: [String] = []) {
         app = XCUIApplication()
-        app.launchArguments = ["-gist-demo", "-gist-sync-test", "-gist-route", "connections"]
+        app.launchArguments = ["-gist-demo", "-gist-sync-test"] + more + ["-gist-route", "connections"]
         app.launch()
-        waitFor(element("gist-folder"))
+        waitFor(app.buttons["new-connection"].firstMatch)
     }
 
-    func testSettingUpYourDevicesShowsAnInvite() {
+    /// + New connection → [who] → [what] (the step-by-step dialogs).
+    private func newConnection(_ who: String, _ what: String) {
+        app.buttons["new-connection"].firstMatch.tap()
+        let w = app.buttons[who].firstMatch
+        waitFor(w)
+        w.tap()
+        let next = app.buttons[what].firstMatch
+        waitFor(next)
+        next.tap()
+    }
+
+    /// Types [code] on the Scan their code sheet.
+    private func typeCode(_ code: String) {
+        let field = element("invite-field")
+        waitFor(field)
+        field.tap()
+        field.typeText(code)
+        element("invite-next").tap()
+    }
+
+    func testMyDeviceManuallyThenCancelTheCode() {
         launchConnections()
-        let setUp = element("devices-setup")
-        scrollTo(setUp)
-        setUp.tap()
-        waitFor(app.alerts.firstMatch)
-        app.alerts.buttons["OK"].tap()
-        let add = element("devices-add")
-        scrollTo(add)
-        add.tap()
+        waitFor(element("no-connections"))
+        newConnection("It's my device", "Create the connection")
         let code = element("invite-code")
         waitFor(code)
         // 36 letters and digits in groups of 4.
         XCTAssertEqual((code.label as String).count, 44)
         XCTAssertTrue(element("invite-qr").exists)
-        app.buttons["Done"].tap()
-        scrollTo(element("ring-here"))
+        XCTAssertTrue(showing("Share My devices").exists)
+        app.buttons["invite-cancel"].firstMatch.tap()
+        XCTAssertTrue(code.waitForNonExistence(timeout: 5))
+        waitFor(element("no-connections"))
     }
 
-    func testInvitingSomeoneMakesTheirFolderAndShowsAnInvite() {
+    func testAPersonManuallyThenCancelTheCode() {
         launchConnections()
-        let invite = element("invite")
-        scrollTo(invite)
-        invite.tap()
+        newConnection("Another person", "Create the connection")
         let who = app.alerts.textFields.firstMatch
         waitFor(who)
         who.typeText("Jess")
-        app.alerts.buttons["Invite"].tap()
-        let code = element("invite-code")
-        waitFor(code)
+        app.alerts.buttons["Next"].firstMatch.tap()
+        waitFor(element("invite-code"))
         XCTAssertTrue(showing("Share People/Jess").exists)
-        app.buttons["Done"].tap()
-        waitFor(showing("Waiting for someone to join"))
+        app.buttons["Done"].firstMatch.tap()
+        let card = showing("Waiting for Jess to join")
+        waitFor(card)
+        XCTAssertTrue(showing("Person · Manual · code open").exists)
+        card.tap()
+        let cancel = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'link-cancel:'")).firstMatch
+        waitFor(cancel)
+        cancel.tap()
+        waitFor(showing("the code no longer works"))
+        app.alerts.buttons["OK"].firstMatch.tap()
+        waitFor(element("no-connections"))
     }
 
-    func testJoiningWithATypedCodeWaitsForTheFolder() {
+    func testAManualCodeWaitsForItsFolderBeforeAsking() {
         launchConnections()
-        let join = element("join")
-        scrollTo(join)
-        join.tap()
-        let field = element("invite-field")
-        waitFor(field)
-        field.tap()
-        // A real-looking invite for a connection nobody has shared yet.
-        field.typeText("AFRQ-WFAP-R3IT-K5P3-TZPQ-CAQD-AQCQ-MBYI-BEFA")
-        element("invite-next").tap()
+        newConnection("Another person", "Connect to someone else's")
+        // A real-looking code for a connection nobody has shared yet.
+        typeCode("AFRQ-WFAP-R3IT-K5P3-TZPQ-CAQD-AQCQ-MBYI-BEFA")
+        waitFor(showing("Its folder isn't here yet"))
+        app.alerts.buttons["OK"].firstMatch.tap()
         waitFor(element("join-waiting"))
+        XCTAssertFalse(element("confirm-who").exists, "not asked before its folder's here")
+    }
+
+    func testAManualCodeIsConfirmedWhenItsFolderArrivesAndNoWithdrawsIt() {
+        // Alex invited (manually) in a folder that's here as People/Alex, with a preview.
+        launchConnections(["-gist-invite-alex"])
+        let planted = element("debug-invite-code")
+        waitFor(planted)
+        let code = planted.label
+        newConnection("Another person", "Connect to someone else's")
+        typeCode(code)
+        let who = element("confirm-who")
+        waitFor(who)
+        XCTAssertEqual(who.label, "Alex")
+        XCTAssertEqual(element("confirm-device").label, "On Alex's phone")
+        XCTAssertEqual(element("confirm-how").label, "Manual connection")
+        XCTAssertTrue(element("confirm-control").label.contains("Read-only both ways"))
+        app.buttons["confirm-no"].firstMatch.tap()
+        waitFor(showing("Nothing was saved"))
+        app.alerts.buttons["OK"].firstMatch.tap()
+        XCTAssertFalse(element("join-waiting").exists)
+        waitFor(element("no-connections"))
+    }
+
+    func testAManualCodeConnectsOnAYes() {
+        launchConnections(["-gist-invite-alex"])
+        let planted = element("debug-invite-code")
+        waitFor(planted)
+        let code = planted.label
+        newConnection("Another person", "Connect to someone else's")
+        typeCode(code)
+        waitFor(element("confirm-who"))
+        app.buttons["confirm-yes"].firstMatch.tap()
+        waitFor(showing("Connected with Alex"))
+        app.alerts.buttons["OK"].firstMatch.tap()
+        waitFor(showing("Person · Manual"))
     }
 
     // MARK: Profiles

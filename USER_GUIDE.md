@@ -665,6 +665,15 @@ these differences:
   notifications. It then waits on its card on the start page.
 - **A check-in's page** has the same cards (Details, Schedule, While it rings, When it
   rings, Try it), opening one at a time; **History** shows how long it takes as a chart.
+- **Connections** work as on Android, with manual connections for now (automatic ones are
+  coming): **+ New connection**, the same cards, **This device**, and the same codes, so an
+  iPhone and an Android phone connect to each other. The Gist folder is in Gist's own
+  storage: in Files, **On My iPhone → Gist → Personal - 7xq2** (say), with **My devices**
+  and **People** in it. Point your sync app at the folder you're sharing. If your sync app
+  keeps its folders somewhere else, **This device → Use a folder from another app…** (before
+  you connect), or **It's in another folder: pick it…** on a connection waiting for its
+  folder. Before connecting, you see who and what it is, as on Android, and **Not this one**
+  cancels their code.
 - **Profiles** work as on Android: tap the badge at the top right of any page to switch
   or make a new one, and manage them (pictures, names, deleting) at the top of Settings,
   from each profile's **⋯** button. Every profile's alarms ring; with several, an alarm's

@@ -47,8 +47,18 @@ enum FolderAccess {
         return parts.count == 2 ? try SubFolder(f, parts[1]) : f
     }
 
+    /// The Gist folder, in Gist's Documents (On My iPhone → Gist in Files). Kept as "docs:Gist":
+    /// the app's container moves between installs, so a path to it wouldn't last.
+    static let gistBase = "docs:Gist"
+
+    static var documents: URL { FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0] }
+
     static func url(_ base: String) throws -> URL {
         if base.hasPrefix("/") { return URL(fileURLWithPath: base) }
+        if base.hasPrefix("docs:") {
+            let rel = String(base.dropFirst(5))
+            return rel.split(separator: "/").reduce(documents) { $0.appendingPathComponent(String($1), isDirectory: true) }
+        }
         guard base.hasPrefix("bm:") else { throw Unreachable() }
         let id = String(base.dropFirst(3))
         if let u = open[id] { return u }
@@ -66,6 +76,16 @@ enum FolderAccess {
     /// A folder's name to show ("Gist").
     static func name(_ location: String) -> String {
         (try? url(String(location.split(separator: "#").first ?? "")))?.lastPathComponent ?? "Your folder"
+    }
+
+    /// Where a folder is, to show: "On My iPhone › Gist › Personal - crti", or its name.
+    static func place(_ location: String) -> String {
+        let base = String(location.split(separator: "#").first ?? "")
+        if base.hasPrefix("docs:") {
+            let device = UIDevice.current.userInterfaceIdiom == .pad ? "iPad" : "iPhone"
+            return (["On My \(device)"] + base.dropFirst(5).split(separator: "/").map(String.init)).joined(separator: " › ")
+        }
+        return name(location)
     }
 }
 
@@ -168,7 +188,13 @@ final class SyncParts {
         let open: (String) throws -> LinkFolder = { try FolderAccess.folder($0) }
         folders = syncPrefs("gist-folder", profile: profile)
         settings = AppSettings(defaults)
-        gistFolder = GistFolder(prefs: folders, openFolder: open)
+        gistFolder = GistFolder(prefs: folders, openFolder: open, profileId: profile,
+                                profileName: { Profiles.name(AppDB.shared, profile) },
+                                otherNames: {
+                                    Set(Profiles.all(AppDB.shared).filter { $0.id != profile }
+                                        .compactMap { syncPrefs("gist-folder", profile: $0.id).string("folderName") })
+                                },
+                                base: { FolderAccess.gistBase })
         connections = Connections(prefs: syncPrefs("gist-links", profile: profile), openFolder: open)
         let media = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
             .appendingPathComponent("backgrounds", isDirectory: true)

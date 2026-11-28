@@ -202,6 +202,50 @@ final class AppModel {
         syncRevision += 1
     }
 
+    /// Codes shown here that someone turned down ("Not this one", in their folder): withdrawn.
+    /// Who each was for (a person's folder name, or "your device"). Every sync does this too.
+    @discardableResult
+    func withdrawDeclined() -> [String] {
+        var out = sync.connections.withdrawDeclined(&data)
+        if sync.devices.withdrawDeclined() { out.append("your device") }
+        if !out.isEmpty {
+            save()
+            syncRevision += 1
+        }
+        return out
+    }
+
+    /// Withdraws [l]'s code: the connection waiting for them goes, and nobody can join with it.
+    func cancelPerson(_ l: Connection) {
+        sync.connections.cancel(l, data: &data)
+        save()
+        syncRevision += 1
+    }
+
+    /// Joins the connection in [folder] with [invite] (after you said yes to its preview).
+    @discardableResult
+    func joinConnection(_ folder: String, _ invite: LinkInvite) throws -> Connection {
+        let l = try sync.connections.join(folder: folder, invite: invite)
+        syncNow()
+        syncRevision += 1
+        return l
+    }
+
+    /// What this side says about itself when showing a code ([kind] "d": your devices, with a
+    /// few check-ins and tasks; "c": a person, just names). As on Android.
+    func connectPreview(_ kind: Character) -> ConnectPreview {
+        let me = linkName.trimmingCharacters(in: .whitespaces)
+        let deviceName = sync.devices.name.trimmingCharacters(in: .whitespaces)
+        let device = deviceName.isEmpty ? UIDevice.current.name : deviceName
+        guard kind == "d" else { return ConnectPreview(name: me.isEmpty ? nil : me, device: device) }
+        let all = data.checkins
+        let shown = (all.filter { $0.enabled } + all.filter { !$0.enabled }).prefix(ConnectPreview.sampleSize).map { c -> String in
+            let n = c.name.trimmingCharacters(in: .whitespaces)
+            return n.count > ConnectPreview.nameMax ? String(n.prefix(ConnectPreview.nameMax - 1)) + "…" : n
+        }
+        return ConnectPreview(name: me.isEmpty ? nil : me, device: device, sample: Array(shown), count: all.count)
+    }
+
     /// Your name, as your connections see it (the same on your devices).
     var linkName: String {
         get { sync.connections.myName }
@@ -855,6 +899,21 @@ final class AppModel {
         save()
         running = RunRequest(pending: Pending(checkinId: id, day: Days.forAlarm(aboutYesterday: false, at: now, calendar: calendar),
                                               time: t.description), early: false)
+    }
+
+    /// UI tests of confirming a manual code: Alex invited in People/Alex (as Alex's phone
+    /// would, with a preview); the code to type.
+    var debugInviteCode: String?
+
+    func debugPlantInvite() {
+        guard let root = sync.gistFolder.root else { return }
+        let loc = GistFolder.at(root, "\(GistFolder.peopleName)/Alex")
+        let alex = Connections(prefs: MemoryPrefs(), openFolder: { try FolderAccess.folder($0) })
+        alex.myName = "Alex"
+        guard let l = try? alex.invite(folder: loc), let inv = alex.invitation(l)?.invite,
+              let f = try? FolderAccess.folder(loc) else { return }
+        try? Handshake.putPreview(f, token: inv.token, ConnectPreview(name: "Alex", device: "Alex's phone"))
+        debugInviteCode = inv.code
     }
 
     func loadDemoTasks() {

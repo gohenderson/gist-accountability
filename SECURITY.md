@@ -43,6 +43,15 @@ Gist is designed to have as little to protect as possible:
   on the Connections page, only when you sync, and reads and writes only inside the Gist
   folder (paths from connections are checked so they can't leave their folder). On
   GrapheneOS, Storage Scopes can limit Gist to the Gist folder.
+- **The iPhone's Gist folder** is in Gist's own Documents, which Files shows as On My
+  iPhone → Gist (so a sync app can be pointed at a folder in it). Only that folder is
+  shown: the database, media and settings stay in Gist's private storage. A folder picked
+  in Files instead is reached through a security-scoped bookmark, and paths from
+  connections are checked the same way.
+- **Before connecting** (manual codes), the side showing the code puts a short preview in
+  the connection's folder (names only), encrypted with a key derived from the code, so only
+  whoever has the code can read it; "Not this one" leaves a mark only the code could make,
+  and the side showing the code withdraws it before its next sync.
 
 ## Automated checks
 
