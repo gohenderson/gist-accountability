@@ -99,9 +99,9 @@ final class RunWatcher: NSObject, CLLocationManagerDelegate {
         let now = Date()
         handle(detector.tick(now))
         if let minutes = detector.minutes(at: now) {
-            fired.formUnion(AppModel.shared.runProgress(minutes: minutes, fired: fired))
+            for m in ProfileSession.shared.all { fired.formUnion(m.runProgress(minutes: minutes, fired: fired)) }
         }
-        AppModel.shared.speakDueVoices()
+        for m in ProfileSession.shared.all { m.speakDueVoices() }
     }
 
     private func handle(_ event: RunDetector.Event?) {
@@ -110,10 +110,10 @@ final class RunWatcher: NSObject, CLLocationManagerDelegate {
         case .started:
             running = true
             fired = []
-            AppModel.shared.runEvent(finishedMinutes: nil)
+            for m in ProfileSession.shared.all { m.runEvent(finishedMinutes: nil) }
         case .finished:
             running = false
-            AppModel.shared.runEvent(finishedMinutes: event.minutes ?? 0)
+            for m in ProfileSession.shared.all { m.runEvent(finishedMinutes: event.minutes ?? 0) }
         }
     }
 
@@ -124,7 +124,7 @@ final class RunWatcher: NSObject, CLLocationManagerDelegate {
     nonisolated func locationManager(_ manager: CLLocationManager, didFailWithError error: Error) {}
 
     nonisolated func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {
-        Task { @MainActor in self.sync(AppModel.shared.checkins) }
+        Task { @MainActor in self.sync(ProfileSession.shared.allCheckins) }
     }
 
     /// Asks for Motion & Fitness (iOS asks the first time steps are read).
@@ -133,7 +133,7 @@ final class RunWatcher: NSObject, CLLocationManagerDelegate {
         pedometer.queryPedometerData(from: now.addingTimeInterval(-60), to: now) { _, _ in
             Task { @MainActor in
                 self.motion = CMPedometer.authorizationStatus()
-                self.sync(AppModel.shared.checkins)
+                self.sync(ProfileSession.shared.allCheckins)
             }
         }
     }

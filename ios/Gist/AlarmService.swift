@@ -106,13 +106,18 @@ struct CheckInIntent: LiveActivityIntent {
     }
 }
 
-/// Snoozes saved for Gist to keep setting (every reschedule replaces all its alarms).
+/// Snoozes saved for Gist to keep setting (every reschedule replaces all its alarms). One list
+/// for every profile: each profile takes its own check-ins' (check-in ids differ).
 enum OneOffStore {
     private static let key = "snoozes"
 
     static func all(now: Date = Date()) -> [OneOffRing] {
         guard let list = AppDB.defaults.decode([OneOffRing].self, forKey: key) else { return [] }
         return list.filter { $0.at > now }
+    }
+
+    static func remove(checkinId: String) {
+        AppDB.defaults.encode(all().filter { $0.checkinId != checkinId }, forKey: key)
     }
 
     static func add(_ z: OneOffRing) {

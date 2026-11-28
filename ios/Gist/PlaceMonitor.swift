@@ -49,7 +49,7 @@ final class PlaceMonitor: NSObject, CLLocationManagerDelegate {
             self.authorization = status
             // Right after "While using", ask for "always" too (iOS shows it once).
             if wasNotDetermined && status == .authorizedWhenInUse { self.manager.requestAlwaysAuthorization() }
-            await AppModel.shared.placesChanged()
+            await ProfileSession.shared.placesChanged()
         }
     }
 
@@ -105,7 +105,7 @@ final class PlaceMonitor: NSObject, CLLocationManagerDelegate {
 
     /// At launch (including when iOS wakes Gist for a crossing): listen again.
     func start() {
-        Task { await sync(Places.watched(AppModel.shared.checkins)) }
+        Task { await sync(Places.watched(ProfileSession.shared.allCheckins)) }
     }
 
     private func ensureMonitor() async -> CLMonitor {
@@ -123,7 +123,7 @@ final class PlaceMonitor: NSObject, CLLocationManagerDelegate {
                     default: continue
                     }
                     let settling = (self.addedAt[event.identifier]).map { Date().timeIntervalSince($0) < Places.settleSeconds } ?? false
-                    await AppModel.shared.placeCrossed(
+                    await ProfileSession.shared.placeCrossed(
                         PlaceCrossing(key: event.identifier, inside: inside, at: event.date), settling: settling)
                 }
             } catch {}
@@ -145,7 +145,7 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
                      didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
         MainActor.assumeIsolated {
             PlaceMonitor.shared.start()
-            RunWatcher.shared.sync(AppModel.shared.checkins)
+            RunWatcher.shared.sync(ProfileSession.shared.allCheckins)
         }
         return true
     }

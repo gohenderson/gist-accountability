@@ -25,9 +25,9 @@ Legend: ✅ done · 🟡 partly · ⬜ not yet
 | Feature | iOS | Phase |
 |---|---|---|
 | SQLite store (`gist.db`, same tables as Android: `shared/db/schema.sql`) | ✅ | 1 |
-| Profiles: new, rename, delete, switch; every profile's alarms ring | ⬜ | 2 |
-| Profile badge at the top right of every page (picture or first letter) | ⬜ | 2 |
-| Profile pictures (on this phone only) | ⬜ | 2 |
+| Profiles: new, rename, delete, switch; every profile's alarms ring | ✅ | 2 |
+| Profile badge at the top right of every page (picture or first letter) | ✅ | 2 |
+| Profile pictures (on this phone only) | ✅ | 2 |
 
 ## Navigation
 | Feature | iOS | Phase |

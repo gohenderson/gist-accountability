@@ -61,6 +61,7 @@ struct ConnectionsView: View {
             ForEach(parts.connections.all, id: \.id) { linkSection($0) }
         }
         .navigationTitle("Connections")
+        .profileBadge()
         .onAppear {
             name = model.linkName
             deviceName = parts.devices.name

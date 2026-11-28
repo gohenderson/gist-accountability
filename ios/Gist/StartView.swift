@@ -28,6 +28,7 @@ struct StartView: View {
                     if !model.alarmsAllowed { setupCard }
                     if model.usesPlaces && !PlaceMonitor.shared.always { locationCard }
                     if model.usesRuns && !RunWatcher.shared.problem.isEmpty { runsCard }
+                    OtherProfilesWaiting()
                     waitingCards
                     tabs
                     controls
@@ -57,6 +58,7 @@ struct StartView: View {
                     .accessibilityLabel("Settings")
                     .accessibilityIdentifier("settings")
                 }
+                ToolbarItem(placement: .topBarTrailing) { ProfileBadge() }
             }
             .navigationDestination(for: Route.self) { route in
                 switch route {
@@ -563,6 +565,7 @@ struct DoneTasksView: View {
             }
         }
         .navigationTitle("Done tasks")
+        .profileBadge()
         .navigationSubtitle(done.count == 1 ? "1 task" : "\(done.count) tasks")
         .confirmationDialog("Delete \"\(deleting?.name ?? "")\"?", isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }),
                             titleVisibility: .visible) {

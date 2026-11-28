@@ -459,4 +459,42 @@ final class GistUITests: XCTestCase {
         element("invite-next").tap()
         waitFor(element("join-waiting"))
     }
+
+    // MARK: Profiles
+
+    func testTheBadgeShowsTheProfileOnEveryPage() {
+        launch()
+        let badge = app.buttons["profile-badge"].firstMatch
+        waitFor(badge)
+        XCTAssertEqual(badge.value as? String, "P")
+        launch("settings")
+        waitFor(app.buttons["profile-badge"].firstMatch)
+        waitFor(element("profile-row:default"))
+    }
+
+    func testANewProfileStartsEmptyAndSwitchingBackShowsYours() {
+        launch()
+        waitFor(element("checkin-title:morning"))
+        app.buttons["profile-badge"].firstMatch.tap()
+        let add = app.buttons["New profile…"].firstMatch
+        waitFor(add)
+        add.tap()
+        let name = app.alerts.textFields.firstMatch
+        waitFor(name)
+        name.typeText("Work")
+        app.alerts.buttons["Create"].firstMatch.tap()
+        // Work: its own, empty list.
+        let badge = app.buttons["profile-badge"].firstMatch
+        let switched = NSPredicate(format: "value == %@", "W")
+        expectation(for: switched, evaluatedWith: badge)
+        waitForExpectations(timeout: 15)
+        XCTAssertFalse(element("checkin-title:morning").exists)
+        // Back to Personal: everything's there.
+        badge.tap()
+        let personal = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Personal")).firstMatch
+        waitFor(personal)
+        personal.tap()
+        waitFor(element("checkin-title:morning"))
+        XCTAssertEqual(app.buttons["profile-badge"].firstMatch.value as? String, "P")
+    }
 }
