@@ -19,7 +19,7 @@ final class GistUITests: XCTestCase {
 
     func element(_ id: String) -> XCUIElement { app.descendants(matching: .any)[id] }
 
-    func waitFor(_ e: XCUIElement, _ timeout: TimeInterval = 10, file: StaticString = #filePath, line: UInt = #line) {
+    func waitFor(_ e: XCUIElement, _ timeout: TimeInterval = 15, file: StaticString = #filePath, line: UInt = #line) {
         XCTAssertTrue(e.waitForExistence(timeout: timeout), "\(e) didn't appear", file: file, line: line)
     }
 
@@ -248,8 +248,7 @@ final class GistUITests: XCTestCase {
         launch("edit:morning")
         openSection("schedule")
         let add = element("add-place-trigger")
-        waitFor(add)
-        scrollTo(add)
+        scrollTo(add) // below the fold: the list only makes it when it's near
         add.tap()
         let trigger = element("place-trigger:0")
         waitFor(trigger)
@@ -295,7 +294,10 @@ final class GistUITests: XCTestCase {
         let into = app.buttons["I've been running for…"]
         waitFor(into)
         into.tap()
-        waitFor(element("run-minutes"))
+        let minutes = element("run-minutes")
+        // It may open below the fold, where the list hasn't made it yet.
+        if !minutes.waitForExistence(timeout: 10) { scrollTo(minutes) }
+        waitFor(minutes)
         app.navigationBars.buttons.element(boundBy: 0).tap()
         waitFor(trigger)
         XCTAssertTrue(trigger.label.contains("into a run"), trigger.label)

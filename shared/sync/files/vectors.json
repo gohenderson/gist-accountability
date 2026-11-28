@@ -61,5 +61,58 @@
         "lat": 40.7128
       }
     }
+  },
+  "devices": {
+    "group": "testgroup1",
+    "groupKeyHex": "202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f",
+    "side": "sidea",
+    "seq": 1,
+    "items": {
+      "c:walk": {
+        "id": "walk",
+        "name": "Evening walk ✓",
+        "enabled": true,
+        "times": [
+          "19:30"
+        ],
+        "lat": 40.7128
+      },
+      "s:theme": {
+        "v": "2",
+        "at": 1764000000000
+      }
+    },
+    "invite": {
+      "kind": "d",
+      "fingerprintHex": "0b140f8ed13575fb9e5f",
+      "tokenHex": "15161718191a1b1c1d1e",
+      "code": "AFSA-WFAP-R3IT-K5P3-TZPR-KFQX-DAMR-UGY4-DUPA",
+      "qr": "GIST:AFSAWFAPR3ITK5P3TZPRKFQXDAMRUGY4DUPA"
+    },
+    "proof": "3L56UduUalwCSFMM7A3j12InRwww0fnqtrlazJ6uAxI="
+  },
+  "easy": {
+    "deviceId": "ABCDEFG-HIJKLMN-OPQRSTU-VWXYZ23-4567ABC-DEFGHIJ-KLMNOPQ-RSTUVWX",
+    "tag": "gist-ec-wldvjildnzbc",
+    "setupId": "gist-hs-wldvjildnzbc",
+    "devicesFolderId": "gist-devices-testgroup1",
+    "linkFolderId": "gist-link-testlink1",
+    "devicesQr": "GISTEC1:AFSAWFAPR3ITK5P3TZPRKFQXDAMRUGY4DUPA:ABCDEFGHIJKLMNOPQRSTUVWXYZ234567ABCDEFGHIJKLMNOPQRSTUVWX:gist-devices-testgroup1",
+    "personQr": "GISTEC1:AFRQWFAPR3ITK5P3TZPQCAQDAQCQMBYIBEFA:ABCDEFGHIJKLMNOPQRSTUVWXYZ234567ABCDEFGHIJKLMNOPQRSTUVWX:gist-link-testlink1:QWxleA",
+    "personName": "Alex",
+    "answerFile": "answer-abcdefg.json"
+  },
+  "preview": {
+    "tokenHex": "15161718191a1b1c1d1e",
+    "name": "Alex",
+    "device": "Pixel 8 Pro",
+    "sample": [
+      "Evening walk ✓",
+      "Read \"10\" pages"
+    ],
+    "count": 2,
+    "encoded": "eyJuIjoiQWxleCIsImQiOiJQaXhlbCA4IFBybyIsInMiOlsiRXZlbmluZyB3YWxrIOKckyIsIlJlYWQgXCIxMFwiIHBhZ2VzIl0sImMiOjJ9",
+    "sealed": "CQkJCQkJCQkJCQkJy7ygnSblkzlFMUryVyn+Gf4JMb/o8/OPAynzuN6p2DD3xFjkPQQWlsx8yEAj/OLfHhHmN25pLvLf+HnVUiRxrazDKBFRM1AQT9gkBhPtDmi17kI8KB4NgbLet9zcL17R7e96tYLAQi8XEjRyRTRKGUDQZAaGDzD1uwBv0w==",
+    "declined": "jdEk4LGLXySllyXFjqUldU1zmTcuW+33I07AhuF1k0Q="
   }
 }

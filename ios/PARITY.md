@@ -1,0 +1,54 @@
+# iPhone ↔ Android parity
+
+What the Android app has and where the iPhone app stands. Each iOS PR ticks off what it
+brings. The plan, in phases: Phase 0 shared formats; 1 SQLite; 2 profiles; 3 navigation and
+small features; 4 Gist folder and the new Connections page; 5 Syncthing spike; 6 automatic
+connections; 7 docs.
+
+Legend: ✅ done · 🟡 partly · ⬜ not yet
+
+## Check-ins and tasks
+| Feature | iOS | Phase |
+|---|---|---|
+| Check-ins, tasks, backlog, picking today's tasks, follow-ups | ✅ | |
+| Alarms (AlarmKit), strict and soft, snooze, no alarm | ✅ | |
+| Steps: questions, math, scan a code, commitment | ✅ | |
+| Places, run triggers, voice check-ins | ✅ | |
+| Backgrounds, captions, voice clips | ✅ | |
+| History and scores | ✅ | |
+| Backups (same YAML as Android) | ✅ | |
+| **Ring in…** (one-off time a while from now) | ⬜ | 3 |
+| **Ring again in…** after a one-off ring | ⬜ | 3 |
+| On a specific date starts on today (asks the time if it's passed) | ⬜ | 3 |
+
+## Storage and profiles
+| Feature | iOS | Phase |
+|---|---|---|
+| SQLite store (`gist.db`, same tables as Android) | ⬜ (JSON files and UserDefaults) | 1 |
+| Profiles: new, rename, delete, switch; every profile's alarms ring | ⬜ | 2 |
+| Profile badge at the top right of every page (picture or first letter) | ⬜ | 2 |
+| Profile pictures (on this phone only) | ⬜ | 2 |
+
+## Navigation
+| Feature | iOS | Phase |
+|---|---|---|
+| ☰ menu on every page (not the alarm screen or scanner), profile rail | ⬜ (gear opens Settings) | 3 |
+| Backup on its own page; Settings: appearance, pause, profiles | ⬜ | 3 |
+
+## Connections
+| Feature | iOS | Phase |
+|---|---|---|
+| Manual connections and your devices (folder format, keys, invites) | ✅ (shared/sync) | |
+| Connection codes and previews (formats: `ConnectFormats.swift`) | 🟡 formats only | 0 |
+| Gist folder per profile (`Gist/<Profile> - <code>/My devices`, `People/<name>`) | ⬜ (folders picked in Files) | 4 |
+| Connections page: + New connection, one list of cards, This device | ⬜ | 4 |
+| New connection, step by step (who, create or connect, how) | ⬜ | 4 |
+| Confirm before connecting; Not this one withdraws the code (manual) | ⬜ | 4 |
+| Every sync withdraws a turned-down code first | ⬜ | 4 |
+| Syncthing built in (gomobile, Sushitrain as the reference) | ⬜ | 5 |
+| Automatic connections: setup link, confirm, withdraw, status | ⬜ | 6 |
+
+## Docs
+| Feature | iOS | Phase |
+|---|---|---|
+| USER_GUIDE iPhone section, SECURITY, ARCHITECTURE | 🟡 | 7 |
