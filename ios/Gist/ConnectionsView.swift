@@ -98,8 +98,8 @@ struct ConnectionsView: View {
 
     init() {}
 
-    var body: some View {
-        let _ = model.syncRevision
+    /// The page itself, before its dialogs.
+    private var page: some View {
         Form {
             Section {
                 Button {
@@ -145,6 +145,11 @@ struct ConnectionsView: View {
                 poll()
             }
         }
+    }
+
+    /// The page with the steps of a new connection.
+    private var withNewConnection: some View {
+        page
         .confirmationDialog("New connection", isPresented: $askingWho, titleVisibility: .visible) {
             Button("It's my device") { choosing = "d" }.accessibilityIdentifier("new-device")
             Button("Another person") { choosing = "c" }.accessibilityIdentifier("new-person")
@@ -216,6 +221,11 @@ struct ConnectionsView: View {
         } message: {
             Text("What the people you connect with see.")
         }
+    }
+
+    var body: some View {
+        let _ = model.syncRevision
+        withNewConnection
         .sheet(item: $showing) { shown in
             InviteSheet(shown: shown) { cancelCode(shown) }
         }
