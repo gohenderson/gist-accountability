@@ -145,6 +145,30 @@ public final class Devices {
         return (LinkInvite(kind: "d", fingerprint: LinkInvites.fingerprint(pub), token: t), expires)
     }
 
+    /// The invite shown now, if it's still open (without making one).
+    public func openInvitation(now: Int = GistData.nowMs) -> LinkInvite? {
+        guard let pub = publicKey, let t = prefs.string(Self.kInvToken), let token = Data(base64Encoded: t),
+              int(Self.kInvExpires) >= now else { return nil }
+        return LinkInvite(kind: "d", fingerprint: LinkInvites.fingerprint(pub), token: token)
+    }
+
+    /// Withdraws the invite shown now: nobody can join with it any more.
+    public func cancelInvitation() {
+        prefs.set(Self.kInvToken, nil)
+        prefs.set(Self.kInvExpires, nil)
+    }
+
+    /// The invite shown here, if someone turned it down ("not this one", proved with its code,
+    /// in My devices): withdrawn. Checked before every sync, so nobody is let in with it after.
+    @discardableResult
+    public func withdrawDeclined() -> Bool {
+        guard let inv = openInvitation(), let loc = folder, let f = try? openFolder(loc),
+              Handshake.declined(f, token: inv.token) else { return false }
+        Handshake.clear(f)
+        cancelInvitation()
+        return true
+    }
+
     public enum JoinProblem: Error { case notDevices, notTheirInvite }
 
     /// Joins your devices in [folder] with [invite]; ready once that device lets this one in.
@@ -270,6 +294,7 @@ public final class Devices {
     /// one's invite, and publishes everything here. Brings [data] up to date.
     public func sync(_ data: inout GistData) throws -> DevicesSyncResult {
         var result = DevicesSyncResult()
+        withdrawDeclined()
         guard let loc = folder, let id = groupId, let pub = publicKey, let priv = privateKey else { return result }
         let f = try openFolder(loc)
         try LinkProtocol.rename(f, side: side, name: name, key: pub)

@@ -56,6 +56,7 @@ struct RootView: View {
                 }
                 if args.contains("-gist-demo-tasks") { session.model.loadDemoTasks() }
                 if args.contains("-gist-sync-test") { session.model.debugSyncTest() }
+                if args.contains("-gist-invite-alex") { session.model.debugPlantInvite() }
                 if let i = args.firstIndex(of: "-gist-route"), i + 1 < args.count {
                     session.model.debugRoute = args[i + 1]
                 }

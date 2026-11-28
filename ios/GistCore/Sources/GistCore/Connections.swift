@@ -238,12 +238,35 @@ public final class Connections {
         }
     }
 
+    /// Codes someone turned down ("not this one", proved with the code, in its folder):
+    /// withdrawn, with the connection waiting on them. Who each was for (the folder's name).
+    /// Checked before every sync, so nobody can join with a code after its "no" arrived.
+    @discardableResult
+    public func withdrawDeclined(_ data: inout GistData) -> [String] {
+        var out: [String] = []
+        for l in here where !l.connected {
+            guard let t = l.inviteToken, let token = Data(base64Encoded: t), let f = try? openFolder(l.folder),
+                  Handshake.declined(f, token: token) else { continue }
+            Handshake.clear(f)
+            remove(l.id, data: &data)
+            out.append(String(l.folder.split(whereSeparator: { $0 == "/" || $0 == "#" }).last ?? ""))
+        }
+        return out
+    }
+
+    /// Withdraws the code for [l], waiting on someone: the connection goes, and nobody can join with it.
+    public func cancel(_ l: Connection, data: inout GistData) {
+        if let f = try? openFolder(l.folder) { Handshake.clear(f) }
+        remove(l.id, data: &data)
+    }
+
     // MARK: Syncing
 
     /// Reads and publishes every connection kept here; brings [data] up to date with what
     /// they share. True when what's shared with you (or your check-ins) changed.
     @discardableResult
     public func sync(_ data: inout GistData) -> Bool {
+        withdrawDeclined(&data)
         var changed = false
         for l in here {
             if (try? syncOne(l, &data)) == true { changed = true }
