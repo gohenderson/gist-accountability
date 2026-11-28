@@ -42,6 +42,12 @@ final class GistUITests: XCTestCase {
         if h.value as? String != "expanded" { h.tap() }
     }
 
+    /// The page's Back button (not ☰ or the profile badge, which share the bar).
+    func back() {
+        app.navigationBars.buttons.matching(NSPredicate(format: "identifier != 'menu' AND identifier != 'profile-badge'"))
+            .firstMatch.tap()
+    }
+
     /// The start page's tab called [title].
     func tab(_ title: String) -> XCUIElement { app.segmentedControls["tabs"].buttons[title] }
 
@@ -95,7 +101,7 @@ final class GistUITests: XCTestCase {
         let name = element("checkin-name")
         waitFor(name)
         XCTAssertEqual(name.value as? String, "New task")
-        app.navigationBars.buttons.element(boundBy: 0).tap()
+        back()
         // Do the shed task from its card: it moves to Done tasks.
         waitFor(element("checkin-title:shed"))
         element("checkin-title:shed").tap()
@@ -131,7 +137,7 @@ final class GistUITests: XCTestCase {
         let name = element("checkin-name")
         waitFor(name)
         XCTAssertEqual(name.value as? String, "Water")
-        app.navigationBars.buttons.element(boundBy: 0).tap()
+        back()
         waitFor(element("add"))
         var id = "none"
         for _ in 0..<20 where id == "none" {
@@ -239,7 +245,7 @@ final class GistUITests: XCTestCase {
         waitFor(caption)
         caption.tap()
         caption.typeText("Up and at it")
-        app.navigationBars.buttons.element(boundBy: 0).tap()
+        back()
         waitFor(link)
         XCTAssertFalse(link.label.contains("None"), "now has a caption: \(link.label)")
     }
@@ -298,7 +304,7 @@ final class GistUITests: XCTestCase {
         // It may open below the fold, where the list hasn't made it yet.
         if !minutes.waitForExistence(timeout: 10) { scrollTo(minutes) }
         waitFor(minutes)
-        app.navigationBars.buttons.element(boundBy: 0).tap()
+        back()
         waitFor(trigger)
         XCTAssertTrue(trigger.label.contains("into a run"), trigger.label)
     }
