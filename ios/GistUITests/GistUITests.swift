@@ -257,6 +257,11 @@ final class GistUITests: XCTestCase {
         scrollTo(add) // below the fold: the list only makes it when it's near
         add.tap()
         let trigger = element("place-trigger:0")
+        // The first test on a cold simulator can lose the tap: try again (an extra trigger
+        // doesn't matter here).
+        for _ in 0..<2 where !trigger.waitForExistence(timeout: 10) {
+            if add.exists && add.isHittable { add.tap() } else { app.swipeDown() }
+        }
         waitFor(trigger)
         trigger.tap()
         let coords = element("place-coordinates")
