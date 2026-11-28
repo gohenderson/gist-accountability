@@ -2,24 +2,27 @@ import Foundation
 import GistCore
 import UIKit
 
-/// Sync state in UserDefaults, one suite per part (like Android's preference files).
-final class DefaultsPrefs: SyncPrefs {
-    private let d: UserDefaults
-
-    init(_ suite: String) { d = UserDefaults(suiteName: suite) ?? .standard }
-
-    func string(_ key: String) -> String? { d.string(forKey: key) }
-    func set(_ key: String, _ value: String?) {
-        if let value { d.set(value, forKey: key) } else { d.removeObject(forKey: key) }
-    }
+/// Gist's database (gist.db in Application Support), and the app's settings in it.
+enum AppDB {
+    static let shared: GistDB = {
+        if let db = try? GistDB.inAppSupport() { return db }
+        // Can't happen short of a full disk; carry on with a database in temporary storage.
+        let tmp = FileManager.default.temporaryDirectory.appendingPathComponent("gist-\(UUID().uuidString).db")
+        return try! GistDB(path: tmp.path)
+    }()
+    /// The app's own settings (as Android keeps them in "gist").
+    static let defaults = DBDefaults(shared)
 }
+
+/// Sync state for one part, in the database (like Android's preferences of the same names).
+func syncPrefs(_ ns: String) -> DBPrefs { DBPrefs(AppDB.shared, ns: ns) }
 
 /// Folders picked in Files, kept as bookmarks so Gist can reach them again after a restart.
 /// A location is "bm:<id>" (a picked folder), or a plain path (UI tests), with "#People/Jess"
 /// for a folder inside it.
 enum FolderAccess {
     struct Unreachable: Error {}
-    private static let prefs = DefaultsPrefs("gist-bookmarks")
+    private static let prefs = syncPrefs("gist-bookmarks")
     private static var open: [String: URL] = [:]
 
     /// Remembers a folder picked in Files (a security-scoped URL): its location.
@@ -66,18 +69,18 @@ enum FolderAccess {
 /// each tab's view and sort, group order, folded groups, and your name for connections. The
 /// theme and pause after a tap aren't on the iPhone, so they're left to Android devices.
 final class AppSettings: SyncedSettings {
-    private let d = UserDefaults.standard
+    private let d = AppDB.defaults
     static let keys = ["view", "view.tasks", "view.backlog", "sort", "sort.tasks", "sort.backlog",
                        "groupOrder", "collapsedGroups", "linkName"]
     /// Called when a setting arrives from another device.
     var onTake: (() -> Void)?
 
     private var stamps: [String: Int] {
-        get { (d.dictionary(forKey: "settingsAt") as? [String: Int]) ?? [:] }
-        set { d.set(newValue, forKey: "settingsAt") }
+        get { d.decode([String: Int].self, forKey: "settingsAt") ?? [:] }
+        set { d.encode(newValue, forKey: "settingsAt") }
     }
 
-    /// The UserDefaults key a setting lives under here.
+    /// The key a setting lives under here.
     private static func local(_ key: String) -> String {
         switch key {
         case "collapsedGroups": return "foldedGroups"
@@ -143,7 +146,7 @@ final class AppSettings: SyncedSettings {
 
 /// The parts of syncing: your Gist folder, connections and devices.
 final class SyncParts {
-    let folders = DefaultsPrefs("gist-folder")
+    let folders = syncPrefs("gist-folder")
     let settings = AppSettings()
     let gistFolder: GistFolder
     let connections: Connections
@@ -152,12 +155,12 @@ final class SyncParts {
     init() {
         let open: (String) throws -> LinkFolder = { try FolderAccess.folder($0) }
         gistFolder = GistFolder(prefs: folders, openFolder: open)
-        connections = Connections(prefs: DefaultsPrefs("gist-links"), openFolder: open)
+        connections = Connections(prefs: syncPrefs("gist-links"), openFolder: open)
         let media = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
             .appendingPathComponent("backgrounds", isDirectory: true)
-        devices = Devices(prefs: DefaultsPrefs("gist-devices"), openFolder: open, connections: connections,
+        devices = Devices(prefs: syncPrefs("gist-devices"), openFolder: open, connections: connections,
                           mediaRoot: media, defaultName: UIDevice.current.name)
         devices.settings = settings
-        connections.sharedName = { UserDefaults.standard.string(forKey: "linkName") ?? "" }
+        connections.sharedName = { AppDB.defaults.string(forKey: "linkName") ?? "" }
     }
 }

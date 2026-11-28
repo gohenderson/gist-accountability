@@ -24,7 +24,7 @@ Legend: ✅ done · 🟡 partly · ⬜ not yet
 ## Storage and profiles
 | Feature | iOS | Phase |
 |---|---|---|
-| SQLite store (`gist.db`, same tables as Android) | ⬜ (JSON files and UserDefaults) | 1 |
+| SQLite store (`gist.db`, same tables as Android: `shared/db/schema.sql`) | ✅ | 1 |
 | Profiles: new, rename, delete, switch; every profile's alarms ring | ⬜ | 2 |
 | Profile badge at the top right of every page (picture or first letter) | ⬜ | 2 |
 | Profile pictures (on this phone only) | ⬜ | 2 |
@@ -39,7 +39,7 @@ Legend: ✅ done · 🟡 partly · ⬜ not yet
 | Feature | iOS | Phase |
 |---|---|---|
 | Manual connections and your devices (folder format, keys, invites) | ✅ (shared/sync) | |
-| Connection codes and previews (formats: `ConnectFormats.swift`) | 🟡 formats only | 0 |
+| Connection codes and previews (formats: `ConnectFormats.swift`) | 🟡 formats only | ✅ 0 |
 | Gist folder per profile (`Gist/<Profile> - <code>/My devices`, `People/<name>`) | ⬜ (folders picked in Files) | 4 |
 | Connections page: + New connection, one list of cards, This device | ⬜ | 4 |
 | New connection, step by step (who, create or connect, how) | ⬜ | 4 |

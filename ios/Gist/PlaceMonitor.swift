@@ -17,7 +17,7 @@ final class PlaceMonitor: NSObject, CLLocationManagerDelegate {
     private var monitor: CLMonitor?
     private var listening: Task<Void, Never>?
     private var session: CLServiceSession?
-    private let defaults = UserDefaults.standard
+    private let defaults = AppDB.defaults
 
     override init() {
         authorization = manager.authorizationStatus
@@ -133,8 +133,8 @@ final class PlaceMonitor: NSObject, CLLocationManagerDelegate {
 
     /// When each place started being watched (for the settling period).
     private var addedAt: [String: Date] {
-        get { (defaults.dictionary(forKey: "placeAddedAt") as? [String: Date]) ?? [:] }
-        set { defaults.set(newValue, forKey: "placeAddedAt") }
+        get { defaults.decode([String: Date].self, forKey: "placeAddedAt") ?? [:] }
+        set { defaults.encode(newValue, forKey: "placeAddedAt") }
     }
 }
 
