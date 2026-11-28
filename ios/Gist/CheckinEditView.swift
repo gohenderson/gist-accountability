@@ -18,7 +18,7 @@ struct CheckinEditView: View {
             }
         }
         .navigationTitle(draft?.name ?? "Check-in")
-        .profileBadge()
+        .pageBar()
         .navigationBarTitleDisplayMode(.inline)
         .onAppear { if draft == nil { draft = model.checkin(checkinId) } }
         .onChange(of: draft) { _, new in
@@ -305,7 +305,7 @@ struct CheckinEditView: View {
                 VStack(alignment: .leading, spacing: 4) {
                     DatePicker("Time", selection: timeBinding(c, i), displayedComponents: .hourAndMinute)
                     NavigationLink {
-                        DaysEditor(days: daysBinding(c, i), allowsDate: true)
+                        DaysEditor(days: daysBinding(c, i), allowsDate: true, time: timeAt(c, i))
                     } label: {
                         LabeledContent("Days", value: c.wrappedValue.daysFor(t).describe())
                     }
@@ -326,6 +326,7 @@ struct CheckinEditView: View {
                 c.wrappedValue.times.sort()
             }
             .accessibilityIdentifier("add-time")
+            RingInButton(checkinId: c.wrappedValue.id) { draft = model.checkin(c.wrappedValue.id) }
         } header: {
             Text("Rings at")
         } footer: {
@@ -589,7 +590,7 @@ struct StepEditView: View {
             }
         }
         .navigationTitle(StepText.title(step.kind))
-        .profileBadge()
+        .pageBar()
         .navigationBarTitleDisplayMode(.inline)
         .onDisappear { step.questions.removeAll { $0.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty } }
     }
@@ -600,6 +601,10 @@ struct DaysEditor: View {
     @Binding var days: Repeat
     /// For a time: "On a specific date" too (it rings once, e.g. for a task).
     var allowsDate = false
+    /// The time it's for: a date of today when that time has passed asks for a new time.
+    var time: Binding<AlarmTime>? = nil
+    /// Today's time had passed, so the time was moved a few minutes ahead to pick from.
+    @State private var askedTime = false
 
     private enum Choice: String, CaseIterable, Identifiable {
         case every = "Every day", weekdays = "Weekdays", weekends = "Weekends", week = "Days of the week", month = "Days of the month"
@@ -634,11 +639,27 @@ struct DaysEditor: View {
                 Section {
                     DatePicker("Date", selection: Binding(get: {
                         days.date.flatMap { Days.date($0) } ?? Date()
-                    }, set: { days = .onDate(Days.string($0)) }), displayedComponents: .date)
+                    }, set: {
+                        days = .onDate(Days.string($0))
+                        checkToday()
+                    }), in: Calendar.current.startOfDay(for: Date())..., displayedComponents: .date)
                     .datePickerStyle(.graphical)
                     .accessibilityIdentifier("once-date")
+                    if let time, askedTime || days.date == Days.today() {
+                        DatePicker("Time", selection: Binding(get: {
+                            let t = time.wrappedValue
+                            return Calendar.current.date(bySettingHour: t.hour, minute: t.minute, second: 0, of: Date()) ?? Date()
+                        }, set: { d in
+                            let parts = Calendar.current.dateComponents([.hour, .minute], from: d)
+                            time.wrappedValue.hour = parts.hour ?? 0
+                            time.wrappedValue.minute = parts.minute ?? 0
+                        }), displayedComponents: .hourAndMinute)
+                        .accessibilityIdentifier("once-time")
+                    }
                 } footer: {
-                    Text("It rings once, on this date.")
+                    Text(askedTime ? "Today's time had passed, so pick a time: it's set a few minutes from now to start."
+                                   : "It rings once, on this date.")
+                        .accessibilityIdentifier("once-footer")
                 }
             }
             if choice == .week {
@@ -659,7 +680,7 @@ struct DaysEditor: View {
             }
         }
         .navigationTitle("Days")
-        .profileBadge()
+        .pageBar()
         .navigationBarTitleDisplayMode(.inline)
     }
 
@@ -679,8 +700,24 @@ struct DaysEditor: View {
         case .weekends: days = Repeat(Repeat.weekly, Repeat.weekends)
         case .week: days = Repeat(Repeat.weekly, days.kind == Repeat.weekly ? days.days : [1, 3, 5])
         case .month: days = Repeat(Repeat.monthly, days.kind == Repeat.monthly ? days.days : [1])
-        case .date: days = .onDate(days.date ?? Days.today())
+        case .date:
+            // From today (a date that's passed starts again from today).
+            let today = Days.today()
+            days = .onDate(days.date.flatMap { $0 >= today ? $0 : nil } ?? today)
+            checkToday()
         }
+    }
+
+    /// On today, at a time that has passed: move the time a few minutes ahead and ask for it.
+    private func checkToday() {
+        guard let time, days.kind == Repeat.once, days.date == Days.today() else { return }
+        let now = Calendar.current.dateComponents([.hour, .minute], from: Date())
+        let nowMinutes = (now.hour ?? 0) * 60 + (now.minute ?? 0)
+        guard time.wrappedValue.minutesOfDay <= nowMinutes else { return }
+        let later = QuickTime.laterToday()
+        time.wrappedValue.hour = later.hour
+        time.wrappedValue.minute = later.minute
+        askedTime = true
     }
 }
 
@@ -715,6 +752,6 @@ struct ShareWithView: View {
             }
         }
         .navigationTitle("Share with")
-        .profileBadge()
+        .pageBar()
     }
 }

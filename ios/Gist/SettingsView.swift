@@ -25,15 +25,34 @@ struct BackupDocument: FileDocument {
     }
 }
 
-/// Backups (the same files as the Android app's) and About.
+/// Settings: how Gist looks, and your profiles. (Backup, Connections and About are pages of
+/// their own, in the menu.)
 struct SettingsView: View {
     @Environment(AppModel.self) private var model
-    @State private var choosingExport = false
-    @State private var exporting: BackupDocument?
-    @State private var exportName = "gist-backup.yaml"
-    @State private var importing = false
-    @State private var imported: Backup.Contents?
 
+    var body: some View {
+        Form {
+            Section {
+                Picker("Appearance", selection: Binding(get: { model.theme }, set: { model.setTheme($0) })) {
+                    Text("System").tag(AppModel.themeSystem)
+                    Text("Light").tag(AppModel.themeLight)
+                    Text("Dark").tag(AppModel.themeDark)
+                }
+                .pickerStyle(.segmented)
+                .accessibilityIdentifier("appearance")
+            } header: {
+                Text("Appearance")
+            }
+
+            ProfilesSection()
+        }
+        .navigationTitle("Settings")
+        .pageBar()
+    }
+}
+
+/// About · Donate: the version, privacy, links and the license.
+struct AboutView: View {
     private var version: String {
         let v = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "dev"
         let b = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? ""
@@ -42,39 +61,14 @@ struct SettingsView: View {
 
     var body: some View {
         Form {
-            ProfilesSection()
-
             Section {
-                NavigationLink {
-                    ConnectionsView()
-                } label: {
-                    Text("Connections")
-                }
-                .accessibilityIdentifier("connections")
-            } header: {
-                Text("Sync")
-            } footer: {
-                Text("Keep your devices in step, and share check-ins and tasks with other people, through folders you share.")
-            }
-
-            Section {
-                Button("Export backup…") { choosingExport = true }
-                .accessibilityIdentifier("export")
-                Button("Import backup…") { importing = true }
-                    .accessibilityIdentifier("import")
-            } header: {
-                Text("Backup")
-            } footer: {
-                Text("Choose which check-ins go in or come in, with their history or without. It's the same format as Gist for Android, so a backup moves between phones either way.")
-            }
-
-            Section("About") {
                 LabeledContent("Version", value: version)
                 Text("Alarms that make you follow through. No ads, no accounts, no tracking: your data stays on your phone.")
                     .foregroundStyle(Theme.muted)
                 Link("Source code", destination: URL(string: "https://github.com/gohenderson/gist-accountability")!)
                 Link("Report a problem", destination: URL(string: "https://github.com/gohenderson/gist-accountability/issues")!)
                 Link("Donate", destination: URL(string: "https://github.com/gohenderson/gist-accountability#donate")!)
+                    .accessibilityIdentifier("donate")
             }
 
             Section {
@@ -84,8 +78,33 @@ struct SettingsView: View {
                 Link("Read the license", destination: URL(string: "https://github.com/gohenderson/gist-accountability/blob/main/LICENSE")!)
             }
         }
-        .navigationTitle("Settings")
-        .profileBadge()
+        .navigationTitle("About")
+        .pageBar()
+    }
+}
+
+/// Backup: export and import (the same files as the Android app's).
+struct BackupView: View {
+    @Environment(AppModel.self) private var model
+    @State private var choosingExport = false
+    @State private var exporting: BackupDocument?
+    @State private var exportName = "gist-backup.yaml"
+    @State private var importing = false
+    @State private var imported: Backup.Contents?
+
+    var body: some View {
+        Form {
+            Section {
+                Button("Export backup…") { choosingExport = true }
+                    .accessibilityIdentifier("export")
+                Button("Import backup…") { importing = true }
+                    .accessibilityIdentifier("import")
+            } footer: {
+                Text("Choose which check-ins go in or come in, with their history or without. It's the same format as Gist for Android, so a backup moves between phones either way.")
+            }
+        }
+        .navigationTitle("Backup")
+        .pageBar()
         .sheet(isPresented: $choosingExport) {
             ExportChoicesView { choices in
                 do {

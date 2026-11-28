@@ -156,7 +156,7 @@ struct BackgroundEditView: View {
             }
         }
         .navigationTitle("While it rings")
-        .profileBadge()
+        .pageBar()
         .navigationBarTitleDisplayMode(.inline)
         .onChange(of: photoItems) { _, items in
             guard !items.isEmpty else { return }

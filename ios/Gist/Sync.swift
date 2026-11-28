@@ -70,11 +70,12 @@ enum FolderAccess {
 }
 
 /// The settings your devices keep in step, by Android's keys and formats (Store.SYNCED_SETTINGS):
-/// each tab's view and sort, group order, folded groups, and your name for connections. The
-/// theme and pause after a tap aren't on the iPhone, so they're left to Android devices.
+/// the theme, each tab's view and sort, group order, folded groups, and your name for
+/// connections. The pause after a tap isn't on the iPhone (iOS stops its own alarm), so it's
+/// left to Android devices.
 final class AppSettings: SyncedSettings {
     private let d: DBDefaults
-    static let keys = ["view", "view.tasks", "view.backlog", "sort", "sort.tasks", "sort.backlog",
+    static let keys = ["theme", "view", "view.tasks", "view.backlog", "sort", "sort.tasks", "sort.backlog",
                        "groupOrder", "collapsedGroups", "linkName"]
     /// Called when a setting arrives from another device.
     var onTake: (() -> Void)?
@@ -102,6 +103,8 @@ final class AppSettings: SyncedSettings {
         case "collapsedGroups":
             guard let a = d.stringArray(forKey: "foldedGroups") else { return nil }
             return .array(a.sorted().map { .string($0) })
+        case "theme":
+            return d.int(forKey: "theme").map { .int($0) }
         default:
             return d.string(forKey: Self.local(key)).map { .string($0) }
         }
@@ -132,6 +135,9 @@ final class AppSettings: SyncedSettings {
         case "collapsedGroups":
             guard let a = v.arrayValue else { return false }
             d.set(a.compactMap { $0.stringValue }, forKey: "foldedGroups")
+        case "theme":
+            guard let t = v.intValue, (0...2).contains(t) else { return false }
+            d.set(t, forKey: "theme")
         default:
             guard let s = v.stringValue else { return false }
             d.set(s, forKey: Self.local(key))

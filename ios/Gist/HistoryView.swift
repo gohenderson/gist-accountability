@@ -33,7 +33,7 @@ struct HistoryView: View {
                 }
             }
             .navigationTitle(c.name)
-            .profileBadge()
+            .pageBar()
             .navigationBarTitleDisplayMode(.inline)
         } else {
             Text("This check-in was deleted.").foregroundStyle(Theme.muted)

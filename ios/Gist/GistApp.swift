@@ -24,6 +24,7 @@ struct RootView: View {
         StartView()
             .environment(model)
             .id(session.current) // a profile of its own: its pages start afresh
+            .overlay { MenuDrawer() }
             .fullScreenCover(item: Binding(get: { session.run }, set: { if $0 == nil, let m = session.run?.model { m.running = nil } })) { run in
                 RunView(request: run.request)
                     .environment(run.model)
@@ -35,6 +36,14 @@ struct RootView: View {
                     .environment(done.model)
                     .presentationDetents([.medium])
             }
+            .sheet(item: Binding(get: { session.ringAgain }, set: { if $0 == nil, let m = session.ringAgain?.model { m.ringAgain = nil } }),
+                   onDismiss: { for m in session.all { m.doneWithRingAgain() } }) { again in
+                RingAgainSheet(checkin: again.task)
+                    .environment(again.model)
+                    .presentationDetents([.medium, .large])
+            }
+            .preferredColorScheme(model.colorScheme)
+            .onChange(of: session.run?.id) { _, id in if id != nil { NavMenu.shared.close() } }
             .onChange(of: phase) { _, now in
                 if now == .active { Task { await session.refreshAll() } }
             }
