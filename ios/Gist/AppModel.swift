@@ -10,13 +10,17 @@ struct RunRequest: Identifiable, Equatable {
     var id: String { pending.id + (early ? "|early" : "") }
 }
 
-/// Everything the app shows and changes, kept in Gist's database (gist.db: [GistStore] for
+/// Everything one profile shows and changes, kept in Gist's database (gist.db: [GistStore] for
 /// check-ins, results and what's waiting; [DBDefaults] for view settings), as on Android.
+/// [ProfileSession] keeps one per profile: the pages show the current one's, and every
+/// profile's alarms ring.
 @MainActor
 @Observable
 final class AppModel {
-    /// The one model: the app's views, and place crossings that wake Gist in the background.
-    static let shared = AppModel()
+    /// The one the pages show (the current profile's).
+    static var shared: AppModel { ProfileSession.shared.model }
+
+    let profile: String
 
     private(set) var data: GistData
     /// Rings that went off and aren't done yet, oldest first.
@@ -51,12 +55,12 @@ final class AppModel {
     private(set) var foldedGroups: Set<String>
     private(set) var groupOrder: [String]
 
-    private let defaults = AppDB.defaults
-    private let store = GistStore(db: AppDB.shared)
+    private let defaults: DBDefaults
+    private let store: GistStore
     let calendar = Calendar.current
 
     /// Syncing: your Gist folder, connections with other people, and your devices.
-    let sync = SyncParts()
+    let sync: SyncParts
     /// Bumped after each sync that changed something (views showing what's shared re-read it).
     private(set) var syncRevision = 0
     /// Ring on this device: off, check-ins don't ring here (another of your devices rings);
@@ -71,14 +75,19 @@ final class AppModel {
     private var syncing = false
     private var syncTask: Task<Void, Never>?
 
-    init() {
+    init(profile: String = GistDB.defaultProfile) {
+        self.profile = profile
+        let defaults = DBDefaults(AppDB.shared, profile: profile)
+        self.defaults = defaults
+        store = GistStore(db: AppDB.shared, profile: profile)
+        sync = SyncParts(profile: profile, defaults: defaults)
         data = store.load()
         tab = defaults.string(forKey: "startTab").flatMap { StartTab(rawValue: $0) } ?? .checkins
         groupedTabs = Set(StartTab.allCases.filter {
-            AppDB.defaults.string(forKey: AppModel.tabKey("view", $0)) == Grouping.byCategoryView
+            defaults.string(forKey: AppModel.tabKey("view", $0)) == Grouping.byCategoryView
         })
         sorts = Dictionary(uniqueKeysWithValues: StartTab.allCases.map { t in
-            (t, AppDB.defaults.string(forKey: AppModel.tabKey("sort", t)).flatMap { Grouping.sorts.contains($0) ? $0 : nil }
+            (t, defaults.string(forKey: AppModel.tabKey("sort", t)).flatMap { Grouping.sorts.contains($0) ? $0 : nil }
                 ?? Grouping.sortCustom)
         })
         expandedCheckin = defaults.string(forKey: "expandedCheckin")
@@ -140,7 +149,7 @@ final class AppModel {
             waiting.removeAll(where: isClosed)
             if let r = running, isClosed(r.pending) { running = nil }
             save()
-            Task { await QuietNotifier.clear(keeping: waiting) }
+            Task { await ProfileSession.shared.clearQuiet() }
         }
         if shared || result.changed || d != before { syncRevision += 1 }
     }
@@ -251,7 +260,7 @@ final class AppModel {
         save()
         presentNext()
         await reschedule()
-        await QuietNotifier.clear(keeping: waiting)
+        await ProfileSession.shared.clearQuiet()
     }
 
     func allowAlarms() async {
@@ -267,8 +276,8 @@ final class AppModel {
 
     /// Strict check-ins and test rings open full screen by themselves; soft and No alarm ones
     /// wait on the start page.
-    private func presentNext() {
-        guard running == nil else { return }
+    func presentNext() {
+        guard !ProfileSession.shared.anyRunning else { return }
         if let p = waiting.first(where: { p in
             p.practice || (ringHere && (data.checkin(p.checkinId).map { $0.counted && !$0.isQuiet } ?? false))
         }) {
@@ -276,22 +285,26 @@ final class AppModel {
         }
     }
 
+    /// Sets every profile's alarms again (AlarmKit holds one list for the whole app).
     func reschedule() async {
-        var plan = AlarmPlan.plan(data, waiting: waiting, practice: practice, oneOff: OneOffStore.all(),
-                                  places: places, now: Date(), calendar: calendar)
+        await ProfileSession.shared.rescheduleAll()
+    }
+
+    /// This profile's part of the alarms: what rings, and No alarm check-ins' reminders.
+    func alarmPlan(now: Date) -> (alarms: [PlannedAlarm], quiet: [PlannedAlarm]) {
+        let mine = Set(data.checkins.map(\.id))
+        var plan = AlarmPlan.plan(data, waiting: waiting, practice: practice,
+                                  oneOff: OneOffStore.all().filter { mine.contains($0.checkinId) },
+                                  places: places, now: now, calendar: calendar)
         // Ring on this device off: only test rings ring here.
         if !ringHere { plan = plan.filter { $0.practice } }
-        let checkins = Dictionary(data.checkins.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
-        await AlarmService.replaceAll(with: plan, checkins: checkins)
-        await QuietNotifier.sync(AlarmPlan.quietRings(data, places: places, now: Date(), calendar: calendar),
-                                 names: checkins.mapValues { $0.name })
+        return (plan, AlarmPlan.quietRings(data, places: places, now: now, calendar: calendar))
     }
 
     private func rescheduleSoon() {
         Task {
             await reschedule()
-            await PlaceMonitor.shared.sync(Places.watched(data.checkins))
-            RunWatcher.shared.sync(data.checkins)
+            await ProfileSession.shared.watchAll()
         }
     }
 
@@ -301,6 +314,8 @@ final class AppModel {
     /// it, rings check-ins that arrive / leave there, and resets alarms that depend on
     /// where you are. [settling]: the place was only just added, so it doesn't ring.
     func placeCrossed(_ crossing: PlaceCrossing, settling: Bool) async {
+        // Every profile hears every crossing: only its own places count.
+        guard Places.watched(data.checkins)[crossing.key] != nil else { return }
         guard places.record(crossing) else { return }
         places.prune(keeping: Set(Places.watched(data.checkins).keys), now: Date())
         if !settling { ringForPlace(crossing) }
@@ -334,7 +349,9 @@ final class AppModel {
         let p = Pending(checkinId: c.id, day: day, time: time)
         if !waiting.contains(p) { waiting.append(p) }
         if c.isQuiet {
-            Task { await QuietNotifier.showNow(p, name: c.name) } // no alarm: a quiet reminder
+            let session = ProfileSession.shared
+            let name = session.several ? "\(c.name) · \(Profiles.name(AppDB.shared, profile))" : c.name
+            Task { await QuietNotifier.showNow(p, name: name) } // no alarm: a quiet reminder
         } else {
             OneOffStore.add(OneOffRing(checkinId: c.id, day: day, time: time, at: now.addingTimeInterval(3)))
         }
@@ -398,8 +415,7 @@ final class AppModel {
 
     /// Location permission changed, or check-ins' places did.
     func placesChanged() async {
-        await PlaceMonitor.shared.sync(Places.watched(data.checkins))
-        RunWatcher.shared.sync(data.checkins)
+        await ProfileSession.shared.watchAll()
         await reschedule()
     }
 
@@ -487,8 +503,7 @@ final class AppModel {
         running = nil
         save()
         rescheduleSoon()
-        let still = waiting
-        Task { await QuietNotifier.clear(keeping: still) }
+        Task { await ProfileSession.shared.clearQuiet() }
         // A task just done: offer a follow-up (the next alarm waits until that's closed).
         let done = r.pending.practice ? nil : data.checkin(r.pending.checkinId).flatMap { $0.taskDone ? $0 : nil }
         Task {
@@ -562,6 +577,7 @@ final class AppModel {
         data.checkins.removeAll { $0.id == id }
         data.deleteHistory(id)
         MediaStore.clearAll(id)
+        OneOffStore.remove(checkinId: id)
         waiting.removeAll { $0.checkinId == id }
         practice.removeAll { $0.checkinId == id }
         save()
@@ -751,7 +767,8 @@ final class AppModel {
     /// For UI tests of tasks: a morning planner that picks 2 tasks, and 3 in the backlog.
     /// UI tests: syncing starts afresh, with a Gist folder in temporary storage and a name.
     func debugSyncTest() {
-        for ns in ["gist-folder", "gist-links", "gist-devices", "gist-bookmarks"] { syncPrefs(ns).clear() }
+        for ns in ["gist-folder", "gist-links", "gist-devices"] { syncPrefs(ns, profile: profile).clear() }
+        syncPrefs("gist-bookmarks").clear()
         defaults.removeObject(forKey: "linkName")
         defaults.removeObject(forKey: "settingsAt")
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent("gist-ui-\(UUID().uuidString)")

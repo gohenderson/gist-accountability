@@ -42,6 +42,8 @@ struct SettingsView: View {
 
     var body: some View {
         Form {
+            ProfilesSection()
+
             Section {
                 NavigationLink {
                     ConnectionsView()
@@ -83,6 +85,7 @@ struct SettingsView: View {
             }
         }
         .navigationTitle("Settings")
+        .profileBadge()
         .sheet(isPresented: $choosingExport) {
             ExportChoicesView { choices in
                 do {

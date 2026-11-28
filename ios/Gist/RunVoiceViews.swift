@@ -60,6 +60,7 @@ struct RunTriggerEditor: View {
             }
         }
         .navigationTitle("Run trigger")
+        .profileBadge()
         .navigationBarTitleDisplayMode(.inline)
         .onChange(of: trigger.kind) { _, kind in
             if kind == Trigger.runFor && trigger.minRunMinutes < 1 { trigger.minRunMinutes = 30 }

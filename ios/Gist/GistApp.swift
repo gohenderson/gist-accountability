@@ -4,59 +4,65 @@ import SwiftUI
 @main
 struct GistApp: App {
     @UIApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
-    @State private var model = AppModel.shared
 
     var body: some Scene {
         WindowGroup {
             RootView()
-                .environment(model)
                 .tint(Theme.primaryColor)
         }
     }
 }
 
-/// The start page, with whatever's ringing shown over it full screen.
+/// The start page of the profile you're on, with whatever's ringing (in any profile) shown
+/// over it full screen.
 struct RootView: View {
-    @Environment(AppModel.self) private var model
     @Environment(\.scenePhase) private var phase
+    private var session: ProfileSession { .shared }
 
     var body: some View {
-        @Bindable var model = model
+        let model = session.model
         StartView()
-            .fullScreenCover(item: $model.running) { request in
-                RunView(request: request)
-                    .environment(model)
+            .environment(model)
+            .id(session.current) // a profile of its own: its pages start afresh
+            .fullScreenCover(item: Binding(get: { session.run }, set: { if $0 == nil, let m = session.run?.model { m.running = nil } })) { run in
+                RunView(request: run.request)
+                    .environment(run.model)
                     .interactiveDismissDisabled()
             }
-            .sheet(item: $model.justDone, onDismiss: { model.doneWithTaskDone() }) { task in
-                TaskDoneSheet(task: task)
-                    .environment(model)
+            .sheet(item: Binding(get: { session.taskDone }, set: { if $0 == nil, let m = session.taskDone?.model { m.justDone = nil } }),
+                   onDismiss: { for m in session.all { m.doneWithTaskDone() } }) { done in
+                TaskDoneSheet(task: done.task)
+                    .environment(done.model)
                     .presentationDetents([.medium])
             }
             .onChange(of: phase) { _, now in
-                if now == .active { Task { await model.refresh() } }
+                if now == .active { Task { await session.refreshAll() } }
             }
             .task {
                 #if DEBUG
                 let args = ProcessInfo.processInfo.arguments
-                if args.contains("-gist-demo") { model.loadDemo() }
-                if args.contains("-gist-demo-tasks") { model.loadDemoTasks() }
-                if args.contains("-gist-sync-test") { model.debugSyncTest() }
+                if args.contains("-gist-demo") {
+                    session.debugOnlyFirst()
+                    session.model.loadDemo()
+                }
+                if args.contains("-gist-demo-tasks") { session.model.loadDemoTasks() }
+                if args.contains("-gist-sync-test") { session.model.debugSyncTest() }
                 if let i = args.firstIndex(of: "-gist-route"), i + 1 < args.count {
-                    model.debugRoute = args[i + 1]
+                    session.model.debugRoute = args[i + 1]
                 }
                 #endif
-                await model.refresh()
+                await session.refreshAll()
                 // Keep in step with your other devices and connections while Gist is open.
                 while !Task.isCancelled {
                     try? await Task.sleep(nanoseconds: 30_000_000_000)
-                    if phase == .active { model.syncNow() }
+                    if phase == .active { session.syncAll() }
                 }
             }
-            .alert("Gist", isPresented: Binding(get: { model.notice != nil }, set: { if !$0 { model.notice = nil } })) {
+            .alert("Gist", isPresented: Binding(get: { session.noticeModel != nil },
+                                                set: { if !$0, let m = session.noticeModel { m.notice = nil } })) {
                 Button("OK", role: .cancel) {}
             } message: {
-                Text(model.notice ?? "")
+                Text(session.noticeModel?.notice ?? "")
             }
     }
 }

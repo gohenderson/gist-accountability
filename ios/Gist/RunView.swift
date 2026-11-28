@@ -101,6 +101,10 @@ struct RunView: View {
                     Text("TEST RING · NOTHING IS LOGGED").font(.caption.bold()).foregroundStyle(.orange)
                 }
                 Text(TimeText.of(request.pending.time)).font(.system(size: 56, weight: .bold)).foregroundStyle(.white)
+                if let profileName {
+                    Text(profileName).font(.headline).foregroundStyle(.white.opacity(0.8))
+                        .accessibilityIdentifier("alarm-profile")
+                }
                 Text(checkin?.name ?? "Check-in").font(.title.bold()).foregroundStyle(.white)
                 if let caption = checkin?.background.caption, !caption.isEmpty {
                     Text(caption).font(.title2.bold()).foregroundStyle(.white)
@@ -158,9 +162,19 @@ struct RunView: View {
             } else if request.early {
                 Text("DOING IT EARLY · THAT ALARM WON'T RING").font(.caption.bold()).foregroundStyle(Theme.primaryColor)
             }
+            if let profileName {
+                Text(profileName).font(.headline).foregroundStyle(Theme.muted)
+                    .accessibilityIdentifier("alarm-profile")
+            }
             Text(checkin?.name ?? "Check-in").font(.largeTitle.bold())
             Text(TimeText.of(request.pending.time)).foregroundStyle(Theme.muted)
         }
+    }
+
+    /// Which profile it's from, when you have several (it may not be the one you're on).
+    private var profileName: String? {
+        let session = ProfileSession.shared
+        return session.several ? session.profiles.first { $0.id == model.profile }?.name : nil
     }
 
     @ViewBuilder private var footer: some View {

@@ -18,6 +18,7 @@ struct CheckinEditView: View {
             }
         }
         .navigationTitle(draft?.name ?? "Check-in")
+        .profileBadge()
         .navigationBarTitleDisplayMode(.inline)
         .onAppear { if draft == nil { draft = model.checkin(checkinId) } }
         .onChange(of: draft) { _, new in
@@ -588,6 +589,7 @@ struct StepEditView: View {
             }
         }
         .navigationTitle(StepText.title(step.kind))
+        .profileBadge()
         .navigationBarTitleDisplayMode(.inline)
         .onDisappear { step.questions.removeAll { $0.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty } }
     }
@@ -657,6 +659,7 @@ struct DaysEditor: View {
             }
         }
         .navigationTitle("Days")
+        .profileBadge()
         .navigationBarTitleDisplayMode(.inline)
     }
 
@@ -712,5 +715,6 @@ struct ShareWithView: View {
             }
         }
         .navigationTitle("Share with")
+        .profileBadge()
     }
 }

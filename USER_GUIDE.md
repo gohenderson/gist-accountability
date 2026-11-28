@@ -610,7 +610,6 @@ Nothing is shared between them.
 - **Deleting one.** Settings → Profiles → **Delete**, on any profile but your first and
   the one you're on. Its alarms stop and everything it kept on this phone is deleted;
   what it already synced to its Gist folder stays there.
-- **Coming next:** profiles on the iPhone.
 
 ## About
 
@@ -668,6 +667,11 @@ these differences:
   notifications. It then waits on its card on the start page.
 - **A check-in's page** has the same cards (Details, Schedule, While it rings, When it
   rings, Try it), opening one at a time; **History** shows how long it takes as a chart.
+- **Profiles** work as on Android: tap the badge at the top right of any page to switch
+  or make a new one, and manage them (pictures, names, deleting) at the top of Settings,
+  from each profile's **⋯** button. Every profile's alarms ring; with several, an alarm's
+  title starts with its profile's name. Another profile's strict check-in opens full screen
+  over the one you're on.
 - **Follow-ups** work as on Android: finishing a task opens a **Task done** sheet with
   **Follow-up to the backlog**, **Follow-up for today** or **Close**; **Create follow-up**
   is also on a task's page and in **Done tasks**. An open card shows the first lines of

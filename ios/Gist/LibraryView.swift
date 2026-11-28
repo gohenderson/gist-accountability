@@ -32,6 +32,7 @@ struct LibraryView: View {
             }
         }
         .navigationTitle("Add check-in")
+        .profileBadge()
     }
 
     private func row(_ title: String, _ blurb: String, detail: String? = nil, icon: String? = nil) -> some View {

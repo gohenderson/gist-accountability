@@ -129,6 +129,7 @@ struct WhereEditor: View {
             }
         }
         .navigationTitle("Where")
+        .profileBadge()
         .navigationBarTitleDisplayMode(.inline)
     }
 }
@@ -152,6 +153,7 @@ struct PlaceTriggerEditor: View {
             LocationPermissionSection()
         }
         .navigationTitle(trigger.kind == Trigger.arrive ? "Arrive" : "Leave")
+        .profileBadge()
         .navigationBarTitleDisplayMode(.inline)
     }
 }

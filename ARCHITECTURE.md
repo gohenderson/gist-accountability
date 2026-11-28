@@ -30,6 +30,9 @@ How Gist is put together, for anyone reading or changing the code. To build it, 
   preferences files; the first open imports them, in one transaction, then deletes them.
   The iPhone app has the same tables (`GistDB.swift`, on the system SQLite; `GistStore` reads
   and saves a profile's rows), both checked against `shared/db/schema.sql`.
+  Profiles on the iPhone are the same rows (`Profiles.swift`); the app keeps a model per
+  profile (`ProfileSession`), shows the current one, and sets every profile's alarms in
+  one AlarmKit list (AlarmKit has one per app), so all of them ring.
   Backups, and what goes to your other devices and connections, are still the same JSON
   (written as YAML for backups, through `Yaml.kt`). Background photos and video, and
   voice clips, are files in the app's private storage.
