@@ -8,6 +8,11 @@ public final class SyncthingAPI {
     public struct Failure: Error, CustomStringConvertible {
         public let description: String
         public let status: Int
+
+        public init(description: String, status: Int) {
+            self.description = description
+            self.status = status
+        }
     }
 
     /// Makes a call: method, path (with its query), JSON body; the response's status and body.
