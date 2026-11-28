@@ -476,13 +476,13 @@ final class GistUITests: XCTestCase {
         launch()
         waitFor(element("checkin-title:morning"))
         app.buttons["profile-badge"].firstMatch.tap()
-        let add = app.buttons["New profile…"]
+        let add = app.buttons["New profile…"].firstMatch
         waitFor(add)
         add.tap()
         let name = app.alerts.textFields.firstMatch
         waitFor(name)
         name.typeText("Work")
-        app.alerts.buttons["Create"].tap()
+        app.alerts.buttons["Create"].firstMatch.tap()
         // Work: its own, empty list.
         let badge = app.buttons["profile-badge"].firstMatch
         let switched = NSPredicate(format: "value == %@", "W")
