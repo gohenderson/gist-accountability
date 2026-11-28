@@ -30,7 +30,8 @@ final class GistUITests: XCTestCase {
 
     /// Scrolls the current screen until [e] is on it.
     func scrollTo(_ e: XCUIElement, file: StaticString = #filePath, line: UInt = #line) {
-        for _ in 0..<8 where !(e.exists && e.isHittable) { app.swipeUp() }
+        // A cold simulator (the first test) can be slow to lay out what's below the fold.
+        for _ in 0..<12 where !(e.waitForExistence(timeout: 1) && e.isHittable) { app.swipeUp() }
         XCTAssertTrue(e.exists && e.isHittable, "couldn't scroll to \(e)", file: file, line: line)
     }
 

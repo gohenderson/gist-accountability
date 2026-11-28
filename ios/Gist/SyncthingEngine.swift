@@ -129,10 +129,14 @@ final class SyncthingEngine {
         return r == KERN_SUCCESS ? Double(info.phys_footprint) / 1_048_576 : nil
     }
 
-    /// The size of Gist's program (Syncthing is in it), in MB.
+    /// The size of Gist's program (Syncthing is in it), in MB. (Debug builds keep most of it in
+    /// Gist.debug.dylib beside it.)
     nonisolated static func programMB() -> Double? {
-        guard let path = Bundle.main.executablePath,
-              let size = (try? FileManager.default.attributesOfItem(atPath: path))?[.size] as? NSNumber else { return nil }
-        return size.doubleValue / 1_048_576
+        guard let path = Bundle.main.executablePath else { return nil }
+        let dir = (path as NSString).deletingLastPathComponent, name = (path as NSString).lastPathComponent
+        let files = ((try? FileManager.default.contentsOfDirectory(atPath: dir)) ?? []).filter { $0 == name || $0 == "\(name).debug.dylib" }
+        let bytes = files.compactMap { (try? FileManager.default.attributesOfItem(atPath: dir + "/" + $0))?[.size] as? NSNumber }
+            .reduce(0.0) { $0 + $1.doubleValue }
+        return bytes > 0 ? bytes / 1_048_576 : nil
     }
 }

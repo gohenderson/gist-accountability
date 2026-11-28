@@ -196,7 +196,7 @@ jobs:
           {
             echo "### 📦 Gist.ipa ($version, $size, unsigned; its program: $(du -h "$app/Gist" | cut -f1))"
             echo "Download the **Gist-ipa** artifact below, then sideload it with AltServer or Sideloadly (see BUILDING.md)."
-          } >> "$GITHUB_STEP_SUMMARY"
+          } | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: Upload Gist.ipa
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
