@@ -120,6 +120,12 @@ final class ProfileSession {
         return nil
     }
 
+    /// A one-off ring just answered (its "Ring again?" sheet), and whose.
+    var ringAgain: ProfileTask? {
+        for m in all { if let c = m.ringAgain { return ProfileTask(model: m, task: c) } }
+        return nil
+    }
+
     /// The first message to show, from any profile.
     var noticeModel: AppModel? { all.first { $0.notice != nil } }
 

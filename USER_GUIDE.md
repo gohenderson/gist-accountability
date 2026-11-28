@@ -104,8 +104,7 @@ Then tap a check-in's **Test** button (it rings in 10 seconds) and lock the phon
 - **The menu** (☰) is at the top left of every page, before the title. It slides out from the left with
   your profiles down its side (tap one to switch to it, **+** for a new one) and
   **Home**, **Connections**, **Backup**, **Settings** and **About · Donate**. Tap **✕**,
-  the dimmed page beside it or Back to close it. (On the iPhone it's still ⚙️ at the top
-  right, for now.)
+  the dimmed page beside it or Back to close it.
 - **Your profile's picture** is at the top right of every page, or the first letter of its
   name if it has no picture. Tap it to switch profile.
 
@@ -355,7 +354,7 @@ on **One-time task** on any check-in's page.
 one extra time that rings once. Picking today when the time has already passed asks for the
 time, starting a few minutes from now.
 
-**Ring in…** (Android), next to **+ Add trigger**, is the quick way: *In 5 min* up to *In 2
+**Ring in…**, next to **+ Add trigger** (on the iPhone, under **Add a time**), is the quick way: *In 5 min* up to *In 2
 hours*, or **Other…** for any number of minutes. It adds a time that rings once, then. When a
 time like that rings and you've checked in, Gist offers **Again in 30 min** (the last
 interval you picked), other intervals, or **Done**, so a series like basting the turkey
@@ -401,11 +400,11 @@ apps read them); backups without them stay version 4.
 
 ## Settings, backups and export
 
-Both are in the menu (☰ at the top left of every page; ⚙️ at the top right on the
-iPhone, for now). **Settings** has:
+Both are in the menu (☰ at the top left of every page). **Settings** has:
 
 - **Appearance:** same as the phone, Light or Dark.
-- **While you check in:** the pause length (15, 30, 45 or 60 seconds).
+- **While you check in:** the pause length (15, 30, 45 or 60 seconds). Android only: on
+  the iPhone, iOS stops its own alarm when you open the check-in.
 - **Profiles** (see [Profiles](#profiles-android)).
 
 **Backup** has:
@@ -659,8 +658,7 @@ these differences:
   only while Gist is awake: open, or watching for runs.
 - **Tasks, the backlog and picking today's tasks** work as on Android, with the same start
   page: **Check-ins · Tasks · Backlog** as a segmented control with **+** beside it, a
-  View per tab, the number above for each tab, and cards that open one at a time. The
-  gear at the top right opens Settings (with About and Donate). **My order** is changed
+  View per tab, the number above for each tab, and cards that open one at a time. **My order** is changed
   with **View → Change my order…**, for the tab you're on.
 - **No alarm** (under **While it rings → Sound**) reminds with a quiet notification (no
   sound, and it doesn't light the screen); the first time, iOS asks to allow

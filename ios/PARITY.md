@@ -17,9 +17,9 @@ Legend: ✅ done · 🟡 partly · ⬜ not yet
 | Backgrounds, captions, voice clips | ✅ | |
 | History and scores | ✅ | |
 | Backups (same YAML as Android) | ✅ | |
-| **Ring in…** (one-off time a while from now) | ⬜ | 3 |
-| **Ring again in…** after a one-off ring | ⬜ | 3 |
-| On a specific date starts on today (asks the time if it's passed) | ⬜ | 3 |
+| **Ring in…** (one-off time a while from now) | ✅ | 3 |
+| **Ring again in…** after a one-off ring | ✅ | 3 |
+| On a specific date starts on today (asks the time if it's passed) | ✅ | 3 |
 
 ## Storage and profiles
 | Feature | iOS | Phase |
@@ -32,8 +32,8 @@ Legend: ✅ done · 🟡 partly · ⬜ not yet
 ## Navigation
 | Feature | iOS | Phase |
 |---|---|---|
-| ☰ menu on every page (not the alarm screen or scanner), profile rail | ⬜ (gear opens Settings) | 3 |
-| Backup on its own page; Settings: appearance, pause, profiles | ⬜ | 3 |
+| ☰ menu on every page (not the alarm screen or scanner), profile rail | ✅ | 3 |
+| Backup on its own page; Settings: appearance, profiles (the pause after a tap is Android only: iOS stops its own alarm) | ✅ | 3 |
 
 ## Connections
 | Feature | iOS | Phase |

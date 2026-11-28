@@ -33,6 +33,9 @@ final class AppModel {
     /// A task that was just done (its steps, Do it now, or dismissing a soft one): its "Task
     /// done" sheet offers a follow-up, every time.
     var justDone: Checkin?
+    /// A check-in that just rang from a one-off time ("Ring in…"): its sheet offers to ring
+    /// again in a while.
+    var ringAgain: Checkin?
     /// A check-in's page to open on the start page's stack (a new follow-up).
     var openEdit: String?
     var alarmsAllowed = false
@@ -67,6 +70,29 @@ final class AppModel {
     /// what's waiting still shows, and answering it here counts everywhere.
     private(set) var ringHere: Bool
 
+    static let themeSystem = 0
+    static let themeLight = 1
+    static let themeDark = 2
+    /// Appearance: themeSystem, themeLight or themeDark (the same numbers as Android's, and
+    /// kept in step on your devices).
+    private(set) var theme: Int
+
+    var colorScheme: ColorScheme? {
+        switch theme {
+        case Self.themeLight: return .light
+        case Self.themeDark: return .dark
+        default: return nil
+        }
+    }
+
+    func setTheme(_ t: Int) {
+        guard t != theme else { return }
+        theme = t
+        defaults.set(t, forKey: "theme")
+        sync.settings.changed("theme", tracking: data.tracking)
+        syncSoon()
+    }
+
     func setRingHere(_ on: Bool) {
         ringHere = on
         defaults.set(on, forKey: "ringHere")
@@ -99,6 +125,7 @@ final class AppModel {
         alarmsAllowed = AlarmService.authorized
         alarmsAsked = !AlarmService.notDetermined
         ringHere = defaults.bool(forKey: "ringHere") ?? true
+        theme = defaults.int(forKey: "theme") ?? AppModel.themeSystem
         data.tracking = sync.devices.folder != nil
         sync.settings.onTake = { [weak self] in self?.reloadViewSettings() }
     }
@@ -106,6 +133,7 @@ final class AppModel {
     /// Each tab's view and sort, group order and folded groups, as saved (one may have come
     /// from another of your devices).
     private func reloadViewSettings() {
+        theme = defaults.int(forKey: "theme") ?? Self.themeSystem
         groupedTabs = Set(StartTab.allCases.filter { defaults.string(forKey: Self.tabKey("view", $0)) == Grouping.byCategoryView })
         sorts = Dictionary(uniqueKeysWithValues: StartTab.allCases.map { t in
             (t, defaults.string(forKey: Self.tabKey("sort", t)).flatMap { Grouping.sorts.contains($0) ? $0 : nil } ?? Grouping.sortCustom)
@@ -499,6 +527,10 @@ final class AppModel {
     }
 
     private func close(_ r: RunRequest) {
+        // Rang from a one-off time: offer to ring again in a while (not for tasks).
+        let again: Checkin? = (r.early || r.pending.practice) ? nil : data.checkin(r.pending.checkinId).flatMap {
+            !$0.isTask && QuickTime.wasOneOff($0, slot: r.pending.time, calendar: calendar) ? $0 : nil
+        }
         waiting.removeAll { $0 == r.pending }
         running = nil
         save()
@@ -508,8 +540,41 @@ final class AppModel {
         let done = r.pending.practice ? nil : data.checkin(r.pending.checkinId).flatMap { $0.taskDone ? $0 : nil }
         Task {
             try? await Task.sleep(for: .milliseconds(600))
-            if let done { justDone = done } else { presentNext() }
+            if let done { justDone = done } else if let again { ringAgain = again } else { presentNext() }
         }
+    }
+
+    /// The Ring again sheet closed: carry on to anything else that's waiting.
+    func doneWithRingAgain() {
+        ringAgain = nil
+        Task {
+            try? await Task.sleep(for: .milliseconds(400))
+            presentNext()
+        }
+    }
+
+    /// The minutes last picked for "Ring in…" or "Ring again in…", offered first (this phone).
+    var quickMinutes: Int {
+        defaults.int(forKey: "quickMinutes").flatMap { (1...QuickTime.maxMinutes).contains($0) ? $0 : nil } ?? QuickTime.defaultMinutes
+    }
+
+    /// "Ring in…" / "Ring again in…": a one-off time [minutes] from now on [id] (clearing its
+    /// one-off times that have passed). The time, or nil if it already rings then.
+    @discardableResult
+    func ringIn(_ id: String, minutes: Int) -> AlarmTime? {
+        guard let c = data.checkin(id) else { return nil }
+        let (changed, t) = QuickTime.added(c, minutes: minutes, calendar: calendar)
+        data.update(id) { $0 = changed }
+        defaults.set(minutes, forKey: "quickMinutes")
+        save()
+        rescheduleSoon()
+        return t
+    }
+
+    /// "Rings in 30 min, at 10:30 AM." (or that it already does).
+    static func ringInSaid(_ minutes: Int, _ t: AlarmTime?) -> String {
+        guard let t else { return "It already rings then." }
+        return "Rings in \(QuickTime.text(minutes)), at \(TimeText.of(t))."
     }
 
     /// The Task done sheet closed: carry on to anything else that's waiting.
@@ -777,6 +842,19 @@ final class AppModel {
         sync.connections.myName = "Alex"
         data.tracking = false
         syncRevision += 1
+    }
+
+    /// UI tests of "Ring again": [id] gets a one-off time now, ringing (not a test). The slot.
+    func debugRingOneOffNow(_ id: String) {
+        let now = Date()
+        let t = AlarmTime(calendar.component(.hour, from: now), calendar.component(.minute, from: now),
+                          days: .onDate(Days.string(now, calendar: calendar)))
+        data.update(id) { c in
+            if !c.times.contains(t) { c.times.append(t); c.times.sort() }
+        }
+        save()
+        running = RunRequest(pending: Pending(checkinId: id, day: Days.forAlarm(aboutYesterday: false, at: now, calendar: calendar),
+                                              time: t.description), early: false)
     }
 
     func loadDemoTasks() {

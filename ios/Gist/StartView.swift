@@ -8,6 +8,8 @@ enum Route: Hashable {
     case library
     case doneTasks
     case connections
+    case backup
+    case about
 }
 
 /// The start page (laid out like the Android app's): a summary for the tab, setup and
@@ -15,7 +17,7 @@ enum Route: Hashable {
 /// and its cards, which open one at a time.
 struct StartView: View {
     @Environment(AppModel.self) private var model
-    @State private var path = NavigationPath()
+    @State private var path: [Route] = []
     @State private var reordering = false
 
     private var items: [Checkin] { model.tab.items(model.checkins) }
@@ -50,16 +52,7 @@ struct StartView: View {
             .background(Theme.surfaceVariant.opacity(0.6).ignoresSafeArea())
             .navigationTitle("Gist")
             .navigationSubtitle(Date().formatted(.dateTime.weekday(.wide).month(.wide).day()))
-            .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    NavigationLink(value: Route.settings) {
-                        Image(systemName: "gearshape")
-                    }
-                    .accessibilityLabel("Settings")
-                    .accessibilityIdentifier("settings")
-                }
-                ToolbarItem(placement: .topBarTrailing) { ProfileBadge() }
-            }
+            .pageBar()
             .navigationDestination(for: Route.self) { route in
                 switch route {
                 case .edit(let id): CheckinEditView(checkinId: id)
@@ -67,6 +60,8 @@ struct StartView: View {
                 case .settings: SettingsView()
                 case .doneTasks: DoneTasksView(path: $path)
                 case .connections: ConnectionsView()
+                case .backup: BackupView()
+                case .about: AboutView()
                 case .library:
                     LibraryView { c in
                         path.removeLast()
@@ -76,6 +71,13 @@ struct StartView: View {
             }
             .sheet(isPresented: $reordering) { ReorderView() }
         }
+        // The menu: one of its pages, over the start page (Home: just the start page).
+        .onChange(of: NavMenu.shared.request) { _, request in
+            guard let request else { return }
+            NavMenu.shared.request = nil
+            path = request.route.map { [$0] } ?? []
+        }
+        .onChange(of: path, initial: true) { _, now in NavMenu.shared.showing(now) }
         .onChange(of: model.openEdit) { _, id in
             guard let id else { return }
             model.openEdit = nil
@@ -92,7 +94,13 @@ struct StartView: View {
             case "library": path.append(Route.library)
             case "done": path.append(Route.doneTasks)
             case "connections": path.append(Route.connections)
+            case "backup": path.append(Route.backup)
+            case "about": path.append(Route.about)
             case "tab": if parts.count == 2, let t = StartTab(rawValue: parts[1]) { model.setTab(t) }
+            case "again":
+                #if DEBUG
+                if parts.count == 2 { model.debugRingOneOffNow(parts[1]) }
+                #endif
             case "run":
                 if parts.count == 2 {
                     model.running = RunRequest(pending: Pending(checkinId: parts[1], day: Days.today(), time: "07:00", practice: true), early: false)
@@ -357,7 +365,7 @@ struct StartView: View {
 struct CheckinCard: View {
     @Environment(AppModel.self) private var model
     let checkin: Checkin
-    @Binding var path: NavigationPath
+    @Binding var path: [Route]
 
     /// The title's first line (and the switch beside it).
     private let line: CGFloat = 31
@@ -522,7 +530,7 @@ struct CheckinCard: View {
 /// can be opened, put back on the list, or deleted.
 struct DoneTasksView: View {
     @Environment(AppModel.self) private var model
-    @Binding var path: NavigationPath
+    @Binding var path: [Route]
     @State private var deleting: Checkin?
 
     var body: some View {
@@ -565,7 +573,7 @@ struct DoneTasksView: View {
             }
         }
         .navigationTitle("Done tasks")
-        .profileBadge()
+        .pageBar()
         .navigationSubtitle(done.count == 1 ? "1 task" : "\(done.count) tasks")
         .confirmationDialog("Delete \"\(deleting?.name ?? "")\"?", isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }),
                             titleVisibility: .visible) {

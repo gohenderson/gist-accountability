@@ -69,9 +69,11 @@ struct ProfileBadge: View {
 }
 
 extension View {
-    /// The profile badge at the top right of the page.
-    func profileBadge() -> some View {
+    /// Every page's bar (not the alarm screen's or the scanner's): ☰ for the menu at the
+    /// top left (after Back), the profile badge at the top right.
+    func pageBar() -> some View {
         toolbar {
+            ToolbarItem(placement: .topBarLeading) { MenuButton() }
             ToolbarItem(placement: .topBarTrailing) { ProfileBadge() }
         }
     }

@@ -42,6 +42,12 @@ final class GistUITests: XCTestCase {
         if h.value as? String != "expanded" { h.tap() }
     }
 
+    /// The page's Back button (not ☰ or the profile badge, which share the bar).
+    func back() {
+        app.navigationBars.buttons.matching(NSPredicate(format: "identifier != 'menu' AND identifier != 'profile-badge'"))
+            .firstMatch.tap()
+    }
+
     /// The start page's tab called [title].
     func tab(_ title: String) -> XCUIElement { app.segmentedControls["tabs"].buttons[title] }
 
@@ -84,7 +90,7 @@ final class GistUITests: XCTestCase {
         waitFor(element("tasks-done-count"))
         waitFor(showing("No active tasks"))
         XCTAssertTrue(element("done-tasks").exists)
-        XCTAssertTrue(element("settings").exists, "the gear, top right")
+        XCTAssertTrue(app.buttons["menu"].firstMatch.exists, "☰, top left")
     }
 
     func testPlusOnTheBacklogMakesABacklogTaskAndDoingOneCompletesIt() {
@@ -95,7 +101,7 @@ final class GistUITests: XCTestCase {
         let name = element("checkin-name")
         waitFor(name)
         XCTAssertEqual(name.value as? String, "New task")
-        app.navigationBars.buttons.element(boundBy: 0).tap()
+        back()
         // Do the shed task from its card: it moves to Done tasks.
         waitFor(element("checkin-title:shed"))
         element("checkin-title:shed").tap()
@@ -131,7 +137,7 @@ final class GistUITests: XCTestCase {
         let name = element("checkin-name")
         waitFor(name)
         XCTAssertEqual(name.value as? String, "Water")
-        app.navigationBars.buttons.element(boundBy: 0).tap()
+        back()
         waitFor(element("add"))
         var id = "none"
         for _ in 0..<20 where id == "none" {
@@ -239,7 +245,7 @@ final class GistUITests: XCTestCase {
         waitFor(caption)
         caption.tap()
         caption.typeText("Up and at it")
-        app.navigationBars.buttons.element(boundBy: 0).tap()
+        back()
         waitFor(link)
         XCTAssertFalse(link.label.contains("None"), "now has a caption: \(link.label)")
     }
@@ -251,6 +257,11 @@ final class GistUITests: XCTestCase {
         scrollTo(add) // below the fold: the list only makes it when it's near
         add.tap()
         let trigger = element("place-trigger:0")
+        // The first test on a cold simulator can lose the tap: try again (an extra trigger
+        // doesn't matter here).
+        for _ in 0..<2 where !trigger.waitForExistence(timeout: 10) {
+            if add.exists && add.isHittable { add.tap() } else { app.swipeDown() }
+        }
         waitFor(trigger)
         trigger.tap()
         let coords = element("place-coordinates")
@@ -298,7 +309,7 @@ final class GistUITests: XCTestCase {
         // It may open below the fold, where the list hasn't made it yet.
         if !minutes.waitForExistence(timeout: 10) { scrollTo(minutes) }
         waitFor(minutes)
-        app.navigationBars.buttons.element(boundBy: 0).tap()
+        back()
         waitFor(trigger)
         XCTAssertTrue(trigger.label.contains("into a run"), trigger.label)
     }
@@ -329,7 +340,7 @@ final class GistUITests: XCTestCase {
     // MARK: Backups
 
     func testExportChoices() {
-        launch("settings")
+        launch("backup")
         let export = element("export")
         waitFor(export)
         export.tap()
@@ -496,5 +507,96 @@ final class GistUITests: XCTestCase {
         personal.tap()
         waitFor(element("checkin-title:morning"))
         XCTAssertEqual(app.buttons["profile-badge"].firstMatch.value as? String, "P")
+    }
+
+    // MARK: Menu
+
+    func testTheMenuOpensItsPagesAndShowsWhereYouAre() {
+        launch()
+        waitFor(element("checkin-title:morning"))
+        app.buttons["menu"].firstMatch.tap()
+        let home = app.buttons["nav:home"].firstMatch
+        waitFor(home)
+        XCTAssertTrue(home.isSelected, "you're on Home")
+        XCTAssertEqual(element("drawer-profile-name").label, "Personal")
+        app.buttons["nav:settings"].firstMatch.tap()
+        waitFor(element("appearance"))
+        // From Settings to Backup: the menu's pages, one at a time.
+        app.buttons["menu"].firstMatch.tap()
+        let settings = app.buttons["nav:settings"].firstMatch
+        waitFor(settings)
+        XCTAssertTrue(settings.isSelected)
+        app.buttons["nav:backup"].firstMatch.tap()
+        waitFor(element("export"))
+        app.buttons["menu"].firstMatch.tap()
+        app.buttons["nav:about"].firstMatch.tap()
+        waitFor(element("donate"))
+        // ✕ closes it; Home goes back to the start page.
+        app.buttons["menu"].firstMatch.tap()
+        let close = app.buttons["drawer-close"].firstMatch
+        waitFor(close)
+        close.tap()
+        XCTAssertTrue(app.buttons["nav:home"].firstMatch.waitForNonExistence(timeout: 5))
+        app.buttons["menu"].firstMatch.tap()
+        app.buttons["nav:home"].firstMatch.tap()
+        waitFor(element("checkin-title:morning"))
+    }
+
+    func testTheMenuIsOnPagesOverTheStartPage() {
+        launch("edit:morning")
+        waitFor(app.buttons["menu"].firstMatch)
+        app.buttons["menu"].firstMatch.tap()
+        let home = app.buttons["nav:home"].firstMatch
+        waitFor(home)
+        XCTAssertFalse(home.isSelected, "a check-in's page isn't one of the menu's")
+    }
+
+    func testANewProfileFromTheMenusRail() {
+        launch()
+        app.buttons["menu"].firstMatch.tap()
+        let plus = app.buttons["drawer-new-profile"].firstMatch
+        waitFor(plus)
+        plus.tap()
+        let name = app.alerts.textFields.firstMatch
+        waitFor(name)
+        name.typeText("Work")
+        app.alerts.buttons["Create"].firstMatch.tap()
+        let badge = app.buttons["profile-badge"].firstMatch
+        expectation(for: NSPredicate(format: "value == %@", "W"), evaluatedWith: badge)
+        waitForExpectations(timeout: 15)
+    }
+
+    // MARK: Ring in and Ring again
+
+    func testRingInAddsATimeThatRingsOnce() {
+        launch("edit:morning")
+        openSection("schedule")
+        let ringIn = element("ring-in")
+        scrollTo(ringIn)
+        ringIn.tap()
+        let thirty = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "In 30 min")).firstMatch
+        waitFor(thirty)
+        thirty.tap()
+        waitFor(showing("Rings in 30 min"))
+        app.alerts.buttons["OK"].firstMatch.tap()
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "en_US")
+        f.dateFormat = "EEE, MMM d"
+        waitFor(showing("on " + f.string(from: Date().addingTimeInterval(30 * 60 + 30))))
+    }
+
+    func testAfterAOneOffRingItOffersToRingAgain() {
+        launch("again:stretch")
+        let start = element("start-checkin")
+        waitFor(start)
+        start.tap()
+        let finish = element("finish")
+        waitFor(finish)
+        finish.tap()
+        waitFor(element("again-title"))
+        let again = app.buttons["again:30"].firstMatch
+        waitFor(again)
+        again.tap()
+        waitFor(showing("Rings in 30 min"))
     }
 }
