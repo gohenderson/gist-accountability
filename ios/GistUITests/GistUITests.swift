@@ -40,7 +40,13 @@ final class GistUITests: XCTestCase {
         let h = element("section-header:\(key)")
         waitFor(h, file: file, line: line)
         if !h.isHittable { scrollTo(h, file: file, line: line) }
-        if h.value as? String != "expanded" { h.tap() }
+        // A cold simulator (the first test) can lose a tap: try again until it's open.
+        for _ in 0..<3 where h.value as? String != "expanded" {
+            h.tap()
+            let open = NSPredicate(format: "value == %@", "expanded")
+            if XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: open, object: h)], timeout: 5) == .completed { break }
+        }
+        XCTAssertEqual(h.value as? String, "expanded", "\(key) didn't open", file: file, line: line)
     }
 
     /// The page's Back button (not ☰ or the profile badge, which share the bar).
