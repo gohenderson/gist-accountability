@@ -102,6 +102,57 @@ for name, obj, n in [("000001.gist", change1, 1), ("000002.gist", change2, 2), (
 with open(os.path.join(folder, "from-sideb", "read.json"), "w") as f:
     f.write(compact({"sidea": 1}))
 
+# Your devices: a My devices folder as either app writes it. Device A set it up and showed an
+# invite; device B joined with it; A let B in (the group key, sealed for B) and published.
+group = "testgroup1"
+group_key = bytes(range(32, 64))
+d_token = bytes(range(21, 31))
+d_fingerprint = hashlib.sha256(pub_a.encode()).digest()[:10]
+d_b32 = base32(bytes([1, ord("d")]) + d_fingerprint + d_token)
+d_invite_code = "-".join(d_b32[i:i + 4] for i in range(0, len(d_b32), 4))
+d_proof = base64.b64encode(hmac.new(d_token, f"gist-join|{group}|sideb|{pub_b}|{joined_at}".encode(),
+                                    hashlib.sha256).digest()).decode()
+devices = os.path.join(HERE, "devices")
+shutil.rmtree(devices, ignore_errors=True)
+os.makedirs(os.path.join(devices, "from-sidea"))
+os.makedirs(os.path.join(devices, "from-sideb"))
+with open(os.path.join(devices, "gist-devices.json"), "w") as f:
+    f.write(compact({"format": "gist-devices", "version": 1, "group": group}))
+with open(os.path.join(devices, "from-sidea", "hello.json"), "w") as f:
+    f.write(compact({"side": "sidea", "name": "Pixel 8 Pro", "key": pub_a}))
+with open(os.path.join(devices, "from-sideb", "hello.json"), "w") as f:
+    f.write(compact({"side": "sideb", "name": "iPhone", "key": pub_b, "proof": d_proof, "joinedAt": joined_at}))
+pair_key = shared_key(ka, pub_b, group)
+key_name = "from-sidea/key-sideb.gist"
+key_body = compact({"key": base64.b64encode(group_key).decode(), "epoch": 0, "removed": []})
+with open(os.path.join(devices, key_name), "wb") as f:
+    f.write(seal(pair_key, f"{group}/{key_name}", key_body.encode(), bytes([7]) * 12))
+d_items = {"c:walk": walk, "s:theme": {"v": "2", "at": 1764000000000}}
+with open(os.path.join(devices, "from-sidea", "snapshot.gist"), "wb") as f:
+    f.write(seal(group_key, f"{group}/from-sidea/snapshot.gist", compact({"seq": 1, "items": d_items}).encode(),
+                 bytes([8]) * 12))
+
+# Connection codes and the check before connecting (ConnectPreview, Handshake, EasyConnect).
+def b64url(b):
+    return base64.urlsafe_b64encode(b).decode().rstrip("=")
+
+def mac(k, text):
+    return hmac.new(k, text.encode(), hashlib.sha256).digest()
+
+device_id = "-".join(["ABCDEFG", "HIJKLMN", "OPQRSTU", "VWXYZ23", "4567ABC", "DEFGHIJ", "KLMNOPQ", "RSTUVWX"])
+c_token = token  # the connection invite's
+tag = "gist-ec-" + base32(mac(d_token, "gist-easy-connect"))[:12].lower()
+easy_devices_qr = "GISTEC1:" + d_b32 + ":" + device_id.replace("-", "") + ":gist-devices-" + group
+easy_person_qr = "GISTEC1:" + b32 + ":" + device_id.replace("-", "") + ":gist-link-" + link + ":" + b64url("Alex".encode())
+preview = {"n": "Alex", "d": "Pixel 8 Pro", "s": ["Evening walk ✓", "Read \"10\" pages"], "c": 2}
+preview_encoded = b64url(compact(preview).encode())
+preview_iv = bytes([9]) * 12
+preview_key = mac(d_token, "gist-invite-preview")
+preview_sealed = base64.b64encode(preview_iv + AESGCM(preview_key).encrypt(preview_iv, preview_encoded.encode(), None)).decode()
+declined = base64.b64encode(mac(d_token, "gist-invite-declined")).decode()
+with open(os.path.join(devices, "invite-preview.gist"), "w") as f:
+    f.write(preview_sealed)
+
 vectors = {
     "_about": "Made by make_vectors.py: fixed keys and values both apps' tests check against.",
     "a": {"public": pub_a, "private": priv_a},
@@ -116,6 +167,16 @@ vectors = {
     "proof": {"scope": link, "side": "sideb", "publicKey": pub_b, "joinedAt": joined_at, "proof": proof},
     "folder": {"side": "sidea", "seq": 2, "items": {"walk": walk2},
                "afterChange1": {"read": read, "walk": walk}},
+    "devices": {"group": group, "groupKeyHex": group_key.hex(), "side": "sidea", "seq": 1, "items": d_items,
+                "invite": {"kind": "d", "fingerprintHex": d_fingerprint.hex(), "tokenHex": d_token.hex(),
+                           "code": d_invite_code, "qr": "GIST:" + d_b32},
+                "proof": d_proof},
+    "easy": {"deviceId": device_id, "tag": tag, "setupId": "gist-hs-" + tag[len("gist-ec-"):],
+             "devicesFolderId": "gist-devices-" + group, "linkFolderId": "gist-link-" + link,
+             "devicesQr": easy_devices_qr, "personQr": easy_person_qr, "personName": "Alex",
+             "answerFile": "answer-abcdefg.json"},
+    "preview": {"tokenHex": d_token.hex(), "name": preview["n"], "device": preview["d"], "sample": preview["s"],
+                "count": preview["c"], "encoded": preview_encoded, "sealed": preview_sealed, "declined": declined},
 }
 with open(os.path.join(HERE, "vectors.json"), "w") as f:
     json.dump(vectors, f, indent=2, ensure_ascii=False)

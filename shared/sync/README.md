@@ -7,6 +7,12 @@ the same sync files:
   an invite code and a join proof.
 - `files/folder/`: a connection folder as either app writes it (side A shared two items, then
   changed one and removed the other; side B joined with an invite and read change 1).
+- `files/devices/`: a My devices folder (device A set it up and showed an invite; device B
+  joined with it; A let B in with the group key, sealed for B, and published), with A's
+  preview in it, encrypted with the invite's code.
+- In `vectors.json`, for making a connection: `easy` (automatic codes, the tag, setup and
+  folder ids, an answer file's name) and `preview` (a preview as the side showing a code sends
+  it, sealed with the code, and the "not this one" mark).
 
 `files/` is what the tests read (the Android tests get it as assets). Checked by `android/app/src/androidTest/.../SyncVectorsTest.kt` and
 `ios/GistCore/Tests/GistCoreTests/SyncVectorsTests.swift`.
