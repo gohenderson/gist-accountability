@@ -111,15 +111,14 @@ enum OneOffStore {
     private static let key = "snoozes"
 
     static func all(now: Date = Date()) -> [OneOffRing] {
-        guard let data = UserDefaults.standard.data(forKey: key),
-              let list = try? JSONDecoder().decode([OneOffRing].self, from: data) else { return [] }
+        guard let list = AppDB.defaults.decode([OneOffRing].self, forKey: key) else { return [] }
         return list.filter { $0.at > now }
     }
 
     static func add(_ z: OneOffRing) {
         var list = all().filter { !($0.checkinId == z.checkinId && $0.day == z.day && $0.time == z.time) }
         list.append(z)
-        UserDefaults.standard.set(try? JSONEncoder().encode(list), forKey: key)
+        AppDB.defaults.encode(list, forKey: key)
     }
 }
 

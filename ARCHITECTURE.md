@@ -28,6 +28,8 @@ How Gist is put together, for anyone reading or changing the code. To build it, 
   (connections, devices, the Gist folder) are typed key-value rows, read through a
   `SharedPreferences`-shaped class. Versions before the database kept all this in
   preferences files; the first open imports them, in one transaction, then deletes them.
+  The iPhone app has the same tables (`GistDB.swift`, on the system SQLite; `GistStore` reads
+  and saves a profile's rows), both checked against `shared/db/schema.sql`.
   Backups, and what goes to your other devices and connections, are still the same JSON
   (written as YAML for backups, through `Yaml.kt`). Background photos and video, and
   voice clips, are files in the app's private storage.
@@ -56,7 +58,8 @@ How Gist is put together, for anyone reading or changing the code. To build it, 
 ## Files
 
 The repository holds one folder per platform: `android/` (this app), `ios/` (the iPhone
-app, in progress; `ios/GistCore` is its logic, ported file by file from the Kotlin below) and `shared/` (sample backups both apps' tests import). The Android code
+app, in progress; `ios/GistCore` is its logic, ported file by file from the Kotlin below) and `shared/` (sample backups, sync test files and the database schema, which both
+apps' tests check). The Android code
 is in `android/app/src/main/java/dev/gist/checkin/`.
 
 **Screens**

@@ -10,8 +10,8 @@ struct RunRequest: Identifiable, Equatable {
     var id: String { pending.id + (early ? "|early" : "") }
 }
 
-/// Everything the app shows and changes. Check-ins and results are saved as YAML (the same
-/// shapes as a backup) in the app's private storage; view settings in UserDefaults.
+/// Everything the app shows and changes, kept in Gist's database (gist.db: [GistStore] for
+/// check-ins, results and what's waiting; [DBDefaults] for view settings), as on Android.
 @MainActor
 @Observable
 final class AppModel {
@@ -51,8 +51,8 @@ final class AppModel {
     private(set) var foldedGroups: Set<String>
     private(set) var groupOrder: [String]
 
-    private let defaults = UserDefaults.standard
-    private let fileURL: URL
+    private let defaults = AppDB.defaults
+    private let store = GistStore(db: AppDB.shared)
     let calendar = Calendar.current
 
     /// Syncing: your Gist folder, connections with other people, and your devices.
@@ -72,33 +72,24 @@ final class AppModel {
     private var syncTask: Task<Void, Never>?
 
     init() {
-        let dir = (try? FileManager.default.url(for: .applicationSupportDirectory, in: .userDomainMask,
-                                                 appropriateFor: nil, create: true)) ?? FileManager.default.temporaryDirectory
-        fileURL = dir.appendingPathComponent("gist-data.yaml")
-        if let text = try? String(contentsOf: fileURL, encoding: .utf8),
-           let json = try? YAMLCodec.load(text), let loaded = try? GistData.from(json) {
-            data = loaded
-        } else {
-            data = GistData()
-        }
+        data = store.load()
         tab = defaults.string(forKey: "startTab").flatMap { StartTab(rawValue: $0) } ?? .checkins
         groupedTabs = Set(StartTab.allCases.filter {
-            UserDefaults.standard.string(forKey: AppModel.tabKey("view", $0)) == Grouping.byCategoryView
+            AppDB.defaults.string(forKey: AppModel.tabKey("view", $0)) == Grouping.byCategoryView
         })
         sorts = Dictionary(uniqueKeysWithValues: StartTab.allCases.map { t in
-            (t, UserDefaults.standard.string(forKey: AppModel.tabKey("sort", t)).flatMap { Grouping.sorts.contains($0) ? $0 : nil }
+            (t, AppDB.defaults.string(forKey: AppModel.tabKey("sort", t)).flatMap { Grouping.sorts.contains($0) ? $0 : nil }
                 ?? Grouping.sortCustom)
         })
         expandedCheckin = defaults.string(forKey: "expandedCheckin")
-        defaults.removeObject(forKey: "foldedCheckins") // the old per-card setting
         foldedGroups = Set(defaults.stringArray(forKey: "foldedGroups") ?? [])
         groupOrder = defaults.stringArray(forKey: "groupOrder") ?? []
-        waiting = Self.decode([Pending].self, defaults.data(forKey: "waiting")) ?? []
-        practice = Self.decode([PracticeRing].self, defaults.data(forKey: "practice")) ?? []
-        places = Self.decode(PlaceLog.self, defaults.data(forKey: "places")) ?? PlaceLog()
+        waiting = store.pending()
+        practice = defaults.decode([PracticeRing].self, forKey: "practice") ?? []
+        places = defaults.decode(PlaceLog.self, forKey: "places") ?? PlaceLog()
         alarmsAllowed = AlarmService.authorized
         alarmsAsked = !AlarmService.notDetermined
-        ringHere = defaults.object(forKey: "ringHere") as? Bool ?? true
+        ringHere = defaults.bool(forKey: "ringHere") ?? true
         data.tracking = sync.devices.folder != nil
         sync.settings.onTake = { [weak self] in self?.reloadViewSettings() }
     }
@@ -760,9 +751,7 @@ final class AppModel {
     /// For UI tests of tasks: a morning planner that picks 2 tasks, and 3 in the backlog.
     /// UI tests: syncing starts afresh, with a Gist folder in temporary storage and a name.
     func debugSyncTest() {
-        for suite in ["gist-folder", "gist-links", "gist-devices", "gist-bookmarks"] {
-            UserDefaults.standard.removePersistentDomain(forName: suite)
-        }
+        for ns in ["gist-folder", "gist-links", "gist-devices", "gist-bookmarks"] { syncPrefs(ns).clear() }
         defaults.removeObject(forKey: "linkName")
         defaults.removeObject(forKey: "settingsAt")
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent("gist-ui-\(UUID().uuidString)")
@@ -790,16 +779,11 @@ final class AppModel {
 
     private func save() {
         if !syncing { syncSoon() } // your other devices and connections hear about it
-        if let text = try? YAMLCodec.dump(data.json) {
-            try? text.write(to: fileURL, atomically: true, encoding: .utf8)
+        try? AppDB.shared.tx {
+            try store.save(data)
+            try store.setPending(waiting)
+            defaults.encode(practice, forKey: "practice")
+            defaults.encode(places, forKey: "places")
         }
-        defaults.set(try? JSONEncoder().encode(waiting), forKey: "waiting")
-        defaults.set(try? JSONEncoder().encode(practice), forKey: "practice")
-        defaults.set(try? JSONEncoder().encode(places), forKey: "places")
-    }
-
-    private static func decode<T: Decodable>(_ type: T.Type, _ data: Data?) -> T? {
-        guard let data else { return nil }
-        return try? JSONDecoder().decode(type, from: data)
     }
 }
