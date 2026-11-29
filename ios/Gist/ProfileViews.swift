@@ -29,42 +29,131 @@ struct ProfileAvatar: View {
     }
 }
 
-/// The profile badge at the top right of every page: the profile you're on. Tap it to
-/// switch profile, or make a new one.
+/// Someone you're connected with: their picture, or their first letter on a colored circle.
+struct PersonAvatar: View {
+    let id: String
+    let name: String
+    let picture: UIImage?
+    var size: CGFloat = 36
+
+    var body: some View {
+        Group {
+            if let picture {
+                Image(uiImage: picture).resizable().scaledToFill()
+            } else {
+                ZStack {
+                    Circle().fill(Color(uiColor: Theme.ui(hex: Int(Profiles.palette[Profiles.colorIndex(id)]))))
+                    Text(Profiles.initial(name)).font(.system(size: size * 0.45, weight: .medium)).foregroundStyle(.white)
+                }
+            }
+        }
+        .frame(width: size, height: size)
+        .clipShape(Circle())
+    }
+}
+
+/// The profile badge at the top right of every page: the profile you're on. Tap it for the
+/// profile's page (switching is in the ☰ menu's rail). On that page it's just a picture.
 struct ProfileBadge: View {
+    var onProfilePage = false
     private var session: ProfileSession { .shared }
-    @State private var picking = false
-    @State private var adding = false
 
     var body: some View {
         let p = session.currentProfile
-        Button { picking = true } label: {
-            ProfileAvatar(profile: p, size: 30)
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel("Profile: \(p.name). Switch profile")
-        .accessibilityValue(p.initial)
-        .accessibilityIdentifier("profile-badge")
-        .confirmationDialog("Profile", isPresented: $picking, titleVisibility: .visible) {
-            ForEach(session.profiles) { other in
-                Button(label(other)) { session.switchTo(other.id) }
-                    .accessibilityIdentifier("profile:\(other.key)")
+        if onProfilePage {
+            Button {} label: { ProfileAvatar(profile: p, size: 30) }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Profile: \(p.name)")
+                .accessibilityValue(p.initial)
+                .accessibilityIdentifier("profile-badge")
+        } else {
+            NavigationLink(value: Route.profile) {
+                ProfileAvatar(profile: p, size: 30)
             }
-            Button("New profile…") { adding = true }
-                .accessibilityIdentifier("new-profile")
-            Button("Cancel", role: .cancel) {}
-        } message: {
-            Text("Every profile's alarms ring, whichever one you're on.")
+            .buttonStyle(.plain)
+            .accessibilityLabel("Profile: \(p.name). Open the profile")
+            .accessibilityValue(p.initial)
+            .accessibilityIdentifier("profile-badge")
         }
-        .newProfileAlert(isPresented: $adding)
+    }
+}
+
+/// The profile you're on (the badge opens it): its picture, its name, and your name as the
+/// people you connect with see it; then every profile, to switch, rename or delete.
+struct ProfileView: View {
+    @Environment(AppModel.self) private var model
+    private var session: ProfileSession { .shared }
+    @State private var myName = ""
+    @State private var renaming = false
+    @State private var newName = ""
+    @State private var choosingPicture = false
+    @State private var picked: PhotosPickerItem?
+
+    var body: some View {
+        let _ = session.pictureRevision
+        let p = session.currentProfile
+        Form {
+            Section {
+                HStack(spacing: 16) {
+                    Button { choosingPicture = true } label: { ProfileAvatar(profile: p, size: 72) }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("\(p.name)'s picture. Change it")
+                        .accessibilityIdentifier("this-profile-picture")
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(p.name).font(.title2.weight(.semibold)).accessibilityIdentifier("this-profile-name")
+                        Text(ProfilePictures.has(p.id) ? "Tap the picture to change it" : "Tap the circle to add a picture")
+                            .font(.footnote).foregroundStyle(Theme.muted)
+                    }
+                    Spacer(minLength: 0)
+                    Button("Rename") { newName = p.name; renaming = true }
+                        .accessibilityIdentifier("this-profile-rename")
+                }
+                if ProfilePictures.has(p.id) {
+                    Button("Remove the picture") { session.removePicture(p.id) }
+                        .accessibilityIdentifier("this-profile-picture-remove")
+                }
+            }
+            Section {
+                TextField("Your name", text: $myName)
+                    .textInputAutocapitalization(.words)
+                    .onSubmit { saveMyName() }
+                    .accessibilityIdentifier("my-name")
+            } header: {
+                Text("Your name")
+            } footer: {
+                Text("People you connect with see it, with this profile's picture.")
+            }
+            ProfilesSection()
+        }
+        .navigationTitle("Profile")
+        .toolbar {
+            ToolbarItem(placement: .topBarLeading) { MenuButton() }
+            ToolbarItem(placement: .topBarTrailing) { ProfileBadge(onProfilePage: true) }
+        }
+        .onAppear { myName = model.linkName }
+        .onDisappear { saveMyName() }
+        .alert("Rename profile", isPresented: $renaming) {
+            TextField("e.g. Work", text: $newName)
+                .textInputAutocapitalization(.words)
+                .accessibilityIdentifier("profile-name")
+            Button("Rename") { session.rename(p.id, newName) }
+                .accessibilityIdentifier("profile-rename-ok")
+            Button("Cancel", role: .cancel) {}
+        }
+        .photosPicker(isPresented: $choosingPicture, selection: $picked, matching: .images)
+        .onChange(of: picked) { _, item in
+            guard let item else { return }
+            picked = nil
+            Task {
+                if let data = try? await item.loadTransferable(type: Data.self), session.setPicture(p.id, data) { return }
+                session.model.notice = "That picture couldn't be used."
+            }
+        }
     }
 
-    private func label(_ p: Profile) -> String {
-        var s = p.name
-        if p.id == session.current { s += " (this one)" }
-        let n = session.waitingCount(p.id)
-        if n > 0 { s += " · \(n) waiting" }
-        return s
+    private func saveMyName() {
+        let n = myName.trimmingCharacters(in: .whitespaces)
+        if n != model.linkName { model.linkName = n }
     }
 }
 
@@ -126,7 +215,7 @@ struct OtherProfilesWaiting: View {
     }
 }
 
-/// Settings' Profiles section: each profile with its picture, and switching, renaming,
+/// The profile page's list of every profile: each with its picture, and switching, renaming,
 /// deleting and adding.
 struct ProfilesSection: View {
     private var session: ProfileSession { .shared }
@@ -180,9 +269,9 @@ struct ProfilesSection: View {
             Button("New profile…") { adding = true }
                 .accessibilityIdentifier("new-profile")
         } header: {
-            Text("Profiles")
+            Text("All profiles")
         } footer: {
-            Text("Separate setups, say Personal and Work. Every profile's alarms ring, whichever one you're on. Pictures stay on this phone.")
+            Text("Separate setups, say Personal and Work. Every profile's alarms ring, whichever one you're on.")
         }
         .newProfileAlert(isPresented: $adding)
         .alert("Rename profile", isPresented: Binding(get: { renaming != nil }, set: { if !$0 { renaming = nil } })) {

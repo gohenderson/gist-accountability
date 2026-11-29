@@ -192,6 +192,7 @@ final class SyncParts {
     let gistFolder: GistFolder
     let connections: Connections
     let devices: Devices
+    let picture: AppPicture
     /// Automatic connections' bookkeeping for this profile (the Syncthing is the app's one).
     let easy: EasyConnect
 
@@ -214,7 +215,10 @@ final class SyncParts {
             .appendingPathComponent("backgrounds", isDirectory: true)
         devices = Devices(prefs: syncPrefs("gist-devices", profile: profile), openFolder: open, connections: connections,
                           mediaRoot: media, defaultName: UIDevice.current.name)
+        picture = AppPicture(profile: profile)
         devices.settings = settings
+        devices.picture = picture
+        connections.picture = picture
         connections.sharedName = { defaults.string(forKey: "linkName") ?? "" }
     }
 }

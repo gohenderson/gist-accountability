@@ -429,6 +429,32 @@ final class GistUITests: XCTestCase {
         waitFor(app.buttons["new-connection"].firstMatch)
     }
 
+    func testTheSetupLinkAsksForYourNameThenThisDevicesName() {
+        launchConnections()
+        let link = app.buttons["setup-link"].firstMatch
+        waitFor(link)
+        XCTAssertLessThan(link.frame.minY, app.buttons["new-connection"].firstMatch.frame.minY, "first on the page")
+        XCTAssertTrue(link.label.contains("Set your name"), link.label)
+        link.tap()
+        let myName = element("my-name")
+        waitFor(myName)
+        myName.tap()
+        myName.typeText("Alex\n")
+        back()
+        waitFor(app.buttons["new-connection"].firstMatch)
+        if link.waitForExistence(timeout: 3) {
+            XCTAssertTrue(link.label.contains("Name this device"), link.label)
+            link.tap()
+            let name = element("device-name")
+            waitFor(name)
+            name.tap()
+            name.typeText("Test iPhone\n")
+            back()
+            waitFor(app.buttons["new-connection"].firstMatch)
+        }
+        XCTAssertTrue(app.buttons["setup-link"].firstMatch.waitForNonExistence(timeout: 5))
+    }
+
     /// + New connection → [who] → [what] (the step-by-step dialogs).
     private func newConnection(_ who: String, _ what: String) {
         app.buttons["new-connection"].firstMatch.tap()
@@ -607,6 +633,13 @@ final class GistUITests: XCTestCase {
         XCTAssertEqual(badge.value as? String, "P")
         launch("settings")
         waitFor(app.buttons["profile-badge"].firstMatch)
+        waitFor(app.navigationBars["Profile settings"].firstMatch)
+        XCTAssertFalse(element("profile-row:default").exists, "profiles are on the profile page")
+        // The badge opens the profile's page: its name, your name, and every profile.
+        app.buttons["profile-badge"].firstMatch.tap()
+        waitFor(element("this-profile-name"))
+        XCTAssertEqual(element("this-profile-name").label, "Personal")
+        waitFor(element("my-name"))
         waitFor(element("profile-row:default"))
     }
 
@@ -614,7 +647,8 @@ final class GistUITests: XCTestCase {
         launch()
         waitFor(element("checkin-title:morning"))
         app.buttons["profile-badge"].firstMatch.tap()
-        let add = app.buttons["New profile…"].firstMatch
+        let add = app.buttons["new-profile"].firstMatch
+        scrollTo(add)
         waitFor(add)
         add.tap()
         let name = app.alerts.textFields.firstMatch
@@ -627,9 +661,9 @@ final class GistUITests: XCTestCase {
         expectation(for: switched, evaluatedWith: badge)
         waitForExpectations(timeout: 15)
         XCTAssertFalse(element("checkin-title:morning").exists)
-        // Back to Personal: everything's there.
-        badge.tap()
-        let personal = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Personal")).firstMatch
+        // Back to Personal (the menu's rail): everything's there.
+        app.buttons["menu"].firstMatch.tap()
+        let personal = app.buttons["drawer-profile:default"].firstMatch
         waitFor(personal)
         personal.tap()
         waitFor(element("checkin-title:morning"))
@@ -653,6 +687,9 @@ final class GistUITests: XCTestCase {
         let settings = app.buttons["nav:settings"].firstMatch
         waitFor(settings)
         XCTAssertTrue(settings.isSelected)
+        app.buttons["nav:thisDevice"].firstMatch.tap()
+        waitFor(element("ring-here"))
+        app.buttons["menu"].firstMatch.tap()
         app.buttons["nav:backup"].firstMatch.tap()
         waitFor(element("export"))
         app.buttons["menu"].firstMatch.tap()
@@ -667,6 +704,27 @@ final class GistUITests: XCTestCase {
         app.buttons["menu"].firstMatch.tap()
         app.buttons["nav:home"].firstMatch.tap()
         waitFor(element("checkin-title:morning"))
+    }
+
+    func testTheTabsAreTasksBacklogCheckinsAndLeavingHomeFoldsEverything() {
+        launch(tasks: true)
+        let tabs = app.segmentedControls["tabs"].buttons
+        waitFor(tabs["Tasks"])
+        XCTAssertLessThan(tabs["Tasks"].frame.minX, tabs["Backlog"].frame.minX)
+        XCTAssertLessThan(tabs["Backlog"].frame.minX, tabs["Check-ins"].frame.minX)
+        // A card open on Check-ins; to a page and back: Tasks, nothing open.
+        element("checkin-title:morning").tap()
+        waitFor(element("edit:morning"))
+        app.buttons["menu"].firstMatch.tap()
+        app.buttons["nav:connections"].firstMatch.tap()
+        waitFor(element("new-connection"))
+        app.buttons["menu"].firstMatch.tap()
+        app.buttons["nav:home"].firstMatch.tap()
+        waitFor(element("tasks-done-count"))
+        XCTAssertTrue(tabs["Tasks"].isSelected)
+        tab("Check-ins").tap()
+        waitFor(element("checkin-title:morning"))
+        XCTAssertFalse(element("edit:morning").exists, "folded")
     }
 
     func testTheMenuIsOnPagesOverTheStartPage() {

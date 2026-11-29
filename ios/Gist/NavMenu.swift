@@ -4,7 +4,7 @@ import SwiftUI
 
 /// The menu that slides out from the left when you tap ☰ on any page (as on Android): a rail
 /// of profile pictures down its left side (tap one to switch, + for a new profile), and the
-/// places to go: Home, Connections, Backup, Settings, About · Donate. The page behind is
+/// places to go: Home, Connections, This device, Backup, Profile settings, About · Donate. The page behind is
 /// dimmed; tap it or ✕ to close.
 @MainActor
 @Observable
@@ -12,15 +12,16 @@ final class NavMenu {
     static let shared = NavMenu()
 
     enum Item: String, CaseIterable, Identifiable {
-        case home, connections, backup, settings, about
+        case home, connections, thisDevice, backup, settings, about
         var id: String { rawValue }
 
         var title: String {
             switch self {
             case .home: return "Home"
             case .connections: return "Connections"
+            case .thisDevice: return "This device"
             case .backup: return "Backup"
-            case .settings: return "Settings"
+            case .settings: return "Profile settings"
             case .about: return "About · Donate"
             }
         }
@@ -29,6 +30,7 @@ final class NavMenu {
             switch self {
             case .home: return "house"
             case .connections: return "arrow.left.arrow.right"
+            case .thisDevice: return "iphone"
             case .backup: return "arrow.down.doc"
             case .settings: return "gearshape"
             case .about: return "info.circle"
@@ -40,6 +42,7 @@ final class NavMenu {
             switch self {
             case .home: return nil
             case .connections: return .connections
+            case .thisDevice: return .thisDevice
             case .backup: return .backup
             case .settings: return .settings
             case .about: return .about
@@ -179,6 +182,7 @@ struct MenuDrawer: View {
                     .padding(.bottom, 12)
                     item(.home)
                     item(.connections)
+                    item(.thisDevice)
                     item(.backup)
                     Divider().padding(.vertical, 8)
                     item(.settings)

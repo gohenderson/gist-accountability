@@ -45,6 +45,9 @@ public final class Devices {
     let connections: Connections
     let mediaRoot: URL
     public weak var settings: SyncedSettings?
+    /// The profile's picture ("p:picture"): the later change wins, removing it too.
+    public weak var picture: SharedPicture?
+    public static let pictureKey = "p:picture"
     let defaultName: String
 
     public init(prefs: SyncPrefs, openFolder: @escaping (String) throws -> LinkFolder, connections: Connections,
@@ -92,6 +95,9 @@ public final class Devices {
         get { prefs.string(Self.kName).flatMap { $0.isEmpty ? nil : $0 } ?? defaultName }
         set { prefs.set(Self.kName, newValue.trimmingCharacters(in: .whitespaces)) }
     }
+
+    /// Whether you've named this device (else it goes by [defaultName]).
+    public var named: Bool { !(prefs.string(Self.kName) ?? "").isEmpty }
 
     /// The group id in a devices folder, or nil.
     public static func groupOf(_ f: LinkFolder) -> String? {
@@ -421,6 +427,9 @@ public final class Devices {
         }
         for (k, v) in media.items() { out[k] = v }
         for (k, v) in connections.deviceItems(side: side, deviceName: name) { out[k] = v }
+        if let p = picture, p.changedAt > 0 {
+            out[Self.pictureKey] = JSONText.string(JSONObject([("jpg", .string(p.jpeg()?.base64EncodedString() ?? "")), ("at", .int(p.changedAt))]))
+        }
         return out
     }
 
@@ -458,6 +467,12 @@ public final class Devices {
         }
         // Connections kept on your other devices (or taken over from this one).
         if connections.takeDeviceItems(items, side: side) { result.changed = true }
+        // The profile's picture: the later change wins (an empty one was removed).
+        if let text = items[Self.pictureKey], let o = JSONText.object(Data(text.utf8)) {
+            let b64 = o.string("jpg")
+            let jpeg = b64.isEmpty ? nil : Data(base64Encoded: b64)
+            if (b64.isEmpty || jpeg != nil), picture?.take(jpeg, at: o.int("at", 0)) == true { result.changed = true }
+        }
         // Settings: the later change of each wins.
         for (k, json) in items where k.hasPrefix("s:") {
             guard let o = JSONText.object(Data(json.utf8)) else { continue }
@@ -518,3 +533,15 @@ public struct DeviceStatus: Equatable {
         return "\(state) · heard from \(when(min(heard, now)))"
     }
 }
+
+/// A profile's picture as it goes to your other devices and to the people you're connected with.
+public protocol SharedPicture: AnyObject {
+    /// The picture as a JPEG, or nil without one.
+    func jpeg() -> Data?
+    /// When it last changed, set or removed (epoch ms), 0 if never.
+    var changedAt: Int { get }
+    /// Takes it from another of your devices ([jpeg] nil: removed there), if it changed there
+    /// after here ([at]). True when it did.
+    func take(_ jpeg: Data?, at: Int) -> Bool
+}
+

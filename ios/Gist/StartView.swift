@@ -11,6 +11,8 @@ enum Route: Hashable {
     case backup
     case about
     case syncthing
+    case thisDevice
+    case profile
 }
 
 /// The start page (laid out like the Android app's): a summary for the tab, setup and
@@ -19,6 +21,7 @@ enum Route: Hashable {
 struct StartView: View {
     @Environment(AppModel.self) private var model
     @State private var path: [Route] = []
+    @Environment(\.scenePhase) private var scenePhase
     @State private var reordering = false
 
     private var items: [Checkin] { model.tab.items(model.checkins) }
@@ -64,6 +67,8 @@ struct StartView: View {
                 case .backup: BackupView()
                 case .about: AboutView()
                 case .syncthing: SyncthingView()
+                case .thisDevice: ThisDeviceView()
+                case .profile: ProfileView()
                 case .library:
                     LibraryView { c in
                         path.removeLast()
@@ -79,7 +84,11 @@ struct StartView: View {
             NavMenu.shared.request = nil
             path = request.route.map { [$0] } ?? []
         }
-        .onChange(of: path, initial: true) { _, now in NavMenu.shared.showing(now) }
+        .onChange(of: path, initial: true) { old, now in
+            NavMenu.shared.showing(now)
+            if old.isEmpty && !now.isEmpty { model.leftHome() }
+        }
+        .onChange(of: scenePhase) { _, phase in if phase == .background && path.isEmpty { model.leftHome() } }
         .onChange(of: model.openEdit) { _, id in
             guard let id else { return }
             model.openEdit = nil
@@ -99,6 +108,8 @@ struct StartView: View {
             case "backup": path.append(Route.backup)
             case "about": path.append(Route.about)
             case "syncthing": path.append(Route.syncthing)
+            case "this-device": path.append(Route.thisDevice)
+            case "profile": path.append(Route.profile)
             case "tab": if parts.count == 2, let t = StartTab(rawValue: parts[1]) { model.setTab(t) }
             case "again":
                 #if DEBUG

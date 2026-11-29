@@ -1,9 +1,13 @@
 import Foundation
 
-/// The start page's tabs (the Android app's): Check-ins (everything that isn't a task; they
-/// still ring while another tab is shown), Tasks (active ones) and Backlog (tasks that are off).
+/// The start page's tabs (the Android app's), in their order: Tasks (active ones), Backlog
+/// (tasks that are off) and Check-ins (everything that isn't a task; they still ring while
+/// another tab is shown). The start page opens on the first.
 public enum StartTab: String, CaseIterable, Identifiable {
-    case checkins, tasks, backlog
+    case tasks, backlog, checkins
+
+    /// The tab the start page opens on.
+    public static var first: StartTab { allCases[0] }
 
     public var id: String { rawValue }
 

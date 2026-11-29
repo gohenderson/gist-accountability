@@ -22,8 +22,21 @@ final class DevicesTests: XCTestCase {
         func stampAll(now: Int) { for k in values.keys { at[k] = now } }
     }
 
+    final class Picture: SharedPicture {
+        var data: Data?
+        var changedAt = 0
+        func jpeg() -> Data? { data }
+        func take(_ jpeg: Data?, at: Int) -> Bool {
+            guard at > changedAt else { return false }
+            data = jpeg
+            changedAt = at
+            return true
+        }
+    }
+
     final class Device {
         let prefs = MemoryPrefs()
+        let picture = Picture()
         let media: URL
         let settings = Settings()
         let devices: Devices
@@ -33,6 +46,7 @@ final class DevicesTests: XCTestCase {
             let links = Connections(prefs: MemoryPrefs(), openFolder: open)
             devices = Devices(prefs: prefs, openFolder: open, connections: links, mediaRoot: media, defaultName: name)
             devices.settings = settings
+            devices.picture = picture
         }
         @discardableResult
         func sync() throws -> DevicesSyncResult { try devices.sync(&data) }
@@ -103,6 +117,35 @@ final class DevicesTests: XCTestCase {
         XCTAssertEqual(try XCTUnwrap(status.heard) / 1000, Int(hourAgo.timeIntervalSince1970))
         XCTAssertEqual(status.text { _ in "then" }, "Up to date · heard from then")
         XCTAssertEqual(DeviceStatus(behind: 12, heard: nil).text { _ in "x" }, "12 changes behind")
+    }
+
+    func testTheProfilePictureGoesToYourDevicesAndTheLaterChangeWins() throws {
+        phone.picture.data = Data("phone".utf8)
+        phone.picture.changedAt = 1000
+        try setUp([Checkin(id: "a", name: "Alpha")])
+        try phone.sync()
+        try tablet.sync()
+        XCTAssertEqual(tablet.picture.data, Data("phone".utf8))
+        XCTAssertEqual(tablet.picture.changedAt, 1000)
+        // Changed on the tablet later: the phone takes it.
+        tablet.picture.data = Data("tablet".utf8)
+        tablet.picture.changedAt = 2000
+        try tablet.sync()
+        try phone.sync()
+        XCTAssertEqual(phone.picture.data, Data("tablet".utf8))
+        // An older one doesn't win.
+        phone.picture.data = Data("old".utf8)
+        phone.picture.changedAt = 1500
+        try phone.sync()
+        try tablet.sync()
+        XCTAssertEqual(tablet.picture.data, Data("tablet".utf8))
+        // Removed on the tablet: removed on the phone.
+        tablet.picture.data = nil
+        tablet.picture.changedAt = 3000
+        try tablet.sync()
+        try phone.sync()
+        XCTAssertNil(phone.picture.data)
+        XCTAssertEqual(phone.picture.changedAt, 3000)
     }
 
     func testTheLaterEditWinsAndDeletionsGoEverywhere() throws {

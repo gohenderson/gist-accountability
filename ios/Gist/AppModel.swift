@@ -108,7 +108,7 @@ final class AppModel {
         store = GistStore(db: AppDB.shared, profile: profile)
         sync = SyncParts(profile: profile, defaults: defaults)
         data = store.load()
-        tab = defaults.string(forKey: "startTab").flatMap { StartTab(rawValue: $0) } ?? .checkins
+        tab = defaults.string(forKey: "startTab").flatMap { StartTab(rawValue: $0) } ?? .first
         groupedTabs = Set(StartTab.allCases.filter {
             defaults.string(forKey: AppModel.tabKey("view", $0)) == Grouping.byCategoryView
         })
@@ -751,6 +751,14 @@ final class AppModel {
 
     /// The Check-ins tab keeps the original keys ("view", "sort"); the others add the tab.
     static func tabKey(_ key: String, _ tab: StartTab) -> String { tab == .checkins ? key : "\(key).\(tab.rawValue)" }
+
+    /// Leaving the start page (for another page, or the phone's home screen): it opens again
+    /// on the first tab with every card folded.
+    func leftHome() {
+        setTab(.first)
+        expandedCheckin = nil
+        defaults.removeObject(forKey: "expandedCheckin")
+    }
 
     /// Each tab opens with its cards folded.
     func setTab(_ t: StartTab) {
