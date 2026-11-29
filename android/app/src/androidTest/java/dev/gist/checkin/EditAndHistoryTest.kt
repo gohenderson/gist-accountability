@@ -220,7 +220,14 @@ class EditCheckinTest {
             onView(tagged("description-title")).check(matches(withText("Laundry")))
             onView(tagged("description-text")).check(matches(withText(long)))
             // It scrolls on its own: the whole page is the text.
-            onView(tagged("description-text")).check { v, _ -> assertTrue("scrolls", v.canScrollVertically(1)) }
+            TestEnv.eventually {
+                onView(tagged("description-text")).check { v, _ ->
+                    val t = v as android.widget.TextView
+                    val textHeight = t.layout?.height ?: 0
+                    val room = t.height - t.totalPaddingTop - t.totalPaddingBottom
+                    assertTrue("scrolls: text $textHeight px in $room px", textHeight > room && room > 0)
+                }
+            }
             // Cancel drops the change.
             onView(tagged("description-text")).perform(replaceText("Nothing"), closeSoftKeyboard())
             onView(tagged("description-cancel")).perform(click())
