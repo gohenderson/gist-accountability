@@ -44,7 +44,8 @@ commit whose history changed a workflow file, so the release workflows never mak
 
 - **From GitHub (works on a phone):** **Releases → Draft a new release → Choose a tag**, type
   the new tag (`android-v1.0.0`), choose **Create new tag on publish** with `main` as the
-  target, add a title (and notes, if you like), then **Publish release**.
+  target, then **Publish release** (its title and description are replaced, so anything will
+  do).
 - **Or push a tag:** `git tag android-v1.0.0 && git push origin android-v1.0.0`.
 - **To rebuild an existing release:** **Actions → Release: Android → Run workflow** with its
   tag. Run with a tag that doesn't exist, it stops at once and says how to make it.
@@ -55,7 +56,10 @@ After approval it:
 
 1. signs the APK;
 2. attaches the APK and its `.sha256` to your release (or publishes a release, for a tag you
-   pushed). A release you published shows without its files until then (about 40 minutes);
+   pushed), titled "Gist for Android 1.0.0", with a short description of the download and
+   GitHub's list of what changed since the previous Android release. A release you published
+   shows without its files until then (about 40 minutes), and its own title and description
+   are replaced. A rebuild does the same;
 3. starts the Screenshots workflow.
 
 To install a release, open its `.apk` on your phone, and allow "Install unknown apps"
@@ -68,7 +72,9 @@ for your browser or file manager when Android asks.
 - **Release: iOS** builds and tests the tag's commit, with the tag's number as the app's
   version (`1.0.0`; a suffix like `-beta` stays in the tag only) and the run number as its
   build. It then **pauses for approval** (the same `release` environment), and after approval
-  attaches `gist-ios-v1.0.0.ipa` and its `.sha256` to the release.
+  attaches `gist-ios-v1.0.0.ipa` and its `.sha256` to the release, with the title and
+  description set the same way ("Gist for iOS 1.0.0", changes since the previous iOS
+  release).
 - The ipa is **unsigned**: sideload it with your own Apple ID ([BUILDING.md](BUILDING.md)).
   There are no secrets to set up. If the `release` environment only allows some tags (see
   below), add `ios-v*`.

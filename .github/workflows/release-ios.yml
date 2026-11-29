@@ -129,11 +129,23 @@ jobs:
         run: |
           set -euo pipefail
           notes="Gist for iOS: an unsigned .ipa for iPhones and iPads on iOS 26 or later. Sideload it with your own Apple ID (AltServer or Sideloadly sign it as they install it; see BUILDING.md). Verify the download with the .sha256 file."
+          title="Gist for iOS ${TAG#ios-}"
+          # The previous release of this platform (by version), for GitHub's notes on what changed.
+          previous="$(git tag -l 'ios-v*' | while read -r t; do printf '%s %s\n' "${t#*v}" "$t"; done \
+            | sort -V | awk -v cur="$TAG" '$2 == cur { print prev; exit } { prev = $2 }')"
+          echo "Previous release: ${previous:-none}"
+          args=(-f "tag_name=$TAG")
+          if [[ -n "$previous" ]]; then args+=(-f "previous_tag_name=$previous"); fi
+          changes="$(gh api "repos/$GITHUB_REPOSITORY/releases/generate-notes" "${args[@]}" --jq .body || true)"
+          { printf '%s\n' "$notes"; if [[ -n "$changes" ]]; then printf '\n%s\n' "$changes"; fi; } > "$RUNNER_TEMP/notes.md"
+          # A release that's already there (one you published, or a rebuild) gets the same title
+          # and description, replacing what it had, and its files are replaced.
           if gh release view "$TAG" > /dev/null 2>&1; then
-            echo "Release $TAG exists (you published it, or this rebuilds it); adding its files."
+            echo "Release $TAG exists: replacing its title, description and files."
+            gh release edit "$TAG" --title "$title" --notes-file "$RUNNER_TEMP/notes.md"
             gh release upload "$TAG" dist/* --clobber
           else
-            gh release create "$TAG" dist/* --verify-tag --title "Gist for iOS ${TAG#ios-}" --notes "$notes" --generate-notes
+            gh release create "$TAG" dist/* --verify-tag --title "$title" --notes-file "$RUNNER_TEMP/notes.md"
           fi
           echo "### ✅ Released [$TAG](${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/releases/tag/${TAG})" >> "$GITHUB_STEP_SUMMARY"
 
