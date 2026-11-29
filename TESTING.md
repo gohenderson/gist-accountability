@@ -201,6 +201,18 @@ the phone you rely on for alarms.
   - **Appearance:** Light and Dark override the phone's setting.
   - **About:** it opens from the start page and shows the version, Donate and the source
     link.
+- **Automatic connections** (two real Syncthings on the phone standing in for two phones;
+  skipped in builds without Syncthing):
+  - **Connecting:** a scanned code connects and syncs My devices both ways; only the device
+    going by the code's tag is let in.
+  - **Yes and no:** yes shares the real folder; no withdraws the code on the other device and
+    both forget each other.
+  - **Two phones with two profiles each** (`EasyConnectProfilesTest`): Personal's My
+    devices, Work's My devices, and people's connections both ways, one after another. After
+    the first, the phones already know each other, so the scanning one is let in by offering
+    the code's setup folder; a known device offering any other folder isn't.
+  - **A person** (two profiles standing in for two people's phones): a scanned code makes
+    their folder and connects once it arrives.
 
 ## iPhone app
 
@@ -268,8 +280,10 @@ The GistCore tests cover:
   through one folder, confirming manual codes (the sealed preview, a decline withdrawing the
   code before the next sync), Syncthing's REST calls (the same JSON as Android's), and
   automatic connections step by step against a Syncthing that answers from memory (only the
-  tagged device let in, yes shares the folder, no withdraws the code, the scanning side's
-  reach, preview and answer, folder paths after the app's container moves).
+  tagged device let in, or a device already known that offers the code's setup folder, as
+  when two phones connect for a second profile; yes shares the folder, no withdraws the code;
+  the scanning side's reach, preview and answer; folder paths after the app's container
+  moves).
 - **Results spreadsheet:** the same columns and values as Android's CSV.
 
 Some things need a real device, so check them by hand:

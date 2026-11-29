@@ -132,13 +132,22 @@ public final class EasyConnect {
 
     // MARK: Syncthing side
 
-    /// Accepts devices waiting to connect that go by [tag], and shares [folderId] with them.
-    /// Anyone else is left waiting. The ids accepted.
+    /// Lets in the device that scanned the code going by [tag], and shares [folderId] with it:
+    ///  - a device this one doesn't know yet asks to connect under the tag (its Syncthing's name);
+    ///  - a device it already knows (connected for another profile, or another connection)
+    ///    doesn't ask to connect again: it offers [folderId] itself, the setup folder, whose id
+    ///    comes from the code too, so only a device that scanned it can offer it.
+    /// Anyone else is left waiting. The ids accepted. (As on Android.)
     @discardableResult
     public static func acceptPending(_ api: SyncthingAPI, tag: String, folderId: String) async throws -> [String] {
-        guard try await api.folder(folderId) != nil else { return [] }
-        let ids = try await api.pendingDevices().filter { $0.value == tag }.keys.sorted()
-        for id in ids { try await api.addDevice(id, name: tag) }
+        guard let folder = try await api.folder(folderId) else { return [] }
+        let newIds = try await api.pendingDevices().filter { $0.value == tag }.keys.sorted()
+        for id in newIds { try await api.addDevice(id, name: tag) }
+        let sharing = Set((folder.array("devices") ?? []).compactMap { $0.objectValue?.string("deviceID") })
+        let known = Set(try await api.devices().keys)
+        let offering = (try await api.pendingFolders()[folderId] ?? []).sorted()
+            .filter { known.contains($0) && !newIds.contains($0) && !sharing.contains($0) }
+        let ids = newIds + offering
         if !ids.isEmpty { try await api.shareFolder(folderId, label: "", path: "", devices: ids) }
         return ids
     }

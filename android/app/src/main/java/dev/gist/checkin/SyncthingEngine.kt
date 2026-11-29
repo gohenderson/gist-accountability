@@ -211,6 +211,16 @@ class SyncthingEngine(
         o.keys().asSequence().associateWith { o.optJSONObject(it)?.optString("name").orEmpty() }
     }
 
+    /**
+     * Folders other devices offer that aren't shared with them here (yet): folder id → the ids of
+     * the devices offering it.
+     */
+    fun pendingFolders(): Map<String, List<String>> = JSONObject(call("GET", "/rest/cluster/pending/folders")).let { o ->
+        o.keys().asSequence().associateWith { id ->
+            o.optJSONObject(id)?.optJSONObject("offeredBy")?.keys()?.asSequence()?.toList().orEmpty()
+        }
+    }
+
     /** The devices it's connected to right now. */
     fun connected(): Set<String> = JSONObject(call("GET", "/rest/system/connections")).optJSONObject("connections")?.let { o ->
         o.keys().asSequence().filter { o.optJSONObject(it)?.optBoolean("connected") == true }.toSet()

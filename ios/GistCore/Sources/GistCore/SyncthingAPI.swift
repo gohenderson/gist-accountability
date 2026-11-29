@@ -117,6 +117,15 @@ public final class SyncthingAPI {
         return out
     }
 
+    /// Folders other devices offer that aren't shared with them here (yet): folder id → the ids
+    /// of the devices offering it.
+    public func pendingFolders() async throws -> [String: [String]] {
+        let o = try await object("GET", "/rest/cluster/pending/folders")
+        var out: [String: [String]] = [:]
+        for k in o.keys { out[k] = o.object(k)?.object("offeredBy")?.keys ?? [] }
+        return out
+    }
+
     /// The devices it's connected to right now.
     public func connected() async throws -> Set<String> {
         guard let c = try await object("GET", "/rest/system/connections").object("connections") else { return [] }
