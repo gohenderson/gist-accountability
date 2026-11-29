@@ -11,6 +11,8 @@ final class EasyConnectTests: XCTestCase {
         var devices: [String: String] = [:]
         var folders: [String: (path: String, devices: [String])] = [:]
         var pending: [String: String] = [:]
+        /// Folders known devices offer that aren't shared with them: folder id → device ids.
+        var pendingFolders: [String: [String]] = [:]
         var connected: Set<String> = []
         var completion: Double = 100
         var calls: [String] = []
@@ -37,6 +39,12 @@ final class EasyConnectTests: XCTestCase {
                     .object(JSONObject([("id", .string(id)), ("path", .string(folders[id]!.path)),
                                         ("devices", .array(folders[id]!.devices.map { .object(JSONObject([("deviceID", .string($0))])) }))]))
                 }))
+            case ("GET", "/rest/config/devices"):
+                return ok(.array(devices.keys.sorted().map { .object(JSONObject([("deviceID", .string($0)), ("name", .string(devices[$0]!))])) }))
+            case ("GET", "/rest/cluster/pending/folders"):
+                return ok(.object(JSONObject(pendingFolders.keys.sorted().map { id in
+                    (id, .object(JSONObject([("offeredBy", .object(JSONObject(pendingFolders[id]!.map { ($0, .object(JSONObject())) })))])))
+                })))
             case ("GET", "/rest/db/completion"): return ok(.object(JSONObject([("completion", .double(completion))])))
             case ("POST", "/rest/db/scan"): return ok()
             default: break
@@ -64,7 +72,10 @@ final class EasyConnectTests: XCTestCase {
                 case "PUT": folders[id] = (body?.string("path") ?? "", list); return ok()
                 case "PATCH":
                     guard var f = folders[id] else { return (404, Data()) }
-                    if body?.has("devices") == true { f.devices = list }
+                    if body?.has("devices") == true {
+                        f.devices = list
+                        pendingFolders[id] = pendingFolders[id]?.filter { !list.contains($0) }
+                    }
                     if let p = body?.string("path"), !p.isEmpty { f.path = p }
                     folders[id] = f
                     return ok()
@@ -273,6 +284,73 @@ final class EasyConnectTests: XCTestCase {
         XCTAssertNil(st.devices["P1"])
         XCTAssertNotNil(st.devices["P2"])
         XCTAssertFalse(e.isAuto("A"))
+    }
+
+    /// The two phones already know each other (connected for another profile, or another
+    /// connection): the scanning one can't ask to connect by the tag, so it offers the code's
+    /// setup folder, and that lets it in.
+    func testAKnownDeviceIsLetInByOfferingTheSetupFolder() async throws {
+        let st = FakeSyncthing("ME")
+        let personal = easy("personal"), work = easy("work")
+        // Personal's My devices, the first time: SCANNER is new and asks by the tag.
+        _ = try await showDevicesCode(personal, st)
+        let tag1 = EasyIds.tag(invite.token)
+        try scanner(st, personal, tag: tag1, answer: nil)
+        _ = await personal.tickOffers(st.api)
+        try scanner(st, personal, tag: tag1, answer: "yes")
+        _ = await personal.tickOffers(st.api)
+        XCTAssertEqual(st.folders["gist-devices-g1"]?.devices, ["SCANNER"])
+
+        // Work's My devices: SCANNER is known now, and doesn't ask to connect again.
+        let inv2 = LinkInvite(kind: "d", fingerprint: Data(repeating: 4, count: 8), token: Data(repeating: 5, count: 16))
+        _ = try await work.offerDevices(st.api, invite: inv2, until: GistData.nowMs + 900_000, group: "g2",
+                                        path: dir.appendingPathComponent("Work/My devices").path, location: "docs:Gist/W#My devices",
+                                        label: EasyConnect.devicesLabel("Work"), preview: ConnectPreview(name: "Alex"))
+        let tag2 = EasyIds.tag(inv2.token), setup2 = EasyIds.setupId(tag2)
+        _ = await work.tickOffers(st.api)
+        XCTAssertEqual(st.folders[setup2]?.devices, [], "nothing offered yet: nobody let in")
+        // It offers the setup folder (only a device with the code knows its id): let in to that only.
+        st.pendingFolders[setup2] = ["SCANNER"]
+        _ = await work.tickOffers(st.api)
+        XCTAssertEqual(st.folders[setup2]?.devices, ["SCANNER"])
+        XCTAssertEqual(st.folders["gist-devices-g2"]?.devices, [])
+        XCTAssertEqual(st.devices["SCANNER"], tag1, "still the device it was")
+        // Yes: Work's My devices too.
+        try JSONText.data(JSONObject([("device", .string("SCANNER")), ("answer", .string("yes"))]))
+            .write(to: work.setupDir(setup2).appendingPathComponent(Handshake.answerFile("SCANNER")))
+        _ = await work.tickOffers(st.api)
+        XCTAssertEqual(st.folders["gist-devices-g2"]?.devices, ["SCANNER"])
+        XCTAssertEqual(work.takeResult("gist-devices-g2"), "yes")
+
+        // And a person's connection between the same two phones, from Personal.
+        let inv3 = LinkInvite(kind: "c", fingerprint: Data(repeating: 6, count: 8), token: Data(repeating: 7, count: 16))
+        _ = try await personal.offerPerson(st.api, invite: inv3, until: GistData.nowMs + 900_000, linkId: "L9",
+                                           path: dir.appendingPathComponent("People/Jess").path, location: "docs:Gist/P#People/Jess",
+                                           label: "Gist · Jess", preview: ConnectPreview(name: "Alex"), myName: "Alex")
+        let setup3 = EasyIds.setupId(EasyIds.tag(inv3.token))
+        st.pendingFolders[setup3] = ["SCANNER"]
+        _ = await personal.tickOffers(st.api)
+        XCTAssertEqual(st.folders[setup3]?.devices, ["SCANNER"])
+        try JSONText.data(JSONObject([("device", .string("SCANNER")), ("answer", .string("yes"))]))
+            .write(to: personal.setupDir(setup3).appendingPathComponent(Handshake.answerFile("SCANNER")))
+        _ = await personal.tickOffers(st.api)
+        XCTAssertEqual(st.folders["gist-link-L9"]?.devices, ["SCANNER"])
+        // Each profile's folders, each with the other phone only.
+        XCTAssertTrue(personal.isAuto("gist-devices-g1") && personal.isAuto("gist-link-L9") && !personal.isAuto("gist-devices-g2"))
+        XCTAssertTrue(work.isAuto("gist-devices-g2") && !work.isAuto("gist-devices-g1"))
+    }
+
+    func testOfferingAnotherFolderOrBeingUnknownDoesntLetADeviceIn() async throws {
+        let st = FakeSyncthing("ME"), e = easy("me")
+        st.devices["KNOWN"] = "gist-ec-old"
+        _ = try await showDevicesCode(e, st)
+        let setup = EasyIds.setupId(EasyIds.tag(invite.token))
+        // A known device offering some other folder, and an unknown one offering this one.
+        st.pendingFolders["gist-hs-guessed"] = ["KNOWN"]
+        st.pendingFolders[setup] = ["STRANGER"]
+        _ = await e.tickOffers(st.api)
+        XCTAssertEqual(st.folders[setup]?.devices, [])
+        XCTAssertNil(st.devices["STRANGER"])
     }
 
     func testStatus() {

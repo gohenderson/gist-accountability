@@ -105,13 +105,24 @@ object EasyConnect {
     }
 
     /**
-     * Accepts devices waiting to connect that go by [tag], and shares [folderId] with them.
+     * Lets in the device that scanned the code going by [tag], and shares [folderId] with it:
+     *
+     * - a device this one doesn't know yet asks to connect under the tag (its Syncthing's name);
+     * - a device it already knows (connected for another profile, or another connection) doesn't
+     *   ask to connect again: it offers [folderId] itself, the setup folder, whose id comes from
+     *   the code too, so only a device that scanned it can offer it.
+     *
      * Anyone else is left waiting. The ids accepted.
      */
     fun acceptPending(engine: SyncthingEngine, tag: String, folderId: String): List<String> {
-        if (engine.folder(folderId) == null) return emptyList()
-        val ids = engine.pendingDevices().filterValues { it == tag }.keys.toList()
-        ids.forEach { engine.addDevice(it, tag) }
+        val folder = engine.folder(folderId) ?: return emptyList()
+        val newIds = engine.pendingDevices().filterValues { it == tag }.keys.toList()
+        newIds.forEach { engine.addDevice(it, tag) }
+        val sharing = folder.optJSONArray("devices")?.let { a -> (0 until a.length()).map { a.getJSONObject(it).getString("deviceID") } }
+            .orEmpty().toSet()
+        val known = engine.devices().keys
+        val offering = engine.pendingFolders()[folderId].orEmpty().filter { it in known && it !in newIds && it !in sharing }
+        val ids = newIds + offering
         if (ids.isNotEmpty()) engine.shareFolder(folderId, "", "", ids)
         return ids
     }
