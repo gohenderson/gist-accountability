@@ -593,7 +593,9 @@ Each pair then shows the same code.
   a connection kept elsewhere, **Keep it on this device instead…** takes it over (pick
   its folder as this device reaches it): for when the old device is gone or won't be
   opening Gist, since two sharing at once could clash. Remove a connection on the device
-  it's kept on; your others forget it too.
+  it's kept on; your others forget it too. A connection kept on a device that's no longer
+  one of yours (it stopped syncing, or you removed it), or seen on a device that stopped
+  syncing, goes from the others' lists, since it can't be removed from them.
 
 
 ### Automatic connections

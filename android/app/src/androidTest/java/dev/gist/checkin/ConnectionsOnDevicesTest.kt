@@ -171,6 +171,40 @@ class ConnectionsOnDevicesTest {
     }
 
     @Test
+    fun aConnectionKeptOnADeviceThatLeftIsForgotten() {
+        val key = withTablet()
+        tabletHas(key, mapOf("l:L1" to keptOnTablet("L1", 5)))
+        devices.sync()
+        assertEquals(1, links.all.size)
+        // The tablet stops syncing with your devices: its files leave the folder.
+        File(devDir, "from-$tab").deleteRecursively()
+        assertTrue(devices.sync())
+        assertTrue("nobody can remove it from here: it goes", links.all.isEmpty())
+    }
+
+    @Test
+    fun aConnectionKeptOnARemovedDeviceIsForgotten() {
+        val key = withTablet()
+        tabletHas(key, mapOf("l:L1" to keptOnTablet("L1", 5)))
+        devices.sync()
+        assertEquals(1, links.all.size)
+        devices.remove(tab)
+        devices.sync()
+        assertTrue(links.all.isEmpty())
+    }
+
+    @Test
+    fun connectionsKeptOnYourOtherDevicesGoWhenThisOneStopsSyncing() {
+        val (mine, _) = connectedWithJess()
+        val key = withTablet()
+        tabletHas(key, mapOf("l:L1" to keptOnTablet("L1", 5)))
+        devices.sync()
+        assertEquals(2, links.all.size)
+        devices.leave()
+        assertEquals("the one kept here stays", listOf(mine.id), links.all.map { it.id })
+    }
+
+    @Test
     fun removingOneKeptHereTellsYourOtherDevices() {
         val (link, _) = connectedWithJess()
         val key = withTablet()

@@ -170,6 +170,21 @@ final class ConnectionsTests: XCTestCase {
         XCTAssertEqual(alex.deviceItems(side: "phone", deviceName: "Phone").keys.sorted(), ["l:\(a.id)"])
     }
 
+    func testConnectionsKeptOnDevicesNoLongerYoursAreForgotten() throws {
+        let (_, j) = try connect()
+        jess.sync(&jessData)
+        let tablet = Connections(prefs: MemoryPrefs(), openFolder: { FileFolder(URL(fileURLWithPath: $0)) })
+        XCTAssertTrue(tablet.takeDeviceItems(jess.deviceItems(side: "phone", deviceName: "Phone"), side: "tablet"))
+        XCTAssertNotNil(tablet.get(j.id))
+        // The phone's still one of your devices: it stays.
+        XCTAssertFalse(tablet.keepRemoteOnlyFrom(["phone"]))
+        XCTAssertNotNil(tablet.get(j.id))
+        // It isn't any more (it left, or was removed, or the tablet left): it goes.
+        XCTAssertTrue(tablet.keepRemoteOnlyFrom([]))
+        XCTAssertNil(tablet.get(j.id))
+        XCTAssertTrue(tablet.all.isEmpty)
+    }
+
     func testKeptOnAnotherDeviceThenTakenOver() throws {
         let (a, j) = try connect()
         alexData.checkins = [task("mow", "Mow", shareWith: a.id)]

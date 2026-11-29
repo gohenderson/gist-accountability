@@ -487,6 +487,19 @@ public final class Connections {
     }
 
     /// The connections kept on your other devices.
+    /// Forgets the connections kept on devices that aren't among yours any more: only those whose
+    /// home is in [homes] stay (none: this device left your devices). They can't be removed from
+    /// here, and their home no longer tells this device about them. True when any went.
+    @discardableResult
+    public func keepRemoteOnlyFrom(_ homes: Set<String>) -> Bool {
+        let remote = remoteItems()
+        let gone = remote.filter { !homes.contains($0.value.string("home")) }.map(\.key)
+        guard !gone.isEmpty else { return false }
+        saveRemote(remote.filter { !gone.contains($0.key) })
+        for id in gone { prefs.set(Self.kGot + id, nil) }
+        return true
+    }
+
     func remote() -> [Connection] {
         let hidden = hiddenRemote()
         return remoteItems().keys.sorted().compactMap { k in

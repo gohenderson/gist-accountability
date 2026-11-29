@@ -45,6 +45,10 @@ How Gist is put together, for anyone reading or changing the code. To build it, 
   deletes Gist's files (not dot files, which belong to the sync app) and sets up a new group.
   A device whose group id no longer matches the marker leaves at its next sync, keeping its
   data, and stops sharing its automatic folder.
+- **Connections kept elsewhere go with their device.** Each device's sync keeps only the
+  connections whose home is one of the devices still in (`Connections.keepRemoteOnlyFrom`),
+  and leaving forgets them all, so a connection whose home left or was removed doesn't stay
+  listed with no way to remove it.
 - **Stopping syncing, then unsharing.** Leaving removes this device's files first; an
   automatic folder is unshared about 20 seconds later (after a scan), so the deletions reach
   the other devices and they stop listing it.

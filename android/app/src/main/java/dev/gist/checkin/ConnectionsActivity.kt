@@ -104,6 +104,9 @@ class ConnectionsActivity : BaseActivity() {
     }
 
     private fun render() {
+        // Not syncing with your devices: no connections kept on them (a device that left
+        // before this was tidied up has some).
+        if (Devices(this).folder == null) links.keepRemoteOnlyFrom(emptySet())
         val col = column()
         col.add(header("Connections"))
         setupLink()?.let { col.add(it, dp(16)) }

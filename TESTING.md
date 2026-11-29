@@ -213,6 +213,8 @@ the phone you rely on for alarms.
     the code's setup folder; a known device offering any other folder isn't.
   - **A person** (two profiles standing in for two people's phones): a scanned code makes
     their folder and connects once it arrives.
+- **Connections kept on a device no longer yours** (`ConnectionsOnDevicesTest`, GistCore
+  `ConnectionsTests`): forgotten when that device leaves or is removed, or this one leaves.
 - **Starting My devices over** (`DevicesTest`, `ConnectionsWizardTest`): leftovers cleared
   when nobody else is in; other devices named, with Start over; dot files kept; a device
   whose group was started over elsewhere stops syncing and keeps its data.
