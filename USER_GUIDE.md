@@ -61,7 +61,8 @@ Then tap a check-in's **Test** button (it rings in 10 seconds) and lock the phon
   - **Cards open one at a time.** Folded, a card is one line: its name, next ring (or
     **Waiting**, for a no-alarm one that came due) and switch. Tap a card (its title or anywhere
     that isn't a button or switch) to open it; whichever was open folds. Tap the open one to
-    fold it too. New ones start folded, and switching tabs folds whichever was open. An
+    fold it too. New ones start folded, and switching tabs folds whichever was open, as
+    does leaving the start page (for another page, or your phone's home screen). An
     open card shows the first few lines of its **Description**.
   - **Drag a card by its ≡ handle** to put your check-ins in your own order.
 - **View** (above the list, on every tab) holds both how the list is
@@ -77,10 +78,11 @@ Then tap a check-in's **Test** button (it rings in 10 seconds) and lock the phon
   - you can drag cards within a section;
   - drag a **group** by the ≡ on its header to move it above or below the others;
   - tap a group's header to collapse or expand it.
-- **Check-ins · Tasks · Backlog** are tabs at the top of the start page; the lit one is
-  shown. **Check-ins** are everything that isn't a task (they still ring while another tab
-  is shown); **Tasks** are active tasks, with the **Done tasks** button; **Backlog** is
-  tasks that are off. The tab is remembered.
+- **Tasks · Backlog · Check-ins** are tabs at the top of the start page; the lit one is
+  shown. **Tasks** are active tasks, with the **Done tasks** button; **Backlog** is tasks
+  that are off; **Check-ins** are everything that isn't a task (they still ring while
+  another tab is shown). The start page opens on **Tasks**, the one that changes most,
+  whenever you come back to it.
 - **+**, to the right of the tabs, adds to the tab you're on: a check-in from the library,
   a new active task, or a new backlog task.
 - **Sort** (in the same View menu) orders the check-ins, within each group when grouped:
@@ -106,10 +108,17 @@ Then tap a check-in's **Test** button (it rings in 10 seconds) and lock the phon
   turned off), even if you've picked them since.
 - **The menu** (☰) is at the top left of every page, before the title. It slides out from the left with
   your profiles down its side (tap one to switch to it, **+** for a new one) and
-  **Home**, **Connections**, **Backup**, **Settings** and **About · Donate**. Tap **✕**,
+  **Home**, **Connections**, **This device**, **Backup**, **Profile settings** and
+  **About · Donate**. Tap **✕**,
   the dimmed page beside it or Back to close it.
 - **Your profile's picture** is at the top right of every page, or the first letter of its
-  name if it has no picture. Tap it to switch profile.
+  name if it has no picture. Tap it for the profile's page (see [Profiles](#profiles));
+  switch profile from the menu.
+- **This device** (in the menu) has this device's name (as your other devices list it),
+  **Ring on this device**, its Gist folder, whether automatic connections are on (and
+  **Turn off automatic connections**), and **Stop syncing with your devices**. Until you've
+  set your name and this device's name, the top of the Connections page has a link to set
+  the one that's missing.
 
 ## A check-in's page
 
@@ -403,12 +412,15 @@ apps read them); backups without them stay version 4.
 
 ## Settings, backups and export
 
-Both are in the menu (☰ at the top left of every page). **Settings** has:
+Both are in the menu (☰ at the top left of every page). **Profile settings** are the
+profile you're on's (and go to your other devices):
 
 - **Appearance:** same as the phone, Light or Dark.
 - **While you check in:** the pause length (15, 30, 45 or 60 seconds). Android only: on
   the iPhone, iOS stops its own alarm when you open the check-in.
-- **Profiles** (see [Profiles](#profiles)).
+
+Profiles themselves are on the profile page (see [Profiles](#profiles)); this device's own
+settings are on **This device**.
 
 **Backup** has:
 
@@ -531,7 +543,7 @@ Each pair then shows the same code.
 - **Answer once.** Answering (or dismissing or skipping) on one counts on all: once the
   others hear, they stop waiting and ringing for it. An alarm screen checks every 20
   seconds; other times, devices catch up when Gist is opened.
-- **Ring on this device** (under This device on the Connections page) turns ringing off for one device: check-ins
+- **Ring on this device** (on the This device page) turns ringing off for one device: check-ins
   then remind quietly there and wait on the start page, where you can still **Check in**
   or **Dismiss** them.
 - **Your list and settings.** Dragging check-ins or groups into a new order, folding a
@@ -584,7 +596,7 @@ scans the code as usual.
 - **While it's on**, Syncthing runs in the background (a notification says so; on the
   iPhone, while Gist is open: see [On iPhone and iPad](#on-iphone-and-ipad)) and keeps
   the folders in step whenever both phones can reach each other, on the same Wi-Fi or over
-  the internet. **Turn off automatic connections** (under This device) stops it.
+  the internet. **Turn off automatic connections** (on the This device page) stops it.
 - **What goes where:** only the folders you connect, only to the devices you connect them
   with, encrypted on the way. When the phones aren't on the same network, Syncthing finds
   them through its public discovery servers (which see your device's ID and address) and,
@@ -602,15 +614,18 @@ has its own check-ins and tasks, answers and history, settings (theme, pause len
 whether this device rings), Gist folder, devices and connections, and photos and clips.
 Nothing is shared between them.
 
-- **Making one.** **+** in the menu's profile rail, or Settings → Profiles → **New
-  profile…**. It starts empty, and Gist switches to it. Your first profile is called
-  Personal; rename any of them in Settings → Profiles.
-- **Switching.** Every page shows the profile you're in at its top right: its picture, or
-  the first letter of its name. Tap it to switch (or to make a new one). The menu's rail
-  of profiles and Settings → Profiles → **Switch** do too.
-- **Pictures.** Settings → Profiles: tap a profile's picture (or letter) to choose a
-  photo; the middle square of it is used. Tap it again to change or remove it. Pictures
-  stay on this phone; they aren't synced or in backups.
+- **The profile page.** Every page shows the profile you're in at its top right: its
+  picture, or the first letter of its name. Tap it for the profile's page: its picture
+  (tap to change or remove it), its name (**Rename**), **Your name** (what the people you
+  connect with see), and **All profiles**, to switch to, rename, delete or picture any of
+  them, or make a new one.
+- **Making one.** **+** in the menu's profile rail, or **New profile…** on the profile
+  page. It starts empty, and Gist switches to it. Your first profile is called Personal.
+- **Switching.** Tap a profile in the menu's rail, or **Switch** on the profile page.
+- **Pictures.** Tap a profile's picture (or letter) on the profile page to choose a
+  photo; the middle square of it is used. A profile's picture goes to your other devices
+  (the later change wins, removing it too) and to the people you're connected with, who
+  see it on their card for you on the Connections page. It isn't in backups.
 - **Every profile rings.** Alarms, place and running triggers, and quiet reminders keep
   working for all your profiles, whichever one you're on. When another profile's alarm
   rings, the alarm screen says which profile it's from, your answers are saved in that
@@ -618,7 +633,7 @@ Nothing is shared between them.
   profile's name.
 - **Waiting elsewhere.** If another profile has check-ins waiting, the start page shows
   it, with **Switch** to go there.
-- **Deleting one.** Settings → Profiles → **Delete**, on any profile but your first and
+- **Deleting one.** On the profile page, **Delete**, on any profile but your first and
   the one you're on. Its alarms stop and everything it kept on this phone is deleted;
   what it already synced to its Gist folder stays there.
 
@@ -707,8 +722,8 @@ different:
   - **Local network:** if you answered **Don't Allow** when iOS asked, Gist can still
     connect through the internet; to let it connect directly on your Wi-Fi, allow it in
     Settings → Privacy & Security → Local Network.
-- **Profiles** work as on Android: tap the badge at the top right of any page to switch
-  or make a new one, and manage them (pictures, names, deleting) at the top of Settings,
+- **Profiles** work as on Android: tap the badge at the top right of any page for the
+  profile's page, and manage every profile (switching, pictures, names, deleting) there,
   from each profile's **⋯** button. Every profile's alarms ring; with several, an alarm's
   title starts with its profile's name. Another profile's strict check-in opens full screen
   over the one you're on.

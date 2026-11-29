@@ -57,6 +57,10 @@ Gist is designed to have as little to protect as possible:
   refreshes (iOS's, now and then) only run the same sync. As on Android, Gist talks to it
   only on 127.0.0.1 with a key made new for each run (plain HTTP allowed to the local
   network only), and usage reports, crash reports and upgrade checks are off.
+- **Profile pictures** go to your other devices and to the people you're connected with,
+  inside the same encrypted changes as everything else synced (a small JPEG). A picture
+  from someone else is only shown if it's a small image (at most 256 KB and 1024 pixels a
+  side); anything else is ignored.
 - **Before connecting** (manual codes), the side showing the code puts a short preview in
   the connection's folder (names only), encrypted with a key derived from the code, so only
   whoever has the code can read it; "Not this one" leaves a mark only the code could make,

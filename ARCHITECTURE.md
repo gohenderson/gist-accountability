@@ -39,6 +39,11 @@ How Gist is put together, for anyone reading or changing the code. To build it, 
   files' times as the writer set them). Syncthing's own "last seen" only knows the devices it
   talks to directly, and a manual connection has none, so this works the same for a chain of
   devices and for both kinds of connection (`Devices.status`, `LinkProtocol.lastHeard`).
+- **Profile pictures travel with the data.** To your devices as the item `p:picture`
+  (`{"jpg", "at"}`, the later change wins, an empty one removes it); to each person as
+  `~picture` among what you share with them, so their copy (and your other devices', which
+  carry what a connection shares) shows it on your card. Each side keeps a JPEG copy so the
+  same bytes go out every time, and only changes are published.
 - **The alarm screen has its own task** (`taskAffinity` in the manifest). It shows over
   the lock screen, and closing it never disturbs whatever Gist screen was open.
 - **Logic is kept testable.** Scheduling, triggers, run detection, scores, grouping,
@@ -79,10 +84,12 @@ is in `android/app/src/main/java/dev/gist/checkin/`.
 | `HistoryActivity.kt` | one check-in's last 30 days: stats, per-question counts, day grid |
 | `LibraryActivity.kt` | "Add a check-in": the template library, or start blank |
 | `ScanActivity.kt` | registers a code for a scan step |
-| `NavDrawer.kt` | the ☰ menu on the start page: profile rail, Home, Connections, Backup, Settings, About |
-| `SettingsActivity.kt` | appearance, pause length, profiles (and their pictures) |
+| `NavDrawer.kt` | the ☰ menu on every page: profile rail, Home, Connections, This device, Backup, Profile settings, About |
+| `SettingsActivity.kt` | Profile settings: appearance and pause length |
+| `ProfileActivity.kt` | the profile page (the badge opens it): picture, name, your name for people, every profile |
+| `ThisDeviceActivity.kt` | This device: its name, Ring on this device, its Gist folder, automatic connections, stop syncing |
 | `BackupActivity.kt` | backup export / import, CSV |
-| `ProfilePicture.kt` | a profile's picture (256 px PNG in its files) and `AvatarView` (picture or first letter) |
+| `ProfilePicture.kt` | a profile's picture (256 px PNG in its files, a JPEG copy for syncing) and `AvatarView` (picture or first letter) |
 | `AboutActivity.kt` | version, privacy, source code, Donate |
 | `BaseActivity.kt` | shared theme handling (light / dark override) |
 
@@ -189,7 +196,7 @@ What iOS changes:
 | `GistApp.swift`, `AppModel.swift`, `ProfileSession.swift` | The app, one profile's state, every profile together |
 | `StartView.swift`, `CheckinEditView.swift`, `HistoryView.swift`, `LibraryView.swift`, `FollowUpViews.swift`, `QuickTimeViews.swift` | The start page, a check-in's page, History, Add check-in, follow-ups, Ring in and Ring again |
 | `RunView.swift` | A check-in running full screen (its steps) |
-| `NavMenu.swift`, `ProfileViews.swift`, `SettingsView.swift`, `BackupViews.swift` | The menu, the profile badge and Settings → Profiles, the Settings, About and Backup pages, the backup choices |
+| `NavMenu.swift`, `ProfileViews.swift`, `SettingsView.swift`, `ThisDeviceView.swift`, `BackupViews.swift` | The menu, the profile badge and profile page, the Profile settings, About, This device and Backup pages, the backup choices |
 | `ConnectionsView.swift`, `Sync.swift`, `AutoConnections.swift`, `SyncthingEngine.swift`, `SyncthingView.swift` | Connections, where sync state and folders are, automatic connections running, Syncthing inside Gist, its debug page |
 | `AlarmService.swift`, `QuietNotifier.swift`, `PlaceMonitor.swift`, `RunWatcher.swift`, `VoicePlayer.swift` | AlarmKit alarms and snoozes, No alarm reminders, places, runs, voice |
 | `BackgroundViews.swift`, `MediaStore.swift`, `PlaceViews.swift`, `RunVoiceViews.swift`, `CodeScanner.swift`, `Theme.swift` | Backgrounds, media files, place and run editors, the camera scanner, colors and text |
