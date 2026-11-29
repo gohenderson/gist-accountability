@@ -1,6 +1,7 @@
 # Testing
 
-This page covers the Android app. There are two suites. GitHub Actions runs both on every
+This page covers the Android app first; the [iPhone app](#iphone-app) has its own suites
+below. Android has two suites. GitHub Actions runs both on every
 push to `main` and every pull request that touches `android/`, `shared/` or `.github/`
 (other pull requests, like docs-only ones, skip them), and **Release** runs them first and won't publish if any fail
 ([RELEASING.md](RELEASING.md)). The test libraries are test-only; they're never
@@ -64,7 +65,7 @@ the phone you rely on for alarms.
 - **Shared backups:** every sample in `shared/backups/` imports with every setting intact
   (times with their own days, a place condition, all step kinds, place and run triggers,
   soft and voice check-ins, history with every status), and survives an export and
-  re-import. The iOS app's tests will import the same files.
+  re-import. The iOS app's tests import the same files.
 
 - **End to end:** a real alarm fires while the screen is off, the alarm screen takes
   over, the alarm rings until the question is answered, and the answer is saved.
@@ -203,8 +204,11 @@ the phone you rely on for alarms.
 
 ## iPhone app
 
-The **iOS** workflow runs on a macOS runner for pull requests and pushes that touch
-`ios/` or `shared/`:
+The **iOS** workflow runs on macOS runners for pull requests that touch `ios/` or `shared/`
+(or the Syncthing build):
+
+- **Syncthing for iOS:** builds `Gistsync.xcframework` from Syncthing's source with
+  gomobile (cached by version), for the jobs below.
 
 - **App (simulator build):** generates the Xcode project, builds the app for the
   simulator, then opens each screen with demo data (debug builds only) and takes
@@ -218,7 +222,13 @@ The **iOS** workflow runs on a macOS runner for pull requests and pushes that to
   from the library or blank, answering questions, solving math (debug builds expose each
   problem's answer to the tests), a wrong answer, ending a test, adding an arrive trigger
   and a time that only rings at a place (by coordinates), a caption, the opening screen with
-  a background, a run trigger, a voice check-in, and choosing what to export. On
+  a background, a run trigger, a voice check-in, and choosing what to export; profiles
+  (the badge, a new empty profile and switching back, one from the menu's rail); the ☰
+  menu (its pages, what's highlighted, on pages over the start page); Ring in and Ring
+  again; About and the results spreadsheet; connections, manual (a code for your device or
+  a person, cancelling it, waiting for its folder, confirming with the other side's
+  preview, Not this one) and automatic (Syncthing starts in the simulator and shows a QR
+  code for your device and for a person); and Syncthing starting and answering its API. On
   a failure, the **ios-ui-test-results** artifact has the `.xcresult` bundle (open it in
   Xcode for screenshots of each step) and the log.
 
@@ -246,8 +256,21 @@ The GistCore tests cover:
 - **Runs and voice:** the run detector (walking isn't running, a dash for the bus isn't a
   run, a traffic light doesn't end one, a run ends when the steps stop), start / finish /
   "N minutes into a run" with once-per-run milestones, and voice check-ins' times.
-- **Library and scanning:** the 19 templates (like Android's), which work on iPhone, adding
-  a copy ("Water 2"), and matching scanned codes (UPC-A as 12 or 13 digits).
+- **Library and scanning:** the templates (the same as Android's), adding a copy ("Water
+  2"), and matching scanned codes (UPC-A as 12 or 13 digits).
+- **Database and profiles:** the schema is `shared/db/schema.sql` (Android checks it too),
+  everything round-trips through `gist.db`, a new profile starts empty, deleting one takes
+  everything it kept, and profiles' letters, colors and folder codes match Android's.
+- **Ring in and Ring again:** one-off times from now (to the minute, across midnight),
+  clearing passed ones, and whether a ring was one.
+- **Connections:** the sync files in `shared/sync/` (folders, keys, codes, previews, the
+  "not this one" mark, written by an independent Python script), two people and two devices
+  through one folder, confirming manual codes (the sealed preview, a decline withdrawing the
+  code before the next sync), Syncthing's REST calls (the same JSON as Android's), and
+  automatic connections step by step against a Syncthing that answers from memory (only the
+  tagged device let in, yes shares the folder, no withdraws the code, the scanning side's
+  reach, preview and answer, folder paths after the app's container moves).
+- **Results spreadsheet:** the same columns and values as Android's CSV.
 
 Some things need a real device, so check them by hand:
 
@@ -257,6 +280,12 @@ Some things need a real device, so check them by hand:
   the circle and back in (or use Xcode's location simulation) with Gist closed.
 - **Runs and voice:** add the library's "30 minutes in" and change it to 5 minutes, put
   headphones on, play music, lock the phone and jog for a few minutes.
+- **Connections with an Android phone:** automatic and manual, your devices and a person,
+  each way, once with Connect and once with Not this one (the other phone should cancel
+  its code); then change a check-in on one and open Gist on the other.
+- **Syncing in the background:** with automatic connections on, change something on the
+  Android phone with Gist closed on the iPhone; it should arrive on the next background
+  refresh (not on time), or at once when you open Gist.
 
 ## When a test fails
 

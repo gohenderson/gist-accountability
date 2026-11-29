@@ -2,7 +2,7 @@
 
 **Alarms that make you follow through.**
 
-Gist is an Android app for the habits you mean to keep. Each habit is a **check-in**: it
+Gist is an app for Android and iPhone for the habits you mean to keep. Each habit is a **check-in**: it
 goes off at the right moment and doesn't stop until you've done what it asks. That might
 be answering honestly whether you had the soda, solving math problems to prove you're
 awake, or walking to the bathroom sink to scan the code taped there. It keeps a simple
@@ -119,12 +119,12 @@ Gist runs on **Android 10 or newer**.
 
 Or [build it yourself](BUILDING.md).
 
-**iPhone:** a version for iOS 26 is in progress. It already has check-ins, alarms (soft ones
-with snooze), math, questions and camera scan steps, places (arrive, leave, at or away),
-the check-in library, history, scores and backups that move between phones, on iPhone and
-iPad, with photo, slideshow and video backgrounds, run triggers and voice check-ins
-([what's different](USER_GUIDE.md#on-iphone-and-ipad)). Until
-it's in the App Store, you can install it with your own Apple ID, no Mac needed
+**iPhone and iPad:** Gist runs on iOS 26 or newer, with everything the Android app has:
+check-ins and tasks, every trigger and step, profiles, backups and connections (automatic
+and manual) that work between iPhones and Android phones. iOS keeps a few things its own
+way, like its alarm screen and syncing in the background
+([what's different](USER_GUIDE.md#on-iphone-and-ipad)). Until it's in the App Store, you
+can install it with your own Apple ID, no Mac needed
 ([how](BUILDING.md#on-your-iphone-or-ipad-without-a-mac)).
 
 ## Documentation
@@ -132,11 +132,13 @@ it's in the App Store, you can install it with your own Apple ID, no Mac needed
 | Document | What's in it |
 |---|---|
 | [User guide](USER_GUIDE.md) | Every feature in detail: first-run setup, triggers, places, running, steps, commitment, the ringing screen, history and scores, backups and settings |
-| [Building](BUILDING.md) | Building and installing from source with Android Studio or Gradle |
+| [Building](BUILDING.md) | Building and installing from source: Android Studio or Gradle, and Xcode (or CI's Gist.ipa) for the iPhone |
 | [Testing](TESTING.md) | The unit and UI test suites, what they cover, and how to run them |
 | [Releasing](RELEASING.md) | The GitHub Actions workflows, signed releases, the one-time signing key setup, and screenshots |
 | [Security](SECURITY.md) | Reporting a vulnerability, and the automated dependency and code scanning |
 | [Architecture](ARCHITECTURE.md) | How the code is organized, file by file, and the design choices behind it |
+| [iPhone parity](ios/PARITY.md) | Each Android feature and where the iPhone app stands |
+| [Syncthing on the iPhone](ios/SYNCTHING.md) | How Syncthing is built into the iPhone app, and what was measured |
 
 Found a bug or have an idea? [Open an issue](https://github.com/gohenderson/gist-accountability/issues).
 

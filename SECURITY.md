@@ -52,7 +52,9 @@ Gist is designed to have as little to protect as possible:
   built by CI from Syncthing's source at the same release as Android's, and runs only while
   automatic connections are on and Gist is open (or in the short background time iOS gives
   it). It shares a folder only with a device that proved it scanned that code, as on
-  Android. As on Android, Gist talks to it
+  Android. iOS asks before Gist may reach devices on your local network (Syncthing finding
+  your phones on the same Wi-Fi); without it, connections go over the internet. Background
+  refreshes (iOS's, now and then) only run the same sync. As on Android, Gist talks to it
   only on 127.0.0.1 with a key made new for each run (plain HTTP allowed to the local
   network only), and usage reports, crash reports and upgrade checks are off.
 - **Before connecting** (manual codes), the side showing the code puts a short preview in

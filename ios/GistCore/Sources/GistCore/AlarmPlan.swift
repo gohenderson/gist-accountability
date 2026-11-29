@@ -81,7 +81,7 @@ public enum AlarmPlan {
 
     /// Every alarm to schedule now: each ringing check-in's next open ring (strict ones with
     /// their re-rings after it), re-rings for strict check-ins still [waiting], and [practice]
-    /// rings still ahead. Voice check-ins (Android only for now) and ones that are off don't ring,
+    /// rings still ahead. Voice check-ins (they speak instead) and ones that are off don't ring,
     /// and No alarm ones only remind with a notification (see [quietRings]).
     /// A time that rings only at (or away from) a place is left out while you're known not
     /// to be (per [places], as of now); crossing into or out of the place reschedules.

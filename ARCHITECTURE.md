@@ -28,21 +28,8 @@ How Gist is put together, for anyone reading or changing the code. To build it, 
   (connections, devices, the Gist folder) are typed key-value rows, read through a
   `SharedPreferences`-shaped class. Versions before the database kept all this in
   preferences files; the first open imports them, in one transaction, then deletes them.
-  The iPhone app has the same tables (`GistDB.swift`, on the system SQLite; `GistStore` reads
-  and saves a profile's rows), both checked against `shared/db/schema.sql`.
-  Profiles on the iPhone are the same rows (`Profiles.swift`); the app keeps a model per
-  profile (`ProfileSession`), shows the current one, and sets every profile's alarms in
-  one AlarmKit list (AlarmKit has one per app), so all of them ring.
-  Its ☰ menu (`NavMenu.swift`) is an overlay above the start page's navigation stack, and
-  each of the menu's pages replaces what's on that stack (so Back goes to the start page).
-  Its Gist folder is in the app's Documents (`docs:Gist/<Profile> - <code>`, a location
-  that survives the app's container moving), shown in Files; manual connections confirm
-  through the same sealed preview and decline mark as Android's (`Handshake` in
-  `ConnectFormats.swift`). Syncthing goes in as a library (`Gistsync.xcframework`, made by
-  CI with gomobile from Syncthing's source and `ios/Syncthing/gistsync`), driven through the
-  same REST API as on Android (`SyncthingAPI.swift`); see `ios/SYNCTHING.md`. Automatic
-  connections are `EasyConnect.swift` (Android's steps and files), run by
-  `AutoConnections.swift` while Gist is open and in background refreshes.
+  The iPhone app has the same tables ([below](#the-iphone-app)), both checked against
+  `shared/db/schema.sql`.
   Backups, and what goes to your other devices and connections, are still the same JSON
   (written as YAML for backups, through `Yaml.kt`). Background photos and video, and
   voice clips, are files in the app's private storage.
@@ -71,7 +58,7 @@ How Gist is put together, for anyone reading or changing the code. To build it, 
 ## Files
 
 The repository holds one folder per platform: `android/` (this app), `ios/` (the iPhone
-app, in progress; `ios/GistCore` is its logic, ported file by file from the Kotlin below) and `shared/` (sample backups, sync test files and the database schema, which both
+app; `ios/GistCore` is its logic, ported file by file from the Kotlin below) and `shared/` (sample backups, sync test files and the database schema, which both
 apps' tests check). The Android code
 is in `android/app/src/main/java/dev/gist/checkin/`.
 
@@ -149,6 +136,57 @@ is in `android/app/src/main/java/dev/gist/checkin/`.
 |---|---|
 | `Ui.kt` | small helpers for building layouts, buttons, cards and styled dialogs in code |
 | `ReorderList.kt` | drag-to-reorder lists (steps, check-ins, groups) |
+
+## The iPhone app
+
+`ios/`: SwiftUI, for iOS 26 and newer (AlarmKit alarms), on iPhone and iPad. Its project is
+`ios/project.yml` (XcodeGen; `ios/syncthing.yml` adds Syncthing). The rules are Android's:
+the same database tables, backup and sync files, codes and connection steps, so the two
+apps share everything, and the logic is ported file by file and tested against the same
+shared files.
+
+What iOS changes:
+
+- **One model per profile, one list of alarms.** AlarmKit keeps one list of alarms per
+  app, so `ProfileSession` holds an `AppModel` for each profile and sets every profile's
+  alarms together (check-in ids differ between profiles). The pages show the current
+  profile's model.
+- **The menu** (`NavMenu.swift`) is an overlay above the start page's navigation stack;
+  each of its pages replaces what's on that stack, so Back goes to the start page.
+- **The Gist folder** is in the app's Documents (shown in Files as On My iPhone → Gist),
+  kept as `docs:Gist/<Profile> - <code>` locations, since an iPhone app's container path
+  changes between installs. A folder picked in Files can stand in for manual connections
+  (a security-scoped bookmark).
+- **Syncthing is a library**, not a program: `Gistsync.xcframework`, made by CI with
+  gomobile from Syncthing's source and our wrapper `ios/Syncthing/gistsync`, driven through
+  the same REST API as on Android (`ios/SYNCTHING.md`).
+- **Background:** iOS doesn't keep apps running, so automatic connections sync while Gist
+  is open, for about 20 seconds after, and in background refreshes; places are watched by
+  iOS (CLMonitor), and runs by keeping low-accuracy location on.
+
+**Logic** (`ios/GistCore`, a Swift package, `swift test`):
+
+| File | What it is |
+|---|---|
+| `Models.swift`, `GistData.swift` | Check-ins, triggers, steps, results and the rules for logging them |
+| `Logic.swift`, `Timing.swift`, `StartTabs.swift`, `Library.swift`, `QuickTime.swift` | Dates and the 4 AM rollover, scheduling, math, scores, stats, sorting, the start page's tabs, ready-made check-ins, Ring in |
+| `AlarmPlan.swift`, `Places.swift`, `Runs.swift` | What to ring when, place crossings, run detection |
+| `GistDB.swift`, `GistStore.swift`, `Profiles.swift` | `gist.db` on the system SQLite, a profile's rows, profiles |
+| `Backup.swift`, `YAMLCodec.swift`, `JSON.swift`, `JSONText.swift`, `ResultsCSV.swift` | Backups (YAML), JSON in the same key order as Android, the results spreadsheet |
+| `LinkProtocol.swift`, `LinkCrypto.swift`, `LinkFolder.swift`, `Connections.swift`, `Devices.swift`, `DeviceMedia.swift`, `GistFolder.swift` | Sync folders, keys and invites, connections with people, your devices, media between them, the Gist folder |
+| `ConnectFormats.swift`, `EasyConnect.swift`, `SyncthingAPI.swift` | Codes, previews and the "not this one" mark; automatic connections; Syncthing's REST API |
+
+**App** (`ios/Gist`):
+
+| File | What it is |
+|---|---|
+| `GistApp.swift`, `AppModel.swift`, `ProfileSession.swift` | The app, one profile's state, every profile together |
+| `StartView.swift`, `CheckinEditView.swift`, `HistoryView.swift`, `LibraryView.swift`, `FollowUpViews.swift`, `QuickTimeViews.swift` | The start page, a check-in's page, History, Add check-in, follow-ups, Ring in and Ring again |
+| `RunView.swift` | A check-in running full screen (its steps) |
+| `NavMenu.swift`, `ProfileViews.swift`, `SettingsView.swift`, `BackupViews.swift` | The menu, the profile badge and Settings → Profiles, the Settings, About and Backup pages, the backup choices |
+| `ConnectionsView.swift`, `Sync.swift`, `AutoConnections.swift`, `SyncthingEngine.swift`, `SyncthingView.swift` | Connections, where sync state and folders are, automatic connections running, Syncthing inside Gist, its debug page |
+| `AlarmService.swift`, `QuietNotifier.swift`, `PlaceMonitor.swift`, `RunWatcher.swift`, `VoicePlayer.swift` | AlarmKit alarms and snoozes, No alarm reminders, places, runs, voice |
+| `BackgroundViews.swift`, `MediaStore.swift`, `PlaceViews.swift`, `RunVoiceViews.swift`, `CodeScanner.swift`, `Theme.swift` | Backgrounds, media files, place and run editors, the camera scanner, colors and text |
 
 ## Tests and tooling
 
