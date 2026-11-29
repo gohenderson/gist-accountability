@@ -77,7 +77,7 @@ public final class Devices {
         prefs.set(Self.kSide, s)
         return s
     }
-    var groupId: String? { prefs.string(Self.kGroup) }
+    public var groupId: String? { prefs.string(Self.kGroup) }
     var publicKey: String? { prefs.string(Self.kPub) }
     var privateKey: String? { prefs.string(Self.kPriv) }
     var groupKey: Data? { prefs.string(Self.kKey).flatMap { Data(base64Encoded: $0) } }

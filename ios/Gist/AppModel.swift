@@ -197,9 +197,42 @@ final class AppModel {
     }
 
     func leaveDevices() {
+        let folder = sync.devices.groupId.map { EasyIds.folderId($0) }
         sync.devices.leave(data: &data)
         save()
         syncRevision += 1
+        if let folder, sync.easy.isAuto(folder) {
+            let easy = sync.easy
+            Task { await easy.unshare(AutoConnections.shared.api, folder) }
+        }
+    }
+
+    /// An automatic code scanned here, said yes to: joins as soon as its folder has arrived (My
+    /// devices, or the person's folder in People). True once joined.
+    @discardableResult
+    func finishAutoJoin() -> Bool {
+        let gf = sync.gistFolder
+        guard let w = gf.waiting, gf.waitingConfirmed else { return false }
+        guard let inv = LinkInvite.parse(String(w.dropFirst(2))) else { gf.waiting = nil; return true }
+        var joined = false
+        if inv.kind == "d" {
+            if sync.devices.folder != nil {
+                joined = true
+            } else if let loc = gf.devices(), let f = try? FolderAccess.folder(loc), Devices.groupOf(f) != nil,
+                      (try? joinDevices(loc, inv)) != nil {
+                joined = true
+                notice = "Joined your devices. They're kept in step from now on."
+            }
+        } else if let loc = sync.connections.findInvited(Array(gf.people().values), inv),
+                  let l = try? joinConnection(loc, inv) {
+            joined = true
+            notice = "Connected with \(l.peerName.isEmpty ? "them" : l.peerName)."
+        }
+        if joined {
+            gf.waiting = nil
+            syncRevision += 1
+        }
+        return joined
     }
 
     /// Codes shown here that someone turned down ("Not this one", in their folder): withdrawn.
@@ -262,6 +295,11 @@ final class AppModel {
         sync.connections.remove(id, data: &data)
         save()
         syncNow()
+        let folder = EasyIds.linkFolderId(id)
+        if sync.easy.isAuto(folder) {
+            let easy = sync.easy
+            Task { await easy.unshare(AutoConnections.shared.api, folder) }
+        }
     }
 
     /// Adds [item] that [l] shares to your list.
@@ -899,6 +937,16 @@ final class AppModel {
         save()
         running = RunRequest(pending: Pending(checkinId: id, day: Days.forAlarm(aboutYesterday: false, at: now, calendar: calendar),
                                               time: t.description), early: false)
+    }
+
+    /// UI tests of automatic connections: the Gist folder in Gist's own storage, empty, and
+    /// automatic connections off to start.
+    func debugAutoTest() async {
+        sync.gistFolder.picked = nil
+        if let u = try? FolderAccess.url(FolderAccess.gistBase) { try? FileManager.default.removeItem(at: u) }
+        syncPrefs("gist-easy", profile: profile).clear()
+        await AutoConnections.shared.setOn(false)
+        syncRevision += 1
     }
 
     /// UI tests of confirming a manual code: Alex invited in People/Alex (as Alex's phone

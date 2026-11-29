@@ -139,10 +139,12 @@ final class PlaceMonitor: NSObject, CLLocationManagerDelegate {
 }
 
 /// Starts watching places and runs at launch (including when iOS wakes Gist in the
-/// background), so a crossing or a run is heard.
+/// background), so a crossing or a run is heard; and says what Gist does with a background
+/// refresh (automatic connections).
 final class AppDelegate: NSObject, UIApplicationDelegate {
     func application(_ application: UIApplication,
                      didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
+        AutoConnections.registerRefresh()
         MainActor.assumeIsolated {
             PlaceMonitor.shared.start()
             RunWatcher.shared.sync(ProfileSession.shared.allCheckins)

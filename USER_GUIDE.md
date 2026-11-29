@@ -665,9 +665,14 @@ these differences:
   notifications. It then waits on its card on the start page.
 - **A check-in's page** has the same cards (Details, Schedule, While it rings, When it
   rings, Try it), opening one at a time; **History** shows how long it takes as a chart.
-- **Connections** work as on Android, with manual connections for now (automatic ones are
-  coming): **+ New connection**, the same cards, **This device**, and the same codes, so an
-  iPhone and an Android phone connect to each other. The Gist folder is in Gist's own
+- **Connections** work as on Android: **+ New connection**, the same cards, **This
+  device**, and the same codes, automatic or manual, so an iPhone and an Android phone
+  connect to each other. **Automatic connections** run Syncthing inside Gist, as on Android,
+  but iOS doesn't keep apps running: they sync while Gist is open, for a little while after
+  you leave it, and when iOS gives Gist a background refresh (now and then, when it decides).
+  Open Gist to bring everything up to date. To set one up, keep Gist open on both phones
+  until they've connected. The first time, iOS may ask to let Gist find devices on your
+  local network. The Gist folder is in Gist's own
   storage: in Files, **On My iPhone → Gist → Personal - 7xq2** (say), with **My devices**
   and **People** in it. Point your sync app at the folder you're sharing. If your sync app
   keeps its folders somewhere else, **This device → Use a folder from another app…** (before

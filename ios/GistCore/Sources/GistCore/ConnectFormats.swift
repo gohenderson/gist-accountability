@@ -146,6 +146,10 @@ public struct EasyCode: Equatable {
     }
 }
 
+extension EasyCode: Identifiable {
+    public var id: String { qr }
+}
+
 /// The names automatic connections give things in Syncthing (see Android's EasyConnect).
 public enum EasyIds {
     /// The name the scanning device gives its Syncthing, so the other can tell it from anyone else.

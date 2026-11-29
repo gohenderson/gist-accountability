@@ -42,11 +42,11 @@ Legend: ✅ done · 🟡 partly · ⬜ not yet
 | Connection codes and previews (formats: `ConnectFormats.swift`) | 🟡 formats only | ✅ 0 |
 | Gist folder per profile (`Gist/<Profile> - <code>/My devices`, `People/<name>`) | ✅ (in Gist's Documents; a folder from another app can stand in) | 4 |
 | Connections page: + New connection, one list of cards, This device | ✅ | 4 |
-| New connection, step by step (who, create or connect, how) | ✅ (manual only until 6) | 4 |
+| New connection, step by step (who, create or connect, how) | ✅ | 4 |
 | Confirm before connecting; Not this one withdraws the code (manual) | ✅ | 4 |
 | Every sync withdraws a turned-down code first | ✅ | 4 |
-| Syncthing built in (gomobile, Sushitrain as the reference) | 🟡 experiment: Settings → Syncthing (`ios/SYNCTHING.md`) | 5 |
-| Automatic connections: setup link, confirm, withdraw, status | ⬜ | 6 |
+| Syncthing built in (gomobile, Sushitrain as the reference) | ✅ (`ios/SYNCTHING.md`) | 5 |
+| Automatic connections: setup link, confirm, withdraw, status | ✅ (sync while open, plus background refresh) | 6 |
 
 ## Docs
 | Feature | iOS | Phase |

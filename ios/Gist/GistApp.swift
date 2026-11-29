@@ -46,17 +46,21 @@ struct RootView: View {
             .onChange(of: session.run?.id) { _, id in if id != nil { NavMenu.shared.close() } }
             .onChange(of: phase) { _, now in
                 if now == .active { Task { await session.refreshAll() } }
+                if now == .background { AutoConnections.shared.wentToBackground() }
             }
+            .task { await AutoConnections.shared.run() }
             .task {
                 #if DEBUG
                 let args = ProcessInfo.processInfo.arguments
                 if args.contains("-gist-demo") {
                     session.debugOnlyFirst()
                     session.model.loadDemo()
+                    await AutoConnections.shared.setOn(false) // each test starts with them off
                 }
                 if args.contains("-gist-demo-tasks") { session.model.loadDemoTasks() }
                 if args.contains("-gist-sync-test") { session.model.debugSyncTest() }
                 if args.contains("-gist-invite-alex") { session.model.debugPlantInvite() }
+                if args.contains("-gist-auto-test") { await session.model.debugAutoTest() }
                 if let i = args.firstIndex(of: "-gist-route"), i + 1 < args.count {
                     session.model.debugRoute = args[i + 1]
                 }
