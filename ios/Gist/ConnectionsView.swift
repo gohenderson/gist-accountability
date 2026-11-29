@@ -134,6 +134,9 @@ struct ConnectionsView: View {
         .navigationTitle("Connections")
         .pageBar()
         .onAppear {
+            // Not syncing with your devices: no connections kept on them (a device that left
+            // before this was tidied up has some).
+            if parts.devices.folder == nil { parts.connections.keepRemoteOnlyFrom([]) }
             makeGistFolder()
             tryWaiting(quiet: true)
         }

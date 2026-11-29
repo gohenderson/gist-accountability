@@ -410,6 +410,23 @@ class Connections(
         prefs.edit().putString(K_REMOTE, JSONObject().apply { m.forEach { (k, v) -> put(k, v) } }.toString()).commit()
     }
 
+    /**
+     * Forgets the connections kept on devices that aren't among yours any more: only those
+     * whose home is in [homes] stay (none: this device left your devices). They can't be
+     * removed from here, and their home no longer tells this device about them. True when any
+     * went.
+     */
+    fun keepRemoteOnlyFrom(homes: Set<String>): Boolean {
+        synchronized(LOCK) {
+            val remote = remoteItems()
+            val gone = remote.filterValues { it.optString("home") !in homes }.keys
+            if (gone.isEmpty()) return false
+            saveRemote(remote - gone)
+            prefs.edit().apply { gone.forEach { remove(K_GOT + it) } }.commit()
+            return true
+        }
+    }
+
     /** The connections kept on your other devices. */
     private fun remote(): List<Link> {
         val hidden = hiddenRemote()
