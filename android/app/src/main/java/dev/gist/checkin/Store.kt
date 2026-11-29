@@ -593,11 +593,12 @@ class Store(context: Context) {
     fun setSortFor(tab: String, v: String) = tabKey(K_SORT, tab).let { k -> putSetting(k) { putString(k, v) } }
 
     /**
-     * The start page's tab: [TAB_CHECKINS] (everything that isn't a task), [TAB_TASKS] (active
-     * tasks, and the Done tasks button) or [TAB_BACKLOG] (tasks that are off).
+     * The start page's tab: [TAB_TASKS] (active tasks, and the Done tasks button), [TAB_BACKLOG]
+     * (tasks that are off) or [TAB_CHECKINS] (everything that isn't a task). Back to the first
+     * whenever you leave the start page.
      */
     var startTab: String
-        get() = prefs.getString(K_START_TAB, TAB_CHECKINS)?.takeIf { it in TABS } ?: TAB_CHECKINS
+        get() = prefs.getString(K_START_TAB, null)?.takeIf { it in TABS } ?: TABS.first()
         set(v) { prefs.edit().putString(K_START_TAB, v).commit() }
 
     /** The backlog: tasks that are off and not done, in your order. */
@@ -964,7 +965,8 @@ class Store(context: Context) {
         const val TAB_CHECKINS = "checkins"
         const val TAB_TASKS = "tasks"
         const val TAB_BACKLOG = "backlog"
-        val TABS = listOf(TAB_CHECKINS, TAB_TASKS, TAB_BACKLOG)
+        /** In the order they're shown; Home opens on the first. */
+        val TABS = listOf(TAB_TASKS, TAB_BACKLOG, TAB_CHECKINS)
         /** The old Cards / Compact layout setting, read once to carry it over. */
         private const val K_STYLE = "style"
         internal const val K_DELETED = "deleted"

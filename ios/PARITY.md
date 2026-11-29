@@ -27,8 +27,8 @@ Legend: ✅ done · 🟡 partly · ⬜ not yet
 |---|---|---|
 | SQLite store (`gist.db`, same tables as Android: `shared/db/schema.sql`) | ✅ | 1 |
 | Profiles: new, rename, delete, switch; every profile's alarms ring | ✅ | 2 |
-| Profile badge at the top right of every page (picture or first letter) | ✅ | 2 |
-| Profile pictures (on this phone only) | ✅ | 2 |
+| Profile badge at the top right of every page (picture or first letter), opening the profile page | ✅ | 2 |
+| Profile pictures, to your devices and to people (shown on their card) | ✅ | 2 |
 
 ## Navigation
 | Feature | iOS | Phase |
@@ -42,7 +42,7 @@ Legend: ✅ done · 🟡 partly · ⬜ not yet
 | Manual connections and your devices (folder format, keys, invites) | ✅ (shared/sync) | |
 | Connection codes and previews (formats: `ConnectFormats.swift`) | ✅ | 0, 4, 6 |
 | Gist folder per profile (`Gist/<Profile> - <code>/My devices`, `People/<name>`) | ✅ (in Gist's Documents; a folder from another app can stand in) | 4 |
-| Connections page: + New connection, one list of cards, This device | ✅ | 4 |
+| Connections page: setup link, + New connection, one list of cards; This device page | ✅ | 4 |
 | New connection, step by step (who, create or connect, how) | ✅ | 4 |
 | Confirm before connecting; Not this one withdraws the code (manual) | ✅ | 4 |
 | Every sync withdraws a turned-down code first | ✅ | 4 |

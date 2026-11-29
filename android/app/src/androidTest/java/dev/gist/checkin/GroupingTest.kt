@@ -88,8 +88,8 @@ class GroupingTest {
             onView(tagged("view:category")).inRoot(isDialog()).check(matches(isChecked())).perform(click())
             onView(tagged("group:Health")).check(doesNotExist())
         }
-        assertEquals(Grouping.UNGROUPED, TestEnv.store.view)
-        assertEquals(Grouping.SORT_ATTENTION, TestEnv.store.sort)
+        assertEquals(Grouping.UNGROUPED, TestEnv.store.viewFor(Store.TAB_CHECKINS))
+        assertEquals(Grouping.SORT_ATTENTION, TestEnv.store.sortFor(Store.TAB_CHECKINS))
     }
 
     @Test
@@ -181,8 +181,8 @@ class GroupingTest {
             onView(tagged("group-header:Morning")).perform(scrollTo(), click())
             onView(tagged("card:m")).perform(scrollTo()).check(matches(isDisplayed())) // still open
             onView(tagged("toggle-all")).perform(scrollTo()).check(matches(withText("Collapse all"))) // a group is open
+            assertEquals("m", TestEnv.store.expandedCheckin)
         }
-        assertEquals("m", TestEnv.store.expandedCheckin)
     }
 
     @Test
@@ -310,7 +310,7 @@ class GroupingTest {
             onView(tagged("sort:name")).inRoot(isDialog()).perform(scrollTo(), click())
             assertEquals(listOf("a", "m", "z"), cardOrder(scenario, ids))
         }
-        assertEquals("remembered", Grouping.SORT_NAME, TestEnv.store.sort)
+        assertEquals("remembered", Grouping.SORT_NAME, TestEnv.store.sortFor(Store.TAB_CHECKINS))
         assertEquals("your order is kept", ids, TestEnv.store.checkins.map { it.id })
     }
 
@@ -461,8 +461,36 @@ class GroupingTest {
             TestEnv.eventually { TestEnv.openSection(CheckinEditActivity.SECTION_SCHEDULE) }
             TestEnv.eventually { onView(tagged("task-backlog")).check(matches(isDisplayed())) }
         }
-        assertEquals(Store.TAB_BACKLOG, TestEnv.store.startTab)
+        assertEquals("left the start page: back to the first tab", Store.TAB_TASKS, TestEnv.store.startTab)
         assertEquals(1, TestEnv.store.checkins.count { it.id !in setOf("c", "t", "b", "d") && it.inBacklog })
+    }
+
+    @Test
+    fun theTabsAreTasksBacklogThenCheckinsAndLeavingHomeFoldsEverything() {
+        TestEnv.reset(listOf(TestEnv.checkin("c", "Daily"), TestEnv.checkin("t", "Task").copy(task = true, times = emptyList())))
+        TestEnv.store.startTab = Store.TAB_CHECKINS
+        TestEnv.store.expandedCheckin = "c"
+        ActivityScenario.launch<MainActivity>(Intent(TestEnv.ctx, MainActivity::class.java)).use { s ->
+            // The tabs, left to right: Tasks, Backlog, Check-ins.
+            s.onActivity { a ->
+                val x = listOf("tasks", "backlog", "checkins").map { k ->
+                    val v = a.window.decorView.findViewWithTag<android.view.View>("tab:$k")
+                    IntArray(2).also { v.getLocationOnScreen(it) }[0]
+                }
+                assertEquals(x.sorted(), x)
+            }
+            onView(tagged("card:c")).check(matches(isDisplayed()))
+            // Away and back (the edit page, the menu's Home): Tasks, nothing open.
+            s.moveToState(androidx.lifecycle.Lifecycle.State.CREATED)
+            assertNull(TestEnv.store.expandedCheckin)
+            assertEquals(Store.TAB_TASKS, TestEnv.store.startTab)
+            s.moveToState(androidx.lifecycle.Lifecycle.State.RESUMED)
+            onView(tagged("checkin-title:t")).check(matches(isDisplayed()))
+            onView(tagged("card:t")).check(doesNotExist())
+        }
+        // A new start: Tasks too.
+        TestEnv.store.wipe()
+        assertEquals(Store.TAB_TASKS, TestEnv.store.startTab)
     }
 
     @Test
@@ -499,12 +527,12 @@ class GroupingTest {
             onView(tagged("menu")).check(isCompletelyLeftOf(withText("Gist")))
             onView(withText(java.time.LocalDate.now().format(java.time.format.DateTimeFormatter.ofPattern("EEEE, MMMM d"))))
                 .check(doesNotExist())
-            onView(tagged("profile")).check(matches(withContentDescription("Profile: Personal. Switch profile")))
+            onView(tagged("profile")).check(matches(withContentDescription("Profile: Personal. Open the profile")))
             onView(tagged("drawer")).check(doesNotExist())
             onView(tagged("menu")).perform(click())
             TestEnv.eventually { onView(tagged("nav:settings")).check(matches(isDisplayed())) }
             onView(tagged("nav:settings")).perform(click())
-            TestEnv.eventually { onView(withText("Settings")).check(matches(isDisplayed())) }
+            TestEnv.eventually { onView(withText("Profile settings")).check(matches(isDisplayed())) }
         }
     }
 
@@ -541,8 +569,9 @@ class GroupingTest {
     @Test
     fun theDragHandleDoesNotMakeCardsTaller() {
         TestEnv.reset(listOf(TestEnv.checkin("a", "Daily"), TestEnv.checkin("b", "Evening")))
-        TestEnv.store.expandedCheckin = "a"
         fun heights(sort: String): List<Int> {
+            TestEnv.store.startTab = Store.TAB_CHECKINS // each start page opens on Tasks once one has closed
+            TestEnv.store.expandedCheckin = "a"
             TestEnv.store.sort = sort
             var h = emptyList<Int>()
             main().use { scenario ->
@@ -564,7 +593,10 @@ class GroupingTest {
         val long = "Paint the latch screw heads white, maybe with nail polish, before the weekend"
         TestEnv.reset(listOf(TestEnv.checkin("a", long), TestEnv.checkin("b", "Short")))
         // Where each thing on the title line sits, from the top of its card.
-        fun tops(): List<Int> {
+        fun tops(open: Boolean): List<Int> {
+            TestEnv.store.startTab = Store.TAB_CHECKINS // each start page opens on Tasks once one has closed
+            TestEnv.store.sort = Grouping.SORT_CUSTOM // with drag handles
+            TestEnv.store.expandedCheckin = if (open) "a" else null
             var t = emptyList<Int>()
             main().use { scenario ->
                 onView(tagged("checkin-title:a")).perform(scrollTo())
@@ -577,10 +609,8 @@ class GroupingTest {
             }
             return t
         }
-        TestEnv.store.sort = Grouping.SORT_CUSTOM // with drag handles
-        val folded = tops()
-        TestEnv.store.expandedCheckin = "a"
-        val open = tops()
+        val folded = tops(false)
+        val open = tops(true)
         assertEquals("nothing on the title line moves", folded, open)
     }
 
@@ -604,10 +634,15 @@ class GroupingTest {
         TestEnv.reset(listOf(TestEnv.checkin("a", "Alpha", listOf(Question("q", "Did it?"))), TestEnv.checkin("b", "Beta")))
         TestEnv.store.expandedCheckin = "a"
         main().use {
-            // Its buttons do their own thing (History opens; back leaves the card open).
+            // Its buttons do their own thing (History opens; back on the start page, it's on
+            // Tasks with every card folded).
             onView(allOf(withText("History"), isDescendantOfA(tagged("card:a")))).perform(scrollTo(), click())
             TestEnv.eventually { onView(withText("History · last 30 days")).check(matches(isDisplayed())) }
             androidx.test.espresso.Espresso.pressBack()
+            TestEnv.eventually { onView(tagged("tab:tasks")).check(matches(androidx.test.espresso.matcher.ViewMatchers.withContentDescription("Tasks tab, selected"))) }
+            onView(tagged("tab:checkins")).perform(click())
+            onView(tagged("row:a")).perform(scrollTo()).check(matches(isDisplayed()))
+            onView(tagged("checkin-title:a")).perform(scrollTo(), click())
             onView(tagged("card:a")).perform(scrollTo()).check(matches(isDisplayed()))
             // A plain line of text on the card folds it.
             onView(tagged("summary:a")).perform(scrollTo(), click())
@@ -615,11 +650,12 @@ class GroupingTest {
         }
         assertNull(TestEnv.store.expandedCheckin)
         // And the body of a folded row opens it.
+        TestEnv.store.startTab = Store.TAB_CHECKINS
         main().use {
             onView(tagged("next-line:b")).perform(scrollTo(), click())
             onView(tagged("card:b")).perform(scrollTo()).check(matches(isDisplayed()))
+            assertEquals("b", TestEnv.store.expandedCheckin)
         }
-        assertEquals("b", TestEnv.store.expandedCheckin)
     }
 
     @Test

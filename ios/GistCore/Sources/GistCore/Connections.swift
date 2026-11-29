@@ -101,6 +101,10 @@ public struct Connection: Equatable {
 public final class Connections {
     /// Among the items a side publishes: the tasks of the other side's it has done (id → when).
     public static let doneKey = "~done"
+    /// Their profile's picture: {"jpg": base64 JPEG}.
+    public static let pictureKey = "~picture"
+    /// The most a picture from elsewhere may be.
+    public static let maxPictureBytes = 256 * 1024
 
     let prefs: SyncPrefs
     let openFolder: (String) throws -> LinkFolder
@@ -115,6 +119,8 @@ public final class Connections {
     /// Your name, as the other side sees it. With your devices in step, the one they share
     /// (see Devices) wins.
     public var sharedName: (() -> String)?
+    /// The profile's picture, which goes to everyone you're connected with.
+    public weak var picture: SharedPicture?
     public var myName: String {
         get {
             let shared = sharedName?() ?? ""
@@ -318,6 +324,10 @@ public final class Connections {
         if !done.isEmpty {
             now[Self.doneKey] = JSONText.string(JSONObject(done.keys.sorted().map { ($0, .int(done[$0]!)) }))
         }
+        // Your profile's picture, for their card of you.
+        if let jpeg = picture?.jpeg() {
+            now[Self.pictureKey] = JSONText.string(JSONObject([("jpg", .string(jpeg.base64EncodedString()))]))
+        }
         let (set, removed) = LinkProtocol.diff(l.sent, now)
         if !set.isEmpty || !removed.isEmpty || l.sentSeq == 0 {
             let seq = l.sentSeq + 1
@@ -337,7 +347,7 @@ public final class Connections {
     /// they may), and what you added from them (name, description, who may do it, done, gone).
     func apply(_ l: Connection, _ got: [String: String], _ data: inout GistData) {
         var theirs: [String: Checkin] = [:]
-        for (id, json) in got where id != Self.doneKey {
+        for (id, json) in got where id != Self.doneKey && id != Self.pictureKey {
             if let o = (try? JSONText.parse(json))?.objectValue, let c = try? Checkin.from(o) { theirs[id] = c }
         }
         var done: [String: Int] = [:]
@@ -427,8 +437,15 @@ public final class Connections {
     }
 
     /// What [l] shares with you, read-only.
+    /// The picture [l]'s person shares (their profile's, JPEG), or nil (none, or too big).
+    public func pictureData(_ l: Connection) -> Data? {
+        guard let text = received(l.id)[Self.pictureKey], let o = JSONText.object(Data(text.utf8)),
+              let d = Data(base64Encoded: o.string("jpg")), !d.isEmpty, d.count <= Self.maxPictureBytes else { return nil }
+        return d
+    }
+
     public func shared(_ l: Connection) -> [Checkin] {
-        received(l.id).filter { $0.key != Self.doneKey }.sorted { $0.key < $1.key }.compactMap { _, json in
+        received(l.id).filter { $0.key != Self.doneKey && $0.key != Self.pictureKey }.sorted { $0.key < $1.key }.compactMap { _, json in
             (try? JSONText.parse(json))?.objectValue.flatMap { try? Checkin.from($0) }
         }
     }

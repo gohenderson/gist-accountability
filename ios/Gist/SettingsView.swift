@@ -25,8 +25,9 @@ struct BackupDocument: FileDocument {
     }
 }
 
-/// Settings: how Gist looks, and your profiles. (Backup, Connections and About are pages of
-/// their own, in the menu.)
+/// Profile settings: how Gist looks in this profile (synced to your devices). This device's
+/// own settings, Backup, Connections and About are pages of their own, in the menu; profiles
+/// are on the profile page.
 struct SettingsView: View {
     @Environment(AppModel.self) private var model
 
@@ -44,8 +45,6 @@ struct SettingsView: View {
                 Text("Appearance")
             }
 
-            ProfilesSection()
-
             #if DEBUG
             if SyncthingEngine.available {
                 Section {
@@ -57,7 +56,7 @@ struct SettingsView: View {
             }
             #endif
         }
-        .navigationTitle("Settings")
+        .navigationTitle("Profile settings")
         .pageBar()
     }
 }

@@ -50,6 +50,18 @@ class MainActivity : BaseActivity() {
         Devices.syncInBackground(this) { if (!recreateForTheme()) render() } // your other devices
     }
 
+    /**
+     * Leaving the start page (for another page, or the phone's home screen): it opens again
+     * on the first tab with every card folded.
+     */
+    override fun onStop() {
+        super.onStop()
+        if (!isChangingConfigurations) {
+            store.expandedCheckin = null
+            store.startTab = Store.TABS.first()
+        }
+    }
+
     override fun onRequestPermissionsResult(
         requestCode: Int,
         permissions: Array<out String>,
@@ -328,13 +340,15 @@ class MainActivity : BaseActivity() {
     }
 
     /**
-     * Check-ins, Tasks and Backlog as tabs (one at a time), then + to add one. Check-ins are
+     * Tasks, Backlog and Check-ins as tabs (one at a time), then + to add one. Check-ins are
      * everything that isn't a task (they ring whichever tab is open); Tasks are active tasks
      * (with the Done tasks button); Backlog is tasks that are off.
      */
     private fun tabs(current: String): LinearLayout {
         val r = row().apply { gravity = Gravity.CENTER_VERTICAL }
-        for ((key, label) in listOf(Store.TAB_CHECKINS to "Check-ins", Store.TAB_TASKS to "Tasks", Store.TAB_BACKLOG to "Backlog")) {
+        val labels = mapOf(Store.TAB_TASKS to "Tasks", Store.TAB_BACKLOG to "Backlog", Store.TAB_CHECKINS to "Check-ins")
+        for (key in Store.TABS) {
+            val label = labels.getValue(key)
             val on = key == current
             val b = toggleTab(label, on).apply {
                 tag = "tab:$key"

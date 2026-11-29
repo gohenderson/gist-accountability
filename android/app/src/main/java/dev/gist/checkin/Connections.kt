@@ -211,6 +211,20 @@ class Connections(
         return out
     }
 
+    /** The picture [l]'s person shares (their profile's), or null. */
+    fun picture(l: Link): android.graphics.Bitmap? {
+        val text = received(l.id)[PICTURE_KEY] ?: return null
+        val jpeg = runCatching { java.util.Base64.getDecoder().decode(JSONObject(text).getString("jpg")) }.getOrNull() ?: return null
+        val key = "${l.id}:${jpeg.size}:${jpeg.contentHashCode()}"
+        synchronized(pictures) {
+            pictures[key]?.let { return it }
+            return ProfilePicture.decode(jpeg)?.also { b ->
+                pictures.keys.removeAll { it.startsWith("${l.id}:") }
+                pictures[key] = b
+            }
+        }
+    }
+
     fun sync(): Boolean {
         runCatching { withdrawDeclined() }
         val items = Store(context).checkins
@@ -264,6 +278,8 @@ class Connections(
         doneForThem(l, mine).takeIf { it.isNotEmpty() }?.let { done ->
             now[DONE_KEY] = JSONObject().apply { done.forEach { (id, at) -> put(id, at) } }.toString()
         }
+        // Your profile's picture, for their card of you.
+        ProfilePicture.shared(context)?.let { now[PICTURE_KEY] = JSONObject().put("jpg", java.util.Base64.getEncoder().encodeToString(it)).toString() }
         val (set, removed) = LinkProtocol.diff(l.sent, now)
         if (set.isNotEmpty() || removed.isNotEmpty() || l.sentSeq == 0) {
             val seq = l.sentSeq + 1
@@ -284,7 +300,7 @@ class Connections(
      */
     private fun apply(l: Link, got: Map<String, String>): List<Checkin>? {
         val store = Store(context)
-        val theirs = got.filterKeys { it != DONE_KEY }.mapValues { (_, json) ->
+        val theirs = got.filterKeys { it != DONE_KEY && it != PICTURE_KEY }.mapValues { (_, json) ->
             try { store.checkinFromJson(JSONObject(json)) } catch (e: Exception) { null }
         }
         val done = got[DONE_KEY]?.let { s ->
@@ -360,7 +376,7 @@ class Connections(
     /** What [link] shares with you, read-only, in their order. */
     fun shared(link: Link): List<Checkin> {
         val store = Store(context)
-        return received(link.id).filterKeys { it != DONE_KEY }.values.mapNotNull {
+        return received(link.id).filterKeys { it != DONE_KEY && it != PICTURE_KEY }.values.mapNotNull {
             try { store.checkinFromJson(JSONObject(it)) } catch (e: Exception) { null }
         }
     }
@@ -519,7 +535,10 @@ class Connections(
         private const val K_HIDDEN = "hiddenRemote"
         private const val K_GONE = "gone"
         /** Among the items a side publishes: the tasks of the other side's it has done (id → when). */
+        private val pictures = HashMap<String, android.graphics.Bitmap>()
         const val DONE_KEY = "~done"
+        /** Their profile's picture: {"jpg": base64 JPEG}. */
+        const val PICTURE_KEY = "~picture"
         private val LOCK = Any()
 
         /** Runs [sync] now, on this thread (the background service). True when what's shared with you changed. */

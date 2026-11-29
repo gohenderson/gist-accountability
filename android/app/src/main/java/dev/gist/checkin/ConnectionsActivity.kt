@@ -106,12 +106,12 @@ class ConnectionsActivity : BaseActivity() {
     private fun render() {
         val col = column()
         col.add(header("Connections"))
+        setupLink()?.let { col.add(it, dp(16)) }
         col.add(primaryButton("+ New connection") { newConnection() }.apply { tag = "new-connection" }, dp(16))
         accessCard()?.let { col.add(it, dp(12)) }
         val cards = connectionCards()
         if (cards.isEmpty()) col.add(muted("No connections yet.", 15f).apply { tag = "no-connections" }, dp(16))
         cards.forEach { col.add(it, dp(10)) }
-        col.add(thisDeviceCard(), dp(20))
         if (links.all.isNotEmpty() || Devices(this).folder != null) {
             col.add(textButton("Check for changes now") {
                 Connections.syncInBackground(this) { render() }
@@ -163,8 +163,10 @@ class ConnectionsActivity : BaseActivity() {
                 l.connected -> {
                     val mine = Store(this).checkins.count { l.id in it.sharedWith }
                     val theirs = links.shared(l).size
-                    connectionCard("👤", l.peerName.ifEmpty { "Someone" }, type, "link:${l.id}",
-                        extra = "You share ${plural(mine, "item")} · they share ${plural(theirs, "item")}") { linkDetails(l) }
+                    val who = l.peerName.ifEmpty { "Someone" }
+                    connectionCard("👤", who, type, "link:${l.id}",
+                        extra = "You share ${plural(mine, "item")} · they share ${plural(theirs, "item")}",
+                        avatar = AvatarView(this, l.id, who, 40, links.picture(l)).apply { tag = "link:${l.id}:avatar" }) { linkDetails(l) }
                 }
                 l.isHere -> connectionCard("👤", "Waiting for ${personOf(l) ?: "them"} to join", "$type · code open",
                     "link:${l.id}") { pendingDetails(l) }
@@ -181,17 +183,17 @@ class ConnectionsActivity : BaseActivity() {
 
     /** A connection in the list: [icon], [title] (who), [type] (what kind, how), maybe [extra]. Tap for more. */
     private fun connectionCard(
-        icon: String, title: String, type: String, key: String, extra: String? = null, onClick: () -> Unit,
+        icon: String, title: String, type: String, key: String, extra: String? = null,
+        avatar: android.view.View? = null, onClick: () -> Unit,
     ) = card().apply {
         tag = key
         isClickable = true
         setOnClickListener { onClick() }
         val r = row().apply { gravity = android.view.Gravity.CENTER_VERTICAL }
-        r.addWrapped(label(icon, 22f).apply {
+        r.addWrapped((avatar ?: label(icon, 22f).apply {
             gravity = android.view.Gravity.CENTER
             minWidth = dp(40)
-            importantForAccessibility = android.view.View.IMPORTANT_FOR_ACCESSIBILITY_NO
-        })
+        }).apply { importantForAccessibility = android.view.View.IMPORTANT_FOR_ACCESSIBILITY_NO })
         r.addWeighted(column().apply {
             add(label(title, 18f, bold = true).apply {
                 tag = "$key:name"
@@ -205,62 +207,23 @@ class ConnectionsActivity : BaseActivity() {
         add(r)
     }
 
-    /** This device: your name, its name, whether it rings, and how it syncs. */
-    private fun thisDeviceCard() = card().apply {
-        val devices = Devices(this@ConnectionsActivity)
-        val store = Store(this@ConnectionsActivity)
-        add(sectionTitle("This device"))
-        add(EditText(context).apply {
-            setText(links.myName)
-            hint = "Your name (people you connect with see it)"
-            tag = "my-name"
-            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_WORDS
-            isSingleLine = true
-            setOnFocusChangeListener { _, has -> if (!has) links.myName = text.toString() }
-        }, dp(4))
-        add(EditText(context).apply {
-            setText(devices.name)
-            hint = "This device's name"
-            tag = "device-name"
-            isSingleLine = true
-            setOnFocusChangeListener { _, has -> if (!has) devices.name = text.toString() }
-        }, dp(4))
-        add(styledSwitch("Ring on this device").apply {
-            isChecked = store.ringHere
-            tag = "ring-here"
-            setOnCheckedChangeListener { _, on ->
-                store.ringHere = on
-                render()
-            }
-        }, dp(10))
-        if (!store.ringHere) {
-            add(muted("Check-ins don't ring here: they remind quietly and wait on the start page, where you can still check in or dismiss them.", 13f), dp(2))
+    /**
+     * Until you've set your name (people see it) and this device's name (your devices list
+     * it): a link to set the one still missing, first on the page.
+     */
+    private fun setupLink(): android.view.View? {
+        val (text, page) = when {
+            links.myName.isBlank() -> "Set your name ›" to ProfileActivity.intent(this)
+            !Devices(this).named -> "Name this device ›" to ThisDeviceActivity.intent(this)
+            else -> return null
         }
-        GistFolder(this@ConnectionsActivity).root?.let { root ->
-            add(muted("Folder: ${root.removePrefix(GistRoot.storage.path + "/")}", 13f).apply { tag = "gist-folder" }, dp(10))
-        }
-        if (EasyConnect.isOn(this@ConnectionsActivity)) {
-            add(muted(easyStatus ?: "Automatic connections are on.", 13f).apply { tag = "easy-status" }, dp(6))
-            add(textButton("Turn off automatic connections") {
-                EasyConnect.setOn(this@ConnectionsActivity, false)
-                easyStatus = null
-                render()
-            }.apply { tag = "easy-off" }, dp(2))
-        }
-        if (devices.folder != null) {
-            add(textButton("Stop syncing with your devices", colorOf(R.color.bad)) {
-                AlertDialog.Builder(this@ConnectionsActivity)
-                    .setTitle("Stop syncing here?")
-                    .setMessage("Everything stays on this device; it stops keeping in step with your others, and they " +
-                        "stop listing it.")
-                    .setPositiveButton("Stop") { _, _ ->
-                        devices.group?.let { g -> Thread { EasyConnect.unshare(this@ConnectionsActivity, EasyConnect.folderId(g)) }.start() }
-                        devices.leave()
-                        render()
-                    }
-                    .setNegativeButton("Cancel", null)
-                    .show()
-            }.apply { tag = "devices-leave" }, dp(4))
+        return card(colorOf(R.color.primary_container)).apply {
+            tag = "setup-link"
+            isClickable = true
+            contentDescription = text.removeSuffix(" ›")
+            setOnClickListener { startActivity(page) }
+            add(label(text, 16f, bold = true).apply { tag = "setup-link:text" })
+            add(muted(if (links.myName.isBlank()) "People you connect with see it." else "Your other devices list it by this name.", 13f), dp(2))
         }
     }
 

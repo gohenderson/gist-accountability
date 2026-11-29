@@ -124,14 +124,15 @@ class ProfilesTest {
     fun theStartPageSwitchesAndShowsOtherProfilesWaiting() {
         Store(workCtx).checkins = listOf(TestEnv.checkin("job", "Job one").copy(soundUri = Checkin.QUIET))
         Store(workCtx).addPending(Pending("job", Days.today(), "12:00"))
+        Store(workCtx).startTab = Store.TAB_CHECKINS
         ActivityScenario.launch(MainActivity::class.java).use {
-            onView(tagged("profile")).check(matches(withContentDescription("Profile: Personal. Switch profile")))
+            onView(tagged("profile")).check(matches(withContentDescription("Profile: Personal. Open the profile")))
             onView(tagged("profile-waiting:${work.id}")).check(matches(isDisplayed()))
             onView(tagged("profile-switch:${work.id}")).perform(click())
             TestEnv.eventually(10_000) { assertEquals(work.id, Profiles.current(ctx)) }
         }
         ActivityScenario.launch(MainActivity::class.java).use {
-            onView(tagged("profile")).check(matches(withContentDescription("Profile: Work. Switch profile")))
+            onView(tagged("profile")).check(matches(withContentDescription("Profile: Work. Open the profile")))
             onView(tagged("checkin-title:job")).check(matches(isDisplayed()))
             onView(tagged("checkin-title:home")).check(doesNotExist())
         }
@@ -143,7 +144,7 @@ class ProfilesTest {
         Profiles.setCurrent(ctx, work.id)
         fun shows(i: Intent) {
             ActivityScenario.launch<android.app.Activity>(i.putExtra(Profiles.EXTRA, work.id)).use { scenario ->
-                onView(tagged("profile")).check(matches(withContentDescription("Profile: Work. Switch profile")))
+                onView(tagged("profile")).check(matches(withContentDescription("Profile: Work. Open the profile")))
                 scenario.onActivity { a ->
                     val v = a.window.decorView.findViewWithTag<android.view.View>("profile")
                     val at = IntArray(2).also { v.getLocationOnScreen(it) }
@@ -156,14 +157,17 @@ class ProfilesTest {
         shows(Intent(ctx, MainActivity::class.java))
         shows(Intent(ctx, SettingsActivity::class.java))
         shows(Intent(ctx, ConnectionsActivity::class.java))
+        shows(ThisDeviceActivity.intent(ctx))
+        shows(ProfileActivity.intent(ctx))
         shows(BackupActivity.intent(ctx))
         shows(Intent(ctx, AboutActivity::class.java))
         shows(HistoryActivity.intent(ctx, "job"))
         shows(CheckinEditActivity.intent(ctx, "job"))
-        // Tapping it offers the profiles, from any page.
+        // Tapping it opens the profile's page, from any page.
         ActivityScenario.launch<android.app.Activity>(Intent(ctx, SettingsActivity::class.java).putExtra(Profiles.EXTRA, work.id)).use {
             onView(tagged("profile")).perform(click())
-            onView(tagged("profile:default")).check(matches(isDisplayed()))
+            TestEnv.eventually { onView(tagged("this-profile-name")).check(matches(withText("Work"))) }
+            onView(tagged("profile-row:default")).perform(scrollTo()).check(matches(isDisplayed()))
         }
         Profiles.setCurrent(ctx, Profiles.DEFAULT)
     }

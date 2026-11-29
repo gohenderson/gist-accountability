@@ -104,7 +104,7 @@ fun Context.iconButton(emoji: String, name: String, tag: String, onClick: () -> 
 
 /**
  * Which profile this page is in: its picture (or the first letter of its name), at the top
- * right of every page. Tap it to switch profile or make a new one.
+ * right of every page. Tap it for the profile's page (switching is in the ☰ menu's rail).
  */
 fun Context.profileBadge(): View? {
     val activity = this as? Activity ?: return null
@@ -112,11 +112,11 @@ fun Context.profileBadge(): View? {
     val name = Profiles.name(this, id)
     return AvatarView(this, id, name, 36).apply {
         tag = "profile"
-        contentDescription = "Profile: $name. Switch profile"
+        contentDescription = "Profile: $name. Open the profile"
         isClickable = true
         foreground = RippleDrawable(ColorStateList.valueOf(colorOf(R.color.ripple)), null,
             GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(0xFFFFFFFF.toInt()) })
-        setOnClickListener { ProfileUi.pick(activity) }
+        setOnClickListener { if (activity !is ProfileActivity) activity.startActivity(ProfileActivity.intent(activity)) }
     }
 }
 

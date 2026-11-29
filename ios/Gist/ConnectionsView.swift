@@ -4,9 +4,9 @@ import SwiftUI
 import UIKit
 import UniformTypeIdentifiers
 
-/// Connections, as on Android: + New connection at the top, then one list of cards for your
-/// devices and the people you share with (who it's with, and its type), and This device at the
-/// bottom. + New connection walks through it: who it's with, then creating it (show a code) or
+/// Connections, as on Android: a link to set up this device (until your name and its name are
+/// set), + New connection, then one list of cards for your devices and the people you share
+/// with (who it's with, its type, and their picture). This device has a page of its own. + New connection walks through it: who it's with, then creating it (show a code) or
 /// connecting to one (scan or type it), and, creating, automatic (Gist's own Syncthing) or
 /// manual (a folder you share with any app). The side connecting sees who and what it's
 /// connecting to (the other side's preview: through Syncthing's setup folder, or in the manual
@@ -14,8 +14,6 @@ import UniformTypeIdentifiers
 /// code on the other side.
 struct ConnectionsView: View {
     @Environment(AppModel.self) private var model
-    @State private var name = ""
-    @State private var deviceName = ""
     @State private var message: String?
 
     // A new connection, step by step.
@@ -101,6 +99,7 @@ struct ConnectionsView: View {
     /// The page itself, before its dialogs.
     private var page: some View {
         Form {
+            setupLink
             Section {
                 Button {
                     askingWho = true
@@ -125,17 +124,18 @@ struct ConnectionsView: View {
             }
             #endif
             cards
-            thisDevice
+            if !parts.connections.all.isEmpty || parts.devices.folder != nil {
+                Section {
+                    Button("Check for changes now") { model.syncNow() }.accessibilityIdentifier("sync-now")
+                }
+            }
         }
         .navigationTitle("Connections")
         .pageBar()
         .onAppear {
-            name = model.linkName
-            deviceName = parts.devices.name
             makeGistFolder()
             tryWaiting(quiet: true)
         }
-        .onDisappear { saveNames() }
         .refreshable { model.syncNow() }
         .task {
             // Every few seconds: a code here turned down (withdrawn) or used, and a join
@@ -212,7 +212,6 @@ struct ConnectionsView: View {
             Button("Next") {
                 let n = myName.trimmingCharacters(in: .whitespaces)
                 guard !n.isEmpty else { return }
-                name = n
                 model.linkName = n
                 afterName?()
                 afterName = nil
@@ -303,7 +302,14 @@ struct ConnectionsView: View {
             ForEach(list) { c in
                 Button { c.open() } label: {
                     HStack(spacing: 12) {
-                        Text(c.icon).font(.title2).frame(minWidth: 36).accessibilityHidden(true)
+                        Group {
+                            if let who = c.person {
+                                PersonAvatar(id: who.id, name: who.name, picture: who.picture, size: 36)
+                            } else {
+                                Text(c.icon).font(.title2).frame(minWidth: 36)
+                            }
+                        }
+                        .accessibilityHidden(true)
                         VStack(alignment: .leading, spacing: 2) {
                             Text(c.title).font(.headline).lineLimit(2)
                             Text(c.type).font(.subheadline).foregroundStyle(Theme.muted)
@@ -326,6 +332,8 @@ struct ConnectionsView: View {
         let title: String
         let type: String
         var extra: String? = nil
+        /// A connected person: their picture (or first letter) instead of the icon.
+        var person: (id: String, name: String, picture: UIImage?)? = nil
         let open: () -> Void
     }
 
@@ -352,8 +360,10 @@ struct ConnectionsView: View {
             if l.connected {
                 let mine = model.checkins.filter { $0.sharedWith.contains(l.id) }.count
                 let theirs = parts.connections.shared(l).count
-                out.append(Card(id: "link:\(l.id)", icon: "👤", title: l.peerName.isEmpty ? "Someone" : l.peerName, type: type,
-                                extra: "You share \(Self.plural(mine, "item")) · they share \(Self.plural(theirs, "item"))") {
+                let who = l.peerName.isEmpty ? "Someone" : l.peerName
+                out.append(Card(id: "link:\(l.id)", icon: "👤", title: who, type: type,
+                                extra: "You share \(Self.plural(mine, "item")) · they share \(Self.plural(theirs, "item"))",
+                                person: (l.id, who, ProfilePictures.peer(l.id, parts.connections.pictureData(l)))) {
                     detail = .link(l.id)
                 })
             } else if l.isHere {
@@ -376,66 +386,27 @@ struct ConnectionsView: View {
         return n.isEmpty || n.contains("/") ? nil : n
     }
 
-    // MARK: This device
+    // MARK: Setting up
 
-    @ViewBuilder private var thisDevice: some View {
-        let d = parts.devices
-        Section {
-            TextField("Your name (people you connect with see it)", text: $name)
-                .textInputAutocapitalization(.words)
-                .onSubmit { saveNames() }
-                .accessibilityIdentifier("my-name")
-            TextField("This device's name", text: $deviceName)
-                .onSubmit { saveNames() }
-                .accessibilityIdentifier("device-name")
-            Toggle("Ring on this device", isOn: Binding(get: { model.ringHere }, set: { model.setRingHere($0) }))
-                .accessibilityIdentifier("ring-here")
-            if !model.ringHere {
-                Text("Check-ins don't ring here: they remind quietly and wait on the start page, where you can still check in or dismiss them.")
-                    .font(.footnote).foregroundStyle(Theme.muted)
-            }
-            if let root = parts.gistFolder.root {
-                Text("Folder: \(FolderAccess.place(root))").font(.footnote).foregroundStyle(Theme.muted)
-                    .accessibilityIdentifier("gist-folder")
-            }
-            if parts.connections.all.isEmpty && d.folder == nil && parts.gistFolder.waiting == nil {
-                if parts.gistFolder.picked == nil {
-                    Button("Use a folder from another app…") { picking = .root }
-                        .accessibilityIdentifier("gist-folder-pick")
-                } else {
-                    Button("Use the Gist folder instead") { parts.gistFolder.picked = nil; makeGistFolder(); model.syncNow() }
-                        .accessibilityIdentifier("gist-folder-reset")
+    /// Until you've set your name (people see it) and this device's name (your devices list
+    /// it): a link to set the one still missing, first on the page.
+    @ViewBuilder private var setupLink: some View {
+        let noName = model.linkName.trimmingCharacters(in: .whitespaces).isEmpty
+        if noName || !parts.devices.named {
+            Section {
+                NavigationLink(value: noName ? Route.profile : Route.thisDevice) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(noName ? "Set your name" : "Name this device").font(.headline)
+                            .accessibilityIdentifier("setup-link-text")
+                        Text(noName ? "People you connect with see it." : "Your other devices list it by this name.")
+                            .font(.footnote).foregroundStyle(Theme.muted)
+                    }
                 }
+                .accessibilityIdentifier("setup-link")
             }
-            if d.folder != nil {
-                Button("Stop syncing with your devices", role: .destructive) { confirmLeave = true }
-                    .accessibilityIdentifier("devices-leave")
-            }
-            if auto.isOn {
-                Text((auto.status ?? "Automatic connections are on.")
-                     + (auto.lastSync.map { " · last synced \($0.formatted(date: .omitted, time: .shortened))" } ?? ""))
-                    .font(.footnote).foregroundStyle(Theme.muted)
-                    .accessibilityIdentifier("easy-status")
-                Button("Turn off automatic connections") { Task { await auto.setOn(false) } }
-                    .accessibilityIdentifier("easy-off")
-            }
-            if !parts.connections.all.isEmpty || d.folder != nil {
-                Button("Check for changes now") { model.syncNow() }.accessibilityIdentifier("sync-now")
-            }
-        } header: {
-            Text("This device")
-        } footer: {
-            Text("Share each folder in it (My devices, or one in People) with a sync app of your choice, not the folder itself. In Files it's under On My \(UIDevice.current.userInterfaceIdiom == .pad ? "iPad" : "iPhone") → Gist.")
         }
     }
 
-    private func saveNames() {
-        if name != model.linkName { model.linkName = name }
-        if deviceName != parts.devices.name {
-            parts.devices.name = deviceName
-            model.syncSoon()
-        }
-    }
 
     /// The profile's folder, with People in it, so it's there in Files from the start.
     private func makeGistFolder() {
@@ -558,7 +529,6 @@ struct ConnectionsView: View {
 
     /// You've a name to show them; asks for it if not, then [then].
     private func withName(_ then: @escaping () -> Void) {
-        saveNames()
         if !model.linkName.trimmingCharacters(in: .whitespaces).isEmpty { return then() }
         myName = ""
         afterName = then

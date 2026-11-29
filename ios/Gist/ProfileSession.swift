@@ -17,7 +17,7 @@ final class ProfileSession {
     /// The profile you're looking at.
     private(set) var current: String
     /// Bumped when a profile's picture changes (badges read it again).
-    private(set) var pictureRevision = 0
+    var pictureRevision = 0
     @ObservationIgnored private var models: [String: AppModel] = [:]
 
     init() {
@@ -215,7 +215,7 @@ final class ProfileSession {
         }
         Profiles.setCurrent(AppDB.shared, Profiles.defaultId)
         current = Profiles.defaultId
-        ProfilePictures.remove(Profiles.defaultId)
+        ProfilePictures.forget(Profiles.defaultId)
         try? Profiles.rename(AppDB.shared, Profiles.defaultId, Profiles.defaultName)
         profiles = Profiles.all(AppDB.shared)
         pictureRevision += 1
@@ -243,9 +243,16 @@ struct ProfileTask: Identifiable {
 
 /// Profile pictures: a small square PNG per profile, on this phone only (not synced or backed
 /// up), as on Android.
+/// Profile pictures: a small square PNG per profile, shown round. It goes to your other devices
+/// (the later change wins, removing it too) and to the people you're connected with, as a small
+/// JPEG kept next to it. It isn't backed up.
 enum ProfilePictures {
     static let side: CGFloat = 256
+    /// The most a picture from elsewhere may be.
+    static let maxBytes = 256 * 1024
+    static let maxSide: CGFloat = 1024
     private static var cache: [String: (Date, UIImage)] = [:]
+    private static var peerCache: [String: UIImage] = [:]
 
     static func url(_ id: String) -> URL {
         FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
@@ -254,7 +261,78 @@ enum ProfilePictures {
             .appendingPathComponent("picture.png")
     }
 
+    private static func jpegURL(_ id: String) -> URL { url(id).deletingLastPathComponent().appendingPathComponent("picture.jpg") }
+    private static func atURL(_ id: String) -> URL { url(id).deletingLastPathComponent().appendingPathComponent("picture-at") }
+
     static func has(_ id: String) -> Bool { FileManager.default.fileExists(atPath: url(id).path) }
+
+    /// When [id]'s picture last changed (set or removed), epoch ms; 0 if never.
+    static func changedAt(_ id: String) -> Int {
+        if let s = try? String(contentsOf: atURL(id), encoding: .utf8), let at = Int(s.trimmingCharacters(in: .whitespacesAndNewlines)) { return at }
+        if let d = (try? FileManager.default.attributesOfItem(atPath: url(id).path))?[.modificationDate] as? Date {
+            return Int(d.timeIntervalSince1970 * 1000) // set before pictures were shared
+        }
+        return 0
+    }
+
+    private static func stamp(_ id: String, _ at: Int) {
+        let u = atURL(id)
+        try? FileManager.default.createDirectory(at: u.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try? String(at).write(to: u, atomically: true, encoding: .utf8)
+    }
+
+    /// [id]'s picture as it goes to devices and people (JPEG), or nil without one.
+    static func jpeg(_ id: String) -> Data? {
+        guard has(id) else { return nil }
+        let j = jpegURL(id)
+        let pngAt = (try? FileManager.default.attributesOfItem(atPath: url(id).path))?[.modificationDate] as? Date
+        let jAt = (try? FileManager.default.attributesOfItem(atPath: j.path))?[.modificationDate] as? Date
+        if jAt == nil || (pngAt.map { jAt! < $0 } ?? false) {
+            guard let data = image(id)?.jpegData(compressionQuality: 0.85) else { return nil }
+            try? data.write(to: j, options: .atomic)
+        }
+        return try? Data(contentsOf: j)
+    }
+
+    /// Takes [id]'s picture from another of your devices ([jpeg] nil: removed there), if it
+    /// changed there after here ([at]). True when it did.
+    static func take(_ id: String, _ jpeg: Data?, at: Int) -> Bool {
+        guard at > changedAt(id) else { return false }
+        if let jpeg {
+            guard let image = decode(jpeg), let sq = square(image), let png = sq.pngData() else { return false }
+            let u = url(id)
+            do {
+                try FileManager.default.createDirectory(at: u.deletingLastPathComponent(), withIntermediateDirectories: true)
+                try png.write(to: u, options: .atomic)
+                try jpeg.write(to: jpegURL(id), options: .atomic)
+            } catch { return false }
+        } else {
+            try? FileManager.default.removeItem(at: url(id))
+            try? FileManager.default.removeItem(at: jpegURL(id))
+        }
+        cache[id] = nil
+        stamp(id, at)
+        return true
+    }
+
+    /// A picture from someone else: decoded if it's a small image, else nil.
+    static func decode(_ data: Data) -> UIImage? {
+        guard data.count <= maxBytes, let image = UIImage(data: data),
+              image.size.width >= 1, image.size.height >= 1,
+              image.size.width * image.scale <= maxSide, image.size.height * image.scale <= maxSide else { return nil }
+        return image
+    }
+
+    /// A connection's person's picture (cached by its bytes).
+    static func peer(_ linkId: String, _ data: Data?) -> UIImage? {
+        guard let data else { return nil }
+        let key = "\(linkId):\(data.count):\(data.hashValue)"
+        if let hit = peerCache[key] { return hit }
+        guard let image = decode(data) else { return nil }
+        peerCache = peerCache.filter { !$0.key.hasPrefix("\(linkId):") }
+        peerCache[key] = image
+        return image
+    }
 
     static func image(_ id: String) -> UIImage? {
         let u = url(id)
@@ -273,7 +351,9 @@ enum ProfilePictures {
         do {
             try FileManager.default.createDirectory(at: u.deletingLastPathComponent(), withIntermediateDirectories: true)
             try png.write(to: u, options: .atomic)
+            try? FileManager.default.removeItem(at: jpegURL(id))
             cache[id] = nil
+            stamp(id, Int(Date().timeIntervalSince1970 * 1000))
             return true
         } catch {
             return false
@@ -281,8 +361,17 @@ enum ProfilePictures {
     }
 
     static func remove(_ id: String) {
+        let had = has(id)
         try? FileManager.default.removeItem(at: url(id))
+        try? FileManager.default.removeItem(at: jpegURL(id))
         cache[id] = nil
+        if had { stamp(id, Int(Date().timeIntervalSince1970 * 1000)) }
+    }
+
+    /// Back to no picture and no history (tests).
+    static func forget(_ id: String) {
+        remove(id)
+        try? FileManager.default.removeItem(at: atURL(id))
     }
 
     private static func square(_ image: UIImage) -> UIImage? {
@@ -298,3 +387,19 @@ enum ProfilePictures {
         }
     }
 }
+
+/// A profile's picture for its syncing (see [SharedPicture]).
+final class AppPicture: SharedPicture {
+    let profile: String
+    init(profile: String) { self.profile = profile }
+
+    func jpeg() -> Data? { ProfilePictures.jpeg(profile) }
+    var changedAt: Int { ProfilePictures.changedAt(profile) }
+
+    func take(_ jpeg: Data?, at: Int) -> Bool {
+        guard ProfilePictures.take(profile, jpeg, at: at) else { return false }
+        Task { @MainActor in ProfileSession.shared.pictureRevision += 1 }
+        return true
+    }
+}
+

@@ -145,6 +145,46 @@ class DevicesTest {
         }
     }
 
+    private fun picture(color: Int, at: Long): String {
+        val b = android.graphics.Bitmap.createBitmap(64, 64, android.graphics.Bitmap.Config.ARGB_8888).apply { eraseColor(color) }
+        val jpeg = java.io.ByteArrayOutputStream().also { b.compress(android.graphics.Bitmap.CompressFormat.JPEG, 90, it) }.toByteArray()
+        return JSONObject().put("jpg", java.util.Base64.getEncoder().encodeToString(jpeg)).put("at", at).toString()
+    }
+
+    @Test
+    fun theProfilePictureGoesToYourDevicesAndTheLaterChangeWins() {
+        TestEnv.reset(listOf(TestEnv.checkin("c", "Daily")))
+        val green = android.graphics.Bitmap.createBitmap(ProfilePicture.SIDE, ProfilePicture.SIDE, android.graphics.Bitmap.Config.ARGB_8888)
+            .apply { eraseColor(android.graphics.Color.GREEN) }
+        ProfilePicture.save(TestEnv.ctx, Profiles.DEFAULT, green)
+        val setHere = ProfilePicture.changedAt(TestEnv.ctx, Profiles.DEFAULT)
+        devices.setUp(dir.path)
+        val key = tabletJoins()
+        devices.sync()
+        val sent = JSONObject(phoneHas(key).getValue(Devices.PICTURE))
+        assertEquals(setHere, sent.getLong("at"))
+        assertTrue(sent.getString("jpg").isNotEmpty())
+        // An older one from the tablet loses; a newer one wins.
+        tabletHas(key, mapOf(Devices.PICTURE to picture(android.graphics.Color.RED, setHere - 1000)))
+        devices.sync()
+        assertEquals(android.graphics.Color.GREEN, ProfilePicture.bitmap(TestEnv.ctx, Profiles.DEFAULT)!!.getPixel(5, 5))
+        val later = System.currentTimeMillis() + 60_000
+        tabletHas(key, mapOf(Devices.PICTURE to picture(android.graphics.Color.BLUE, later)))
+        assertTrue(devices.sync())
+        val px = ProfilePicture.bitmap(TestEnv.ctx, Profiles.DEFAULT)!!.getPixel(5, 5)
+        assertTrue("blue", android.graphics.Color.blue(px) > 200 && android.graphics.Color.red(px) < 60)
+        assertEquals(ProfilePicture.SIDE, ProfilePicture.bitmap(TestEnv.ctx, Profiles.DEFAULT)!!.width)
+        assertEquals(later, ProfilePicture.changedAt(TestEnv.ctx, Profiles.DEFAULT))
+        // Removed there: removed here.
+        tabletHas(key, mapOf(Devices.PICTURE to JSONObject().put("jpg", "").put("at", later + 1).toString()))
+        assertTrue(devices.sync())
+        assertFalse(ProfilePicture.has(TestEnv.ctx, Profiles.DEFAULT))
+        // Not a picture: ignored.
+        tabletHas(key, mapOf(Devices.PICTURE to JSONObject().put("jpg", "bm90IGFuIGltYWdl").put("at", later + 2).toString()))
+        devices.sync()
+        assertFalse(ProfilePicture.has(TestEnv.ctx, Profiles.DEFAULT))
+    }
+
     @Test
     fun joiningTakesInWhatTheOtherDeviceHas() {
         // The tablet set up; this phone joins.
@@ -252,10 +292,9 @@ class DevicesTest {
     }
 
     @Test
-    fun theConnectionsPageSetsRingingForThisDevice() {
+    fun theThisDevicePageSetsRingingForThisDevice() {
         TestEnv.reset(listOf(TestEnv.checkin("c", "Daily")))
-        ActivityScenario.launch<ConnectionsActivity>(ConnectionsActivity.intent(TestEnv.ctx)).use {
-            onView(tagged("new-connection")).check(matches(isDisplayed()))
+        ActivityScenario.launch<ThisDeviceActivity>(ThisDeviceActivity.intent(TestEnv.ctx)).use {
             onView(tagged("ring-here")).perform(scrollTo(), click())
             onView(withText(org.hamcrest.Matchers.startsWith("Check-ins don't ring here"))).perform(scrollTo())
                 .check(matches(isDisplayed()))

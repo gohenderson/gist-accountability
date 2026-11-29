@@ -143,6 +143,24 @@ final class ConnectionsTests: XCTestCase {
         XCTAssertEqual(alex.get(a.id)?.peerName, "Jessie")
     }
 
+    func testProfilePicturesGoBothWaysButAreNotWhatTheyShare() throws {
+        let alexPicture = DevicesTests.Picture()
+        alexPicture.data = Data("alex's picture".utf8)
+        alex.picture = alexPicture
+        let (a, j) = try connect()
+        alex.sync(&alexData)
+        jess.sync(&jessData)
+        let mine = try XCTUnwrap(jess.get(j.id))
+        XCTAssertEqual(jess.pictureData(mine), Data("alex's picture".utf8))
+        XCTAssertTrue(jess.shared(mine).isEmpty)
+        XCTAssertNil(alex.pictureData(try XCTUnwrap(alex.get(a.id))), "Jess has none")
+        // Too big: ignored.
+        alexPicture.data = Data(count: Connections.maxPictureBytes + 1)
+        alex.sync(&alexData)
+        jess.sync(&jessData)
+        XCTAssertNil(jess.pictureData(try XCTUnwrap(jess.get(j.id))))
+    }
+
     func testRemovingStopsSharing() throws {
         let (a, _) = try connect()
         alexData.checkins = [task("mow", "Mow", shareWith: a.id)]
