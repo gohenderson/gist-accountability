@@ -64,6 +64,9 @@ struct SettingsView: View {
 /// About · Donate, as on Android: what Gist is and its version, privacy, a way to donate, the
 /// source code, and the license.
 struct AboutView: View {
+    @State private var taps = 0
+    @State private var hint: String?
+
     private var version: String {
         let v = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "dev"
         let b = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? ""
@@ -116,7 +119,51 @@ struct AboutView: View {
             }
         }
         .navigationTitle("About Gist")
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .principal) {
+                Text("About Gist").font(.headline)
+                    .contentShape(Rectangle())
+                    .onTapGesture { tapped() }
+                    .accessibilityAddTraits(.isButton)
+                    .accessibilityIdentifier("about-header")
+            }
+        }
         .pageBar()
+        .overlay(alignment: .bottom) {
+            if let hint {
+                Text(hint)
+                    .font(.footnote)
+                    .padding(.horizontal, 14).padding(.vertical, 10)
+                    .background(.regularMaterial, in: Capsule())
+                    .padding(.bottom, 24)
+                    .accessibilityIdentifier("developer-hint")
+                    .transition(.opacity)
+            }
+        }
+    }
+
+    /// Seven taps on the title turn developer mode on (Diagnostics in the menu).
+    private func tapped() {
+        if DeveloperMode.isOn { return say("Developer mode is already on: Diagnostics is in the menu.") }
+        taps += 1
+        let left = DeveloperMode.taps - taps
+        if left <= 0 {
+            DeveloperMode.isOn = true
+            NavMenu.shared.developerChanged()
+            taps = 0
+            say("Developer mode is on: Diagnostics is in the menu.")
+        } else if left <= 3 {
+            say("\(left) more \(left == 1 ? "tap" : "taps") for developer mode")
+        }
+    }
+
+    private func say(_ text: String) {
+        withAnimation { hint = text }
+        Task {
+            try? await Task.sleep(nanoseconds: 2_000_000_000)
+            if hint == text { withAnimation { hint = nil } }
+        }
     }
 }
 

@@ -15,6 +15,7 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -183,6 +184,39 @@ class DevicesTest {
         tabletHas(key, mapOf(Devices.PICTURE to JSONObject().put("jpg", "bm90IGFuIGltYWdl").put("at", later + 2).toString()))
         devices.sync()
         assertFalse(ProfilePicture.has(TestEnv.ctx, Profiles.DEFAULT))
+    }
+
+    @Test
+    fun startedOverOnAnotherDeviceThisOneStopsSyncingAndKeepsItsData() {
+        TestEnv.reset(listOf(TestEnv.checkin("c", "Daily")))
+        devices.setUp(dir.path)
+        tabletJoins()
+        devices.sync()
+        val mine = devices.side
+        // The tablet starts My devices over: a new group, without this device.
+        f.write(Devices.MARKER, JSONObject().put("format", "gist-devices").put("version", 1).put("group", "newgroup0000").toString().toByteArray())
+        assertTrue(devices.sync())
+        assertNull(devices.folder)
+        assertNull("its files are gone", LinkProtocol.hello(f, mine))
+        assertEquals(listOf("Daily"), TestEnv.store.checkins.map { it.name })
+    }
+
+    @Test
+    fun startingOverClearsTheOldGroupButNotTheSyncAppsFiles() {
+        TestEnv.reset(listOf(TestEnv.checkin("c", "Daily")))
+        devices.setUp(dir.path)
+        tabletJoins()
+        devices.sync()
+        val old = devices.group
+        File(dir, ".stfolder").mkdirs()
+        assertEquals(listOf("Tablet"), Devices.othersIn(f).filter { it == "Tablet" })
+        devices.leave()
+        devices.startOver(dir.path)
+        assertNotEquals(old, devices.group)
+        assertEquals(devices.group, Devices.groupOf(f))
+        assertEquals("only this device, in the new group", listOf(devices.name), Devices.othersIn(f))
+        assertTrue(File(dir, ".stfolder").isDirectory)
+        assertEquals(setOf(Devices.MARKER, "from-${devices.side}", ".stfolder"), dir.list()!!.toSet())
     }
 
     @Test

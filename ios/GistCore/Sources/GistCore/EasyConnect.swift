@@ -352,6 +352,15 @@ public final class EasyConnect {
         for d in theirs where d != me && !still.contains(d) { try? await api.removeDevice(d) }
     }
 
+    /// [unshare], once what was just changed in the folder (this device's files, removed) has
+    /// had time to reach the other devices: Syncthing looks at the folder now, and the folder
+    /// goes [graceSeconds] later.
+    public func unshareAfterSending(_ api: SyncthingAPI?, _ folderId: String, graceSeconds: UInt64 = 20) async {
+        if let api { try? await api.scan(folderId) }
+        try? await Task.sleep(nanoseconds: graceSeconds * 1_000_000_000)
+        await unshare(api, folderId)
+    }
+
     /// After Syncthing starts: its folders' paths again (an iPhone app's container moves between
     /// installs), [resolve] turning a Gist location into a path; setup folders of codes no longer
     /// open go.

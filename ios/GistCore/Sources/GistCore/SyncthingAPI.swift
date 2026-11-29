@@ -70,6 +70,20 @@ public final class SyncthingAPI {
     /// This device's Syncthing ID (what another device adds to reach it).
     public func deviceId() async throws -> String { try await object("GET", "/rest/system/status").string("myID") }
 
+    /// How Syncthing is doing, for Diagnostics: its memory (bytes it holds, and in use),
+    /// goroutines and uptime (seconds); nil where it doesn't say.
+    public struct Health: Equatable {
+        public let memory: Int?
+        public let inUse: Int?
+        public let goroutines: Int?
+        public let uptime: Int?
+    }
+
+    public func health() async throws -> Health {
+        let o = try await object("GET", "/rest/system/status")
+        return Health(memory: o.int("sys"), inUse: o.int("alloc"), goroutines: o.int("goroutines"), uptime: o.int("uptime"))
+    }
+
     /// Syncthing's version, e.g. "v2.1.7".
     public func version() async throws -> String { try await object("GET", "/rest/system/version").string("version") }
 

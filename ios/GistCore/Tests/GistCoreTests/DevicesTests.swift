@@ -148,6 +148,31 @@ final class DevicesTests: XCTestCase {
         XCTAssertEqual(phone.picture.changedAt, 3000)
     }
 
+    func testStartingOverEmptiesMyDevicesAndTheOtherDeviceStopsSyncing() throws {
+        try setUp([Checkin(id: "a", name: "Alpha")])
+        try phone.sync()
+        try tablet.sync()
+        let old = phone.devices.groupId
+        let f = FileFolder(dir)
+        try FileManager.default.createDirectory(at: dir.appendingPathComponent(".stfolder"), withIntermediateDirectories: true)
+        // The phone stops syncing: the tablet's still in, so it's named.
+        phone.devices.leave(data: &phone.data)
+        XCTAssertNotNil(Devices.groupOf(f))
+        XCTAssertEqual(Devices.othersIn(f), ["Tablet"])
+        // It starts over: a new group, only the phone in it; the sync app's own files stay.
+        try phone.devices.startOver(folder: dir.path, data: &phone.data)
+        XCTAssertNotEqual(phone.devices.groupId, old)
+        XCTAssertEqual(Devices.groupOf(f), phone.devices.groupId)
+        XCTAssertEqual(Devices.othersIn(f), ["Phone"], "only the phone, in the new group")
+        XCTAssertTrue(FileManager.default.fileExists(atPath: dir.appendingPathComponent(".stfolder").path))
+        // The tablet sees the new group: it stops syncing, keeping its data.
+        let r = try tablet.sync()
+        XCTAssertTrue(r.left)
+        XCTAssertNil(tablet.devices.folder)
+        XCTAssertEqual(tablet.data.checkins.map(\.name), ["Alpha"])
+        XCTAssertEqual(Devices.othersIn(f), ["Phone"], "the tablet's files are gone")
+    }
+
     func testTheLaterEditWinsAndDeletionsGoEverywhere() throws {
         try setUp([Checkin(id: "a", name: "Alpha"), Checkin(id: "b", name: "Beta")])
         tablet.data.update("a") { $0.name = "Alpha (tablet)" }

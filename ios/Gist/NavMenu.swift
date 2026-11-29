@@ -4,7 +4,8 @@ import SwiftUI
 
 /// The menu that slides out from the left when you tap ☰ on any page (as on Android): a rail
 /// of profile pictures down its left side (tap one to switch, + for a new profile), and the
-/// places to go: Home, Connections, This device, Backup, Profile settings, About · Donate. The page behind is
+/// places to go: Home, Connections, This device, Backup, Profile settings, About · Donate, and
+/// Diagnostics in developer mode. The page behind is
 /// dimmed; tap it or ✕ to close.
 @MainActor
 @Observable
@@ -12,7 +13,7 @@ final class NavMenu {
     static let shared = NavMenu()
 
     enum Item: String, CaseIterable, Identifiable {
-        case home, connections, thisDevice, backup, settings, about
+        case home, connections, thisDevice, backup, settings, about, diagnostics
         var id: String { rawValue }
 
         var title: String {
@@ -23,6 +24,7 @@ final class NavMenu {
             case .backup: return "Backup"
             case .settings: return "Profile settings"
             case .about: return "About · Donate"
+            case .diagnostics: return "Diagnostics"
             }
         }
 
@@ -34,6 +36,7 @@ final class NavMenu {
             case .backup: return "arrow.down.doc"
             case .settings: return "gearshape"
             case .about: return "info.circle"
+            case .diagnostics: return "gauge.with.dots.needle.67percent"
             }
         }
 
@@ -46,6 +49,7 @@ final class NavMenu {
             case .backup: return .backup
             case .settings: return .settings
             case .about: return .about
+            case .diagnostics: return .diagnostics
             }
         }
     }
@@ -60,6 +64,11 @@ final class NavMenu {
     var request: Request?
     /// The menu's page you're on, if any (it's highlighted).
     private(set) var here: Item? = .home
+    /// Developer mode is on: Diagnostics is in the menu.
+    private(set) var developer = DeveloperMode.isOn
+
+    /// Developer mode was turned on or off.
+    func developerChanged() { developer = DeveloperMode.isOn }
     @ObservationIgnored private var serial = 0
 
     func open() { withAnimation(.easeOut(duration: 0.2)) { isOpen = true } }
@@ -187,6 +196,7 @@ struct MenuDrawer: View {
                     Divider().padding(.vertical, 8)
                     item(.settings)
                     item(.about)
+                    if menu.developer { item(.diagnostics) }
                 }
                 .padding(8)
             }

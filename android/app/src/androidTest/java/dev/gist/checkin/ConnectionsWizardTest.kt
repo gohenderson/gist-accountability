@@ -8,6 +8,7 @@ import androidx.test.espresso.assertion.ViewAssertions.doesNotExist
 import androidx.test.espresso.assertion.ViewAssertions.matches
 import androidx.test.espresso.matcher.RootMatchers.isDialog
 import androidx.test.espresso.matcher.ViewMatchers.isDisplayed
+import androidx.test.espresso.matcher.ViewMatchers.withSubstring
 import androidx.test.espresso.matcher.ViewMatchers.withText
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.hamcrest.Matchers.containsString
@@ -109,6 +110,53 @@ class ConnectionsWizardTest {
             onView(withText("Cancel the code")).inRoot(isDialog()).perform(click())
         }
         assertNotEquals("the code shown no longer works", shown, Devices(ctx).invitation()!!.first.code)
+    }
+
+    @Test
+    fun myDevicesLeftOverFromBeforeIsClearedWhenNobodyElseIsIn() {
+        val loc = GistFolder(ctx).devices()!!
+        Devices(ctx).setUp(loc)
+        val before = Devices(ctx).group
+        Devices(ctx).leave() // stopped syncing: the folder's still set up
+        assertNotNull(Devices.groupOf(LinkFolder.open(ctx, loc)))
+        page().use {
+            onView(tagged("new-connection")).perform(click())
+            tap("new-device")
+            tap("new-create")
+            if (withSyncthing) tap("new-manual")
+            onView(tagged("invite-qr")).inRoot(isDialog()).check(matches(isDisplayed()))
+            onView(withText("Cancel the code")).inRoot(isDialog()).perform(click())
+        }
+        val d = Devices(ctx)
+        assertNotNull(d.folder)
+        assertNotEquals("a new group", before, d.group)
+        assertEquals(d.group, Devices.groupOf(LinkFolder.open(ctx, loc)))
+    }
+
+    @Test
+    fun myDevicesStillInUseNamesThemAndCanStartOver() {
+        val loc = GistFolder(ctx).devices()!!
+        Devices(ctx).setUp(loc)
+        val f = LinkFolder.open(ctx, loc)
+        val tab = "tablet01"
+        LinkProtocol.writeHello(f, LinkHello(tab, "Tablet", LinkCrypto.newKeyPair().first))
+        File(loc, ".stfolder").mkdirs() // the sync app's own: it stays
+        Devices(ctx).leave()
+        page().use {
+            onView(tagged("new-connection")).perform(click())
+            tap("new-device")
+            tap("new-create")
+            if (withSyncthing) tap("new-manual")
+            onView(withText("Start My devices over?")).inRoot(isDialog()).check(matches(isDisplayed()))
+            onView(withSubstring("Tablet still syncs in My devices")).inRoot(isDialog()).check(matches(isDisplayed()))
+            tap("devices-start-over")
+            onView(tagged("invite-qr")).inRoot(isDialog()).check(matches(isDisplayed()))
+            onView(withText("Cancel the code")).inRoot(isDialog()).perform(click())
+        }
+        assertNotNull(Devices(ctx).folder)
+        assertNull("the tablet's files are gone", LinkProtocol.hello(f, tab))
+        assertTrue(File(loc, ".stfolder").isDirectory)
+        assertEquals("only this device, in the new group", listOf(Devices(ctx).name), Devices.othersIn(f))
     }
 
     /** The text of the view tagged [key] in a dialog. */

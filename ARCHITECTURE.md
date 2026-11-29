@@ -39,6 +39,20 @@ How Gist is put together, for anyone reading or changing the code. To build it, 
   files' times as the writer set them). Syncthing's own "last seen" only knows the devices it
   talks to directly, and a manual connection has none, so this works the same for a chain of
   devices and for both kinds of connection (`Devices.status`, `LinkProtocol.lastHeard`).
+- **Starting My devices over.** A device that stopped syncing leaves the folder's group
+  marker (`gist-devices.json`) behind. Making My devices again clears the leftovers when no
+  other device has a hello there (`Devices.othersIn`), or asks first; `Devices.startOver`
+  deletes Gist's files (not dot files, which belong to the sync app) and sets up a new group.
+  A device whose group id no longer matches the marker leaves at its next sync, keeping its
+  data, and stops sharing its automatic folder.
+- **Stopping syncing, then unsharing.** Leaving removes this device's files first; an
+  automatic folder is unshared about 20 seconds later (after a scan), so the deletions reach
+  the other devices and they stop listing it.
+- **Diagnostics** (`DiagnosticsActivity`, `DiagnosticsView`): developer mode is a device
+  setting (Android: the `~device` namespace in gist.db; iOS: UserDefaults). CPU use comes
+  from the process's CPU time between one-second samples (`Process.getElapsedCpuTime`;
+  `getrusage`); memory from PSS and the heaps (Android) or the footprint and
+  `os_proc_available_memory` (iOS); Syncthing's from its `/rest/system/status`.
 - **Profile pictures travel with the data.** To your devices as the item `p:picture`
   (`{"jpg", "at"}`, the later change wins, an empty one removes it); to each person as
   `~picture` among what you share with them, so their copy (and your other devices', which

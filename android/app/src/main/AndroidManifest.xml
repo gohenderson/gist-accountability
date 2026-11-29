@@ -138,6 +138,10 @@
             android:exported="false" />
 
         <activity
+            android:name=".DiagnosticsActivity"
+            android:exported="false" />
+
+        <activity
             android:name=".ThisDeviceActivity"
             android:exported="false" />
 
