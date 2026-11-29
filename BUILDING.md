@@ -110,7 +110,7 @@ cd ios && GIST_SYNCTHING=YES xcodegen generate
 
 ### On your iPhone or iPad, without a Mac
 
-Every run of the **iOS** workflow (Actions → iOS, for any change to `ios/` or `shared/`)
+Every run of the **Build: iOS** workflow (Actions → Build: iOS, for any change to `ios/` or `shared/`)
 builds **`Gist.ipa`**, unsigned, for real devices. Download it from the run's **Gist-ipa**
 artifact (it's a zip with `Gist.ipa` inside). Then sign and install it with your own Apple
 ID from a Windows PC or a Mac:

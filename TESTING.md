@@ -226,7 +226,7 @@ the phone you rely on for alarms.
 
 ## iPhone app
 
-The **iOS** workflow runs on macOS runners for pull requests that touch `ios/` or `shared/`
+The **Build: iOS** workflow runs on macOS runners for pull requests that touch `ios/` or `shared/`
 (or the Syncthing build):
 
 - **Syncthing for iOS:** builds `Gistsync.xcframework` from Syncthing's source with

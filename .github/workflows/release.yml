@@ -1,4 +1,4 @@
-name: Release
+name: "Release: Android"
 
 # The Android app. Two ways to release:
 #   - Actions → Release → Run workflow, enter a version like android-v1.0.0. If that tag

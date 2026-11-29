@@ -1,4 +1,4 @@
-name: Build
+name: "Build: Android"
 
 # The Android app: build, unit tests, lint, and UI tests on an emulator.
 # A first "changes" job checks whether anything Android-related changed (android/, shared/,
