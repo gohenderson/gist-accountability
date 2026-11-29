@@ -36,6 +36,8 @@ jobs:
     uses: ./.github/workflows/build.yml
     permissions:
       contents: read
+      security-events: write   # the build's CodeQL findings
+      actions: read
 
   release:
     name: Signed release APK
