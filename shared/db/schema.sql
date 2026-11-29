@@ -53,6 +53,8 @@ CREATE TABLE checkin (
     linked_gone INTEGER NOT NULL DEFAULT 0,
     linked_done_at INTEGER,
     updated_at INTEGER,
+    is_note INTEGER NOT NULL DEFAULT 0,
+    note_id TEXT,
     PRIMARY KEY (profile_id, id));
 
 CREATE TABLE checkin_trigger (

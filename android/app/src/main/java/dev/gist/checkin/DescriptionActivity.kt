@@ -47,6 +47,13 @@ class DescriptionActivity : BaseActivity() {
             gravity = if (editing) Gravity.CENTER else Gravity.START
             tag = "description-title"
         })
+        // Reading one of your notes: Edit opens it for editing.
+        intent.getStringExtra(EXTRA_EDIT)?.takeIf { !editing }?.let { id ->
+            bar.addWrapped(textButton("Edit") {
+                startActivity(edit(this, id))
+                finish()
+            }.apply { tag = "description-edit" })
+        }
         bar.addWrapped(textButton(if (editing) "Done" else "Close") { if (editing) done() else finish() }.apply {
             tag = if (editing) "description-done" else "description-close"
         })
@@ -143,13 +150,15 @@ class DescriptionActivity : BaseActivity() {
         const val EXTRA_ID = "checkinId"
         const val EXTRA_TITLE = "title"
         const val EXTRA_TEXT = "text"
+        const val EXTRA_EDIT = "editId"
         private const val STATE_TEXT = "text"
 
         /** Edit check-in [id]'s description, full screen (the result has the new text). */
         fun edit(context: Context, id: String) = Intent(context, DescriptionActivity::class.java).putExtra(EXTRA_ID, id)
 
-        /** Read [text] (titled [title]) full screen. */
-        fun read(context: Context, title: String, text: String) = Intent(context, DescriptionActivity::class.java)
-            .putExtra(EXTRA_TITLE, title).putExtra(EXTRA_TEXT, text)
+        /** Read [text] (titled [title]) full screen; with [editId] (one of yours), it can be edited. */
+        fun read(context: Context, title: String, text: String, editId: String? = null) =
+            Intent(context, DescriptionActivity::class.java)
+                .putExtra(EXTRA_TITLE, title).putExtra(EXTRA_TEXT, text).putExtra(EXTRA_EDIT, editId)
     }
 }

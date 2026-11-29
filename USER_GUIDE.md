@@ -79,13 +79,13 @@ Then tap a check-in's **Test** button (it rings in 10 seconds) and lock the phon
   - you can drag cards within a section;
   - drag a **group** by the ≡ on its header to move it above or below the others;
   - tap a group's header to collapse or expand it.
-- **Tasks · Backlog · Check-ins** are tabs at the top of the start page; the lit one is
-  shown. **Tasks** are active tasks, with the **Done tasks** button; **Backlog** is tasks
-  that are off; **Check-ins** are everything that isn't a task (they still ring while
-  another tab is shown). The start page opens on **Tasks**, the one that changes most,
-  whenever you come back to it.
+- **Tasks · Backlog · Check-ins · Notes** are tabs at the top of the start page; the lit one
+  is shown. **Tasks** are active tasks, with the **Done tasks** button; **Backlog** is tasks
+  that are off; **Check-ins** are everything that isn't a task or a note (they still ring
+  while another tab is shown); **Notes** are notes (see [Notes](#notes)). The start page opens
+  on **Tasks**, the one that changes most, whenever you come back to it.
 - **+**, to the right of the tabs, adds to the tab you're on: a check-in from the library,
-  a new active task, or a new backlog task.
+  a new active task, a new backlog task, or a new note.
 - **Sort** (in the same View menu) orders the check-ins, within each group when grouped:
   - **My order** (the default): as you've dragged them.
   - **Next alarm:** soonest ring first.
@@ -385,6 +385,23 @@ have already passed.
 
 Backups with a task, a time on a specific date or a pick-tasks step are version 5 (both
 apps read them); backups without them stay version 4.
+
+## Notes
+
+A note is something to keep and read: instructions, a list, how something's done. It has a
+name, a description (as long as you like), a category, and who it's shared with, and it
+never rings.
+
+- **Making one:** **+** on the Notes tab. Its page has only its details (no schedule,
+  steps or alarm); **⤢ Full screen** is the easiest way to write a long one.
+- **On the Notes tab:** each note folded shows its name and first line; open, the first
+  few lines, **Show all** (the whole of it, full screen, with **Edit**) and **Edit**.
+- **Pointing to one:** on a check-in's or task's page, **Note** picks one of your notes (or
+  **New note…**). Its card then shows **📄 See: Laundry rules**, opening the note full
+  screen. A deleted note just stops showing there.
+- **Shared:** notes go to your devices and to the people you share them with, like
+  everything else. A note someone shares with you is on your Notes tab, under their name;
+  a task they share that points to a note they share shows its **See:** too.
 
 ## History, scores and logging
 

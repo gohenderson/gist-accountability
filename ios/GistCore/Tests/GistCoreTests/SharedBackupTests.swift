@@ -106,6 +106,16 @@ final class SharedBackupTests: XCTestCase {
     }
 
     func testTasksImport() throws {
+        let notes = try Backup.parse(try sample("notes.yaml"))
+        var withNotes = GistData(checkins: [])
+        importAll(notes, into: &withNotes)
+        let rules = try XCTUnwrap(withNotes.checkin("note01"))
+        XCTAssertTrue(rules.isNote)
+        XCTAssertFalse(rules.isTask)
+        XCTAssertEqual(StartTab.notes.items(withNotes.checkins).map(\.id), ["note01"])
+        XCTAssertEqual(rules.description, "- Low heat. Never high heat.\n- One dryer sheet.")
+        XCTAssertEqual(withNotes.checkin("wash01")?.seeNote, "note01")
+
         let contents = try Backup.parse(try sample("tasks.yaml"))
         var data = GistData(checkins: [])
         importAll(contents, into: &data)

@@ -616,6 +616,18 @@ public struct Checkin: Equatable, Identifiable {
     public var linkedDoneAt: Int?
     /// When it was last changed (epoch ms): the later edit wins between your devices.
     public var updatedAt: Int?
+    /// A note: a name and a description (with a category, and shared like the rest), on the
+    /// Notes tab. It never rings: no triggers, steps or alarm ([Checkin.newNote]).
+    public var note: Bool = false
+    /// The note a check-in or task points to ("See: Laundry rules"), by id, or nil.
+    public var seeNote: String?
+
+    /// A new note: no triggers or steps, never rings.
+    public static func newNote(id: String = Ids.new(), name: String = "New note") -> Checkin {
+        var c = Checkin(id: id, name: name, times: [], enabled: false, soundUri: Checkin.quiet, commitment: Checkin.soft)
+        c.note = true
+        return c
+    }
 
     public static let assignMe = "me"
     public static let linkAnyone = "anyone"
@@ -670,6 +682,8 @@ public struct Checkin: Equatable, Identifiable {
     }
 
     public var isTask: Bool { task }
+    /// A note (never rings), not a check-in or task.
+    public var isNote: Bool { note }
     public var taskDone: Bool { task && doneAt != nil }
     /// A task that's off (and not done) waits in the backlog; on, it's active.
     public var inBacklog: Bool { task && !enabled && doneAt == nil }
@@ -730,6 +744,8 @@ public struct Checkin: Equatable, Identifiable {
         if linkedGone { o["linkedGone"] = .bool(true) }
         if let linkedDoneAt { o["linkedDoneAt"] = .int(linkedDoneAt) }
         if let updatedAt { o["updatedAt"] = .int(updatedAt) }
+        if note { o["note"] = .bool(true) }
+        if let seeNote { o["seeNote"] = .string(seeNote) }
         return .object(o)
     }
 
@@ -768,7 +784,7 @@ public struct Checkin: Equatable, Identifiable {
             voiceSource: o.string("voiceSource") == voiceClip ? voiceClip : voiceText,
             voiceText: o.string("voiceText"),
             voiceHeadphonesOnly: o.bool("voiceHeadphonesOnly", true),
-            task: o.bool("task", false),
+            task: o.bool("task", false) && !o.bool("note", false),
             doneAt: o.int("doneAt"),
             backlogAt: o.int("backlogAt"),
             description: o.string("description"),
@@ -783,6 +799,8 @@ public struct Checkin: Equatable, Identifiable {
         c.linkedGone = o.bool("linkedGone", false)
         c.linkedDoneAt = o.int("linkedDoneAt")
         c.updatedAt = o.int("updatedAt")
+        c.note = o.bool("note", false)
+        c.seeNote = o.string("seeNote").isEmpty ? nil : o.string("seeNote")
         return c
     }
 

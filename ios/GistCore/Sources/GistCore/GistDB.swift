@@ -13,7 +13,7 @@ import SQLite3
 ///   [DBPrefs] and [DBDefaults]); device-wide values are in app_state ([state]).
 public final class GistDB {
     public static let fileName = "gist.db"
-    public static let version = 1
+    public static let version = 2
     /// The first profile's id, and its name.
     public static let defaultProfile = ""
     public static let defaultProfileName = "Personal"
@@ -87,6 +87,15 @@ public final class GistDB {
                 for s in Self.schema { try exec(s) }
                 try exec("INSERT INTO profile (id, name, position) VALUES (?, ?, 0)",
                          [.text(Self.defaultProfile), .text(Self.defaultProfileName)])
+                try exec("PRAGMA user_version = \(Self.version)")
+            }
+        } else if v < Self.version {
+            try tx {
+                // Version 2: notes ("is_note") and a check-in's note ("note_id").
+                if v < 2 {
+                    try exec("ALTER TABLE checkin ADD COLUMN is_note INTEGER NOT NULL DEFAULT 0")
+                    try exec("ALTER TABLE checkin ADD COLUMN note_id TEXT")
+                }
                 try exec("PRAGMA user_version = \(Self.version)")
             }
         }
@@ -277,6 +286,8 @@ public final class GistDB {
             linked_gone INTEGER NOT NULL DEFAULT 0,
             linked_done_at INTEGER,
             updated_at INTEGER,
+            is_note INTEGER NOT NULL DEFAULT 0,
+            note_id TEXT,
             PRIMARY KEY (profile_id, id))
         """,
         """

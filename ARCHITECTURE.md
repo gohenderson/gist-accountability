@@ -52,6 +52,13 @@ How Gist is put together, for anyone reading or changing the code. To build it, 
 - **Stopping syncing, then unsharing.** Leaving removes this device's files first; an
   automatic folder is unshared about 20 seconds later (after a scan), so the deletions reach
   the other devices and they stop listing it.
+- **Notes are check-ins that never ring.** A note is a `Checkin` with `note` set (`is_note`
+  in the database, `"note": true` in JSON), made with no triggers or steps and the alarm off,
+  so everything that schedules or counts check-ins already leaves it alone; the start page
+  lists it on its own tab (`Store.onTab`, `StartTab.notes`) and its page shows only its
+  details. A check-in points to a note by id (`seeNote`; `note_id`); for one from a
+  connection, the id is theirs, so it's looked up among what that connection shares
+  (`Notes.of`). Older apps see a note as a check-in that's off, with no times.
 - **Full-screen descriptions** (`DescriptionActivity`; iOS `DescriptionViews.swift`): the
   edit page's box is a few lines that scroll inside a scrolling page, which is hard to drag,
   so a long description is edited (or read) on a page where the text is all there is. A

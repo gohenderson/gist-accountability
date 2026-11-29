@@ -57,9 +57,11 @@ struct DescriptionEditor: View {
 }
 
 /// A description, full screen, to read (Show all on a card): it scrolls, and can be selected.
+/// With [edit] (one of your notes), Edit opens it for editing.
 struct DescriptionReader: View {
     let title: String
     let text: String
+    var edit: (() -> Void)? = nil
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
@@ -76,6 +78,15 @@ struct DescriptionReader: View {
             .navigationTitle(title.isEmpty ? "Description" : title)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
+                if let edit {
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button("Edit") {
+                            dismiss()
+                            edit()
+                        }
+                        .accessibilityIdentifier("description-edit")
+                    }
+                }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Close") { dismiss() }.accessibilityIdentifier("description-close")
                 }
@@ -91,6 +102,7 @@ struct CardDescription: View {
     let text: String
     var lines = 4
     let id: String
+    var edit: (() -> Void)? = nil
     @State private var cut = false
     @State private var reading = false
 
@@ -119,6 +131,25 @@ struct CardDescription: View {
                     .accessibilityIdentifier("show-all:\(id)")
             }
         }
-        .sheet(isPresented: $reading) { DescriptionReader(title: title, text: text) }
+        .sheet(isPresented: $reading) { DescriptionReader(title: title, text: text, edit: edit) }
+    }
+}
+
+/// "See: Laundry rules": the note a check-in points to, opened full screen (with [edit], one of
+/// yours, it can be edited from there).
+struct NoteLink: View {
+    let note: Checkin
+    let id: String
+    let edit: (() -> Void)?
+    @State private var reading = false
+
+    var body: some View {
+        Button { reading = true } label: {
+            Label("See: \(note.name)", systemImage: "doc.text")
+                .font(.subheadline)
+        }
+        .buttonStyle(.borderless)
+        .accessibilityIdentifier("see-note:\(id)")
+        .sheet(isPresented: $reading) { DescriptionReader(title: note.name, text: note.description, edit: edit) }
     }
 }
