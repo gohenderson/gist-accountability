@@ -1,13 +1,19 @@
 name: "Build: Android"
 
-# The Android app: build, unit tests, lint, and UI tests on an emulator.
+# The Android app: build, unit tests, lint, CodeQL on the Kotlin code, and UI tests on an
+# emulator. CodeQL watches the debug build itself (it has to see the Kotlin compiler at
+# work), so nothing is built twice; findings show under Security → Code scanning.
 # A first "changes" job checks whether anything Android-related changed (android/, shared/,
 # .github/); if not (say, a docs-only or iOS-only PR), the jobs report as skipped, which
 # still satisfies required checks.
 
 # Runs on pull requests (before merging), not on pushes to main; a release runs it again.
+# Weekly, on main, it runs again without the UI tests, so new CodeQL checks reach code
+# that hasn't changed.
 on:
   pull_request:
+  schedule:
+    - cron: "17 13 * * 1"   # Mondays 13:17 UTC (before the Security report)
   workflow_dispatch:
   workflow_call:   # the Release workflow runs this first and only releases if it passes
 
@@ -122,7 +128,11 @@ jobs:
     needs: [changes, syncthing]
     if: needs.changes.outputs.android == 'true'
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 40
+    permissions:
+      contents: read
+      security-events: write   # CodeQL's findings
+      actions: read
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -159,8 +169,24 @@ jobs:
           echo "ANDROID_HOME=${ANDROID_HOME:-<unset>}"
           ls "$ANDROID_HOME/platforms" "$ANDROID_HOME/build-tools" || echo "::warning::Android SDK listing failed"
 
+      - name: Initialize CodeQL (Kotlin)
+        uses: github/codeql-action/init@33d7b85da1a04171e211befe2c739303b9a4c066 # v4
+        with:
+          languages: java-kotlin
+          build-mode: manual
+          queries: security-extended
+
+      # Watched by CodeQL: every Kotlin file is compiled here, in this process (no build
+      # cache, no daemons left behind still being watched).
       - name: Build debug APK
-        run: bash .github/scripts/run-gradle.sh assembleDebug
+        run: >-
+          bash .github/scripts/run-gradle.sh assembleDebug --no-daemon --no-build-cache --rerun-tasks
+          -Pkotlin.compiler.execution.strategy=in-process
+
+      - name: CodeQL analysis (Kotlin)
+        uses: github/codeql-action/analyze@33d7b85da1a04171e211befe2c739303b9a4c066 # v4
+        with:
+          category: "/language:java-kotlin"
 
       - name: Syncthing is in the debug APK
         run: |
@@ -267,7 +293,7 @@ jobs:
   ui-tests:
     name: UI tests (emulator)
     needs: [changes, syncthing]
-    if: needs.changes.outputs.android == 'true'
+    if: needs.changes.outputs.android == 'true' && github.event_name != 'schedule'
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:
