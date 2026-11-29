@@ -529,7 +529,6 @@ struct ConnectionsView: View {
 
     /// You've a name to show them; asks for it if not, then [then].
     private func withName(_ then: @escaping () -> Void) {
-        saveNames()
         if !model.linkName.trimmingCharacters(in: .whitespaces).isEmpty { return then() }
         myName = ""
         afterName = then
