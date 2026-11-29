@@ -27,7 +27,7 @@ class DescriptionActivity : BaseActivity() {
 
     private val checkinId: String? get() = intent.getStringExtra(EXTRA_ID)
     private val editing: Boolean get() = checkinId != null
-    private var field: EditText? = null
+    private var editor: EditText? = null
     private var original = ""
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -58,7 +58,7 @@ class DescriptionActivity : BaseActivity() {
             hint = "Description: what it's about, notes"
             gravity = Gravity.TOP or Gravity.START
             setText(savedInstanceState?.getString(STATE_TEXT) ?: original)
-            field = this
+            editor = this
         } else TextView(this).apply {
             text = original
             setTextIsSelectable(true)
@@ -94,7 +94,7 @@ class DescriptionActivity : BaseActivity() {
             window.setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
         }
         if (editing && savedInstanceState == null) {
-            field?.let { f ->
+            editor?.let { f ->
                 f.requestFocus()
                 f.setSelection(f.text.length)
             }
@@ -103,14 +103,14 @@ class DescriptionActivity : BaseActivity() {
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
-        field?.let { outState.putString(STATE_TEXT, it.text.toString()) }
+        editor?.let { outState.putString(STATE_TEXT, it.text.toString()) }
     }
 
-    private val changed: Boolean get() = field?.text?.toString()?.trim().orEmpty() != original.trim()
+    private val changed: Boolean get() = editor?.text?.toString()?.trim().orEmpty() != original.trim()
 
     private fun done() {
         val id = checkinId ?: return finish()
-        val text = field?.text?.toString()?.trim().orEmpty()
+        val text = editor?.text?.toString()?.trim().orEmpty()
         Store(this).updateCheckin(id) { it.copy(description = text) }
         setResult(RESULT_OK, Intent().putExtra(EXTRA_TEXT, text))
         finish()
