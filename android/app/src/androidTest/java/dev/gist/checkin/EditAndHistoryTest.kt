@@ -211,6 +211,52 @@ class EditCheckinTest {
     }
 
     @Test
+    fun aDescriptionCanBeEditedFullScreen() {
+        val long = "Steps:\n" + (1..60).joinToString("\n") { "- step $it" }
+        TestEnv.reset(listOf(TestEnv.checkin("c", "Laundry").copy(description = long)))
+        open("c").use {
+            onView(tagged("description-full-screen")).perform(scrollTo(), click())
+            TestEnv.eventually { onView(tagged("description-text")).check(matches(isDisplayed())) }
+            onView(tagged("description-title")).check(matches(withText("Laundry")))
+            onView(tagged("description-text")).check(matches(withText(long)))
+            // It scrolls on its own: the whole page is the text.
+            onView(tagged("description-text")).check { v, _ -> assertTrue("scrolls", v.canScrollVertically(1)) }
+            // Cancel drops the change.
+            onView(tagged("description-text")).perform(replaceText("Nothing"), closeSoftKeyboard())
+            onView(tagged("description-cancel")).perform(click())
+            TestEnv.eventually { onView(tagged("checkin-description")).check(matches(withText(long))) }
+            assertEquals(long, TestEnv.store.checkin("c")!!.description)
+            // Done keeps it, and the box on the edit page shows it.
+            onView(tagged("description-full-screen")).perform(scrollTo(), click())
+            TestEnv.eventually { onView(tagged("description-text")).check(matches(isDisplayed())) }
+            onView(tagged("description-text")).perform(replaceText("Short now.\nTwo lines."), closeSoftKeyboard())
+            onView(tagged("description-done")).perform(click())
+            TestEnv.eventually { onView(tagged("checkin-description")).check(matches(withText("Short now.\nTwo lines."))) }
+        }
+        assertEquals("Short now.\nTwo lines.", TestEnv.store.checkin("c")!!.description)
+    }
+
+    @Test
+    fun aLongDescriptionOnACardHasShowAll() {
+        val long = "Steps:\n" + (1..60).joinToString("\n") { "- step $it" }
+        TestEnv.reset(listOf(TestEnv.checkin("c", "Laundry").copy(description = long), TestEnv.checkin("s", "Short").copy(description = "Just this.")))
+        TestEnv.store.expandedCheckin = "c"
+        ActivityScenario.launch(MainActivity::class.java).use {
+            TestEnv.eventually { onView(tagged("show-all:c")).perform(scrollTo()).check(matches(isDisplayed())) }
+            onView(tagged("show-all:c")).perform(click())
+            TestEnv.eventually { onView(tagged("description-text")).check(matches(withText(long))) }
+            onView(tagged("description-close")).perform(click())
+        }
+        // A short one fits: no Show all.
+        TestEnv.store.startTab = Store.TAB_CHECKINS
+        TestEnv.store.expandedCheckin = "s"
+        ActivityScenario.launch(MainActivity::class.java).use {
+            TestEnv.eventually { onView(tagged("description:s")).perform(scrollTo()).check(matches(isDisplayed())) }
+            onView(tagged("show-all:s")).check(matches(org.hamcrest.Matchers.not(isDisplayed())))
+        }
+    }
+
+    @Test
     fun sectionsOpenOneAtATime() {
         TestEnv.reset(listOf(TestEnv.checkin("c", "Noon")))
         open("c").use {

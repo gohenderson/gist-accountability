@@ -19,6 +19,7 @@ import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.Switch
+import android.widget.TextView
 import android.widget.Toast
 
 /** Check-in settings, question editors, and history. */
@@ -228,16 +229,34 @@ class MainActivity : BaseActivity() {
         sv.restoreScroll(oldY)
     }
 
+    /**
+     * "Show all" under a description that doesn't fit in [text]'s few lines: the whole of it,
+     * full screen. Hidden until the text is laid out and found cut short.
+     */
+    private fun showAll(text: TextView, title: String, description: String, key: String): View =
+        textButton("Show all") { startActivity(DescriptionActivity.read(this, title, description)) }.apply {
+            tag = key
+            gravity = android.view.Gravity.START or android.view.Gravity.CENTER_VERTICAL
+            visibility = View.GONE
+            text.post {
+                val l = text.layout ?: return@post
+                val cut = l.lineCount > text.maxLines || (l.lineCount > 0 && l.getEllipsisCount(l.lineCount - 1) > 0)
+                if (cut) visibility = View.VISIBLE
+            }
+        }
+
     /** Something a connection shares with you: its name, description and when it's set for. Read-only. */
     private fun sharedCard(l: Link, c: Checkin) = card().apply {
         tag = "shared:${l.id}:${c.id}"
         add(label(c.name, TITLE_SIZE, bold = true))
         add(muted(CheckinText.oneLine(c)), dp(2))
         if (c.description.isNotBlank()) {
-            add(label(c.description, 15f).apply {
+            val text = label(c.description, 15f).apply {
                 maxLines = DESCRIPTION_LINES
                 ellipsize = android.text.TextUtils.TruncateAt.END
-            }, dp(8))
+            }
+            add(text, dp(8))
+            add(showAll(text, c.name, c.description, "show-all:${l.id}:${c.id}"))
         }
         val who = l.peerName.ifEmpty { "someone" }
         add(muted("From $who" + (if (c.category.isNotBlank()) " · ${c.category}" else ""), 13f), dp(6))
@@ -495,11 +514,13 @@ class MainActivity : BaseActivity() {
         }
         // Its description: the first few lines (all of it is on its page).
         if (c.description.isNotBlank()) {
-            card.add(label(c.description, 15f).apply {
+            val text = label(c.description, 15f).apply {
                 maxLines = DESCRIPTION_LINES
                 ellipsize = android.text.TextUtils.TruncateAt.END
                 tag = "description:${c.id}"
-            }, dp(8))
+            }
+            card.add(text, dp(8))
+            card.add(showAll(text, c.name, c.description, "show-all:${c.id}"))
         }
 
         if (c.soft) {

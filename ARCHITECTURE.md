@@ -48,6 +48,11 @@ How Gist is put together, for anyone reading or changing the code. To build it, 
 - **Stopping syncing, then unsharing.** Leaving removes this device's files first; an
   automatic folder is unshared about 20 seconds later (after a scan), so the deletions reach
   the other devices and they stop listing it.
+- **Full-screen descriptions** (`DescriptionActivity`; iOS `DescriptionViews.swift`): the
+  edit page's box is a few lines that scroll inside a scrolling page, which is hard to drag,
+  so a long description is edited (or read) on a page where the text is all there is. A
+  card's **Show all** appears only when its few lines cut the description short (measured
+  after layout).
 - **Diagnostics** (`DiagnosticsActivity`, `DiagnosticsView`): developer mode is a device
   setting (Android: the `~device` namespace in gist.db; iOS: UserDefaults). CPU use comes
   from the process's CPU time between one-second samples (`Process.getElapsedCpuTime`;

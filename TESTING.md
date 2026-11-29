@@ -216,6 +216,8 @@ the phone you rely on for alarms.
 - **Starting My devices over** (`DevicesTest`, `ConnectionsWizardTest`): leftovers cleared
   when nobody else is in; other devices named, with Start over; dot files kept; a device
   whose group was started over elsewhere stops syncing and keeps its data.
+- **Full-screen descriptions** (`EditAndHistoryTest`): editing full screen (Cancel drops,
+  Done keeps, the box shows it), and Show all only on a card whose description is cut short.
 - **Diagnostics** (`NavDrawerTest`, unit `DiagnosticsTest`): seven taps on About's header
   turn developer mode on, the page fills in, and turning it off takes it from the menu; CPU
   shares, sizes and durations.

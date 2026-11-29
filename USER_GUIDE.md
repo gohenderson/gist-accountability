@@ -63,7 +63,8 @@ Then tap a check-in's **Test** button (it rings in 10 seconds) and lock the phon
     that isn't a button or switch) to open it; whichever was open folds. Tap the open one to
     fold it too. New ones start folded, and switching tabs folds whichever was open, as
     does leaving the start page (for another page, or your phone's home screen). An
-    open card shows the first few lines of its **Description**.
+    open card shows the first few lines of its **Description**, and **Show all** when there's
+    more: the whole of it, full screen, to read and copy.
   - **Drag a card by its ≡ handle** to put your check-ins in your own order.
 - **View** (above the list, on every tab) holds both how the list is
   grouped and how it's sorted. Each choice applies right away. The button shows the
@@ -133,7 +134,10 @@ open one at a time, like the start page: tap a card's title to open it (the open
 **Details** is open to start.
 
 - **Details:** **Name**, **Description** (as many lines as you like), **Time commitment**
-  (from **A few minutes** to **A few months**, or not set) and **Category**.
+  (from **A few minutes** to **A few months**, or not set) and **Category**. **⤢ Full
+  screen**, under the description, edits it on a page of its own: the text fills the screen
+  and scrolls (with a scrollbar), above the keyboard. **Done** keeps your changes; **Cancel**
+  drops them (Back asks). On one from a connection it's **⤢ Read it all**.
 - **Schedule:** on/off, **One-time task**, its triggers (see [Triggers](#triggers)), and
   **"About yesterday"**, which logs answers to the previous day (see below). It shows when
   it rings next.

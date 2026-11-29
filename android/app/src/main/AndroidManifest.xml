@@ -138,6 +138,11 @@
             android:exported="false" />
 
         <activity
+            android:name=".DescriptionActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+
+        <activity
             android:name=".DiagnosticsActivity"
             android:exported="false" />
 
