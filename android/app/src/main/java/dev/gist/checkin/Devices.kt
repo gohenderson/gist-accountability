@@ -15,7 +15,8 @@ import java.util.Base64
  * they share one key: the first device makes it; each device that joins gets it from any
  * device already in, sealed with a key only the two of them can work out (ECDH). Each device
  * publishes everything it has (check-ins "c:<id>", deletions "d:<id>", each day's answers
- * "r:<day>", the order of your list "o:list", each shared setting "s:<key>") as numbered
+ * "r:<day>", the order of your list "o:list", each shared setting "s:<key>", the profile's
+ * picture "p:picture") as numbered
  * changes plus a snapshot. The later reorder wins, and the later change of each setting
  * (Store.SYNCED_SETTINGS; Ring on this device and the like stay per device).
  *
@@ -53,6 +54,9 @@ class Devices(
     var name: String
         get() = prefs.getString(K_NAME, null) ?: android.os.Build.MODEL ?: "This device"
         set(v) { prefs.edit().putString(K_NAME, v.trim().ifEmpty { null }).commit() }
+
+    /** Whether you've named this device (else it goes by the phone's model). */
+    val named: Boolean get() = !prefs.getString(K_NAME, null).isNullOrEmpty()
 
     /** The other devices in the folder: side → (name, code to compare). Not ones that left or were removed. */
     fun others(): List<Triple<String, String, String?>> {
@@ -390,6 +394,11 @@ class Devices(
         store.syncedSettings().forEach { (k, v) -> out["s:$k"] = JSONObject().put("v", v.first).put("at", v.second).toString() }
         out.putAll(DeviceMedia(context, prefs, epoch).items())
         out.putAll(Connections(context).deviceItems(side, name))
+        val pictureAt = ProfilePicture.changedAt(context, Profiles.of(context))
+        if (pictureAt > 0) {
+            val jpeg = ProfilePicture.shared(context)
+            out[PICTURE] = JSONObject().put("jpg", jpeg?.let { b64.encodeToString(it) } ?: "").put("at", pictureAt).toString()
+        }
         return out
     }
 
@@ -425,6 +434,13 @@ class Devices(
         var changed = false
         // Connections kept on your other devices (or taken over from this one).
         if (Connections(context).takeDeviceItems(items, side)) changed = true
+        // The profile's picture: the later change wins (an empty one was removed).
+        val picture = items[PICTURE]?.let { runCatching { JSONObject(it) }.getOrNull() }
+        if (picture != null) {
+            val text = picture.optString("jpg")
+            val jpeg = if (text.isEmpty()) null else runCatching { unb64.decode(text) }.getOrNull()
+            if ((text.isEmpty() || jpeg != null) && ProfilePicture.take(context, jpeg, picture.optLong("at", 0))) changed = true
+        }
         // Settings: the later change of each wins.
         items.filterKeys { it.startsWith("s:") }.forEach { (k, json) ->
             val o = try { JSONObject(json) } catch (e: Exception) { return@forEach }
@@ -506,6 +522,8 @@ class Devices(
         private val SYNC = Any()
 
         private const val ORDER = "o:list"
+        /** The profile's picture, "p:picture": {"jpg": base64 JPEG, or "" when removed, "at"}. */
+        const val PICTURE = "p:picture"
         private val CHANGE = Regex("\\d{6}\\.gist")
 
         /** The key in a let-in file: just the key (older devices), or JSON with its generation. */

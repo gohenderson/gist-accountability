@@ -6,7 +6,7 @@ import android.content.Intent
 import android.text.InputType
 import android.widget.EditText
 
-/** Switching, adding, renaming and deleting profiles (start page and Settings). */
+/** Switching, adding, renaming and deleting profiles (the menu and the profile page). */
 object ProfileUi {
     /** Opens profile [id]: the start page again, from scratch, in that profile. */
     fun switchTo(activity: Activity, id: String) {
@@ -17,23 +17,6 @@ object ProfileUi {
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
         )
         activity.finish()
-    }
-
-    /** Which profile to switch to, or a new one. */
-    fun pick(activity: Activity) {
-        val all = Profiles.all(activity)
-        val current = Profiles.current(activity)
-        val options = all.map { p ->
-            DialogOption(p.name, waitingText(activity, p.id), "profile:${p.id.ifEmpty { "default" }}")
-        } + DialogOption("New profile…", "Starts empty: its own check-ins, tasks, settings and Gist folder.", "new-profile")
-        activity.pickDialog("Profile", options, selected = all.indexOfFirst { it.id == current },
-            message = "Every profile's alarms ring, whichever one you're on.") { i ->
-            if (i < all.size) {
-                if (all[i].id != current) switchTo(activity, all[i].id)
-            } else {
-                add(activity) { switchTo(activity, it.id) }
-            }
-        }
     }
 
     /** "2 waiting", for a profile with check-ins waiting to be answered; else null. */

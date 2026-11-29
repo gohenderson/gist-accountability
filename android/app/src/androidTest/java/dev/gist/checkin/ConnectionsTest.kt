@@ -274,6 +274,77 @@ class ConnectionsTest {
         assertFalse(links.get(link.id)!!.shown)
     }
 
+    private fun jpeg(color: Int): ByteArray {
+        val b = android.graphics.Bitmap.createBitmap(64, 64, android.graphics.Bitmap.Config.ARGB_8888).apply { eraseColor(color) }
+        return java.io.ByteArrayOutputStream().also { b.compress(android.graphics.Bitmap.CompressFormat.JPEG, 90, it) }.toByteArray()
+    }
+
+    @Test
+    fun profilePicturesGoBothWaysAndShowOnTheirCard() {
+        TestEnv.reset(listOf(TestEnv.checkin("c", "Daily")))
+        val red = android.graphics.Bitmap.createBitmap(ProfilePicture.SIDE, ProfilePicture.SIDE, android.graphics.Bitmap.Config.ARGB_8888)
+            .apply { eraseColor(android.graphics.Color.RED) }
+        ProfilePicture.save(TestEnv.ctx, Profiles.DEFAULT, red)
+        val link = links.invite(dir.path)
+        val jess = Peer()
+        val key = jessJoins(jess, link)
+        links.sync()
+        // Yours goes to her, with what you share.
+        val (_, got) = LinkProtocol.receive(FileFolder(dir), link.id, link.side, key, 0, emptyMap())
+        val mine = java.util.Base64.getDecoder().decode(JSONObject(got.getValue(Connections.PICTURE_KEY)).getString("jpg"))
+        val pixel = ProfilePicture.decode(mine)!!.getPixel(10, 10)
+        assertTrue("red", android.graphics.Color.red(pixel) > 200 && android.graphics.Color.blue(pixel) < 60)
+        // Hers comes to you: on her card, not among what she shares.
+        val hers = mapOf(Connections.PICTURE_KEY to JSONObject().put("jpg", java.util.Base64.getEncoder().encodeToString(jpeg(android.graphics.Color.BLUE))).toString())
+        LinkProtocol.publish(FileFolder(dir), link.id, jess.side, key, 1, hers, emptyList(), hers)
+        links.sync()
+        val l = links.all.single()
+        assertTrue(links.shared(l).isEmpty())
+        val theirs = links.picture(l)!!.getPixel(10, 10)
+        assertTrue("blue", android.graphics.Color.blue(theirs) > 200 && android.graphics.Color.red(theirs) < 60)
+        ActivityScenario.launch<ConnectionsActivity>(ConnectionsActivity.intent(TestEnv.ctx)).use { s ->
+            s.onActivity { a ->
+                assertTrue(a.window.decorView.findViewWithTag<AvatarView>("link:${link.id}:avatar").showsPicture)
+            }
+        }
+        // Too big a picture is ignored.
+        val huge = mapOf(Connections.PICTURE_KEY to JSONObject().put("jpg", java.util.Base64.getEncoder().encodeToString(ByteArray(ProfilePicture.MAX_BYTES + 1))).toString())
+        LinkProtocol.publish(FileFolder(dir), link.id, jess.side, key, 2, huge, emptyList(), huge)
+        links.sync()
+        assertNull(links.picture(links.all.single()))
+    }
+
+    @Test
+    fun theSetupLinkAsksForYourNameThenThisDevicesName() {
+        TestEnv.reset(emptyList())
+        links.myName = ""
+        Devices(TestEnv.ctx).name = ""
+        ActivityScenario.launch<ConnectionsActivity>(ConnectionsActivity.intent(TestEnv.ctx)).use { s ->
+            onView(tagged("setup-link:text")).check(matches(withText("Set your name ›")))
+            s.onActivity { a ->
+                val col = a.window.decorView.findViewWithTag<android.view.View>("setup-link")
+                val button = a.window.decorView.findViewWithTag<android.view.View>("new-connection")
+                assertTrue("above + New connection", IntArray(2).also { col.getLocationOnScreen(it) }[1] <
+                    IntArray(2).also { button.getLocationOnScreen(it) }[1])
+            }
+            onView(tagged("setup-link")).perform(click())
+            TestEnv.eventually { onView(tagged("my-name")).check(matches(isDisplayed())) }
+            onView(tagged("my-name")).perform(androidx.test.espresso.action.ViewActions.replaceText("Alex"))
+            androidx.test.espresso.Espresso.closeSoftKeyboard()
+            androidx.test.espresso.Espresso.pressBack()
+            TestEnv.eventually { onView(tagged("setup-link:text")).check(matches(withText("Name this device ›"))) }
+            assertEquals("Alex", links.myName)
+            onView(tagged("setup-link")).perform(click())
+            TestEnv.eventually { onView(tagged("device-name")).check(matches(isDisplayed())) }
+            onView(tagged("device-name")).perform(androidx.test.espresso.action.ViewActions.replaceText("Pixel"))
+            androidx.test.espresso.Espresso.closeSoftKeyboard()
+            androidx.test.espresso.Espresso.pressBack()
+            TestEnv.eventually { onView(tagged("new-connection")).check(matches(isDisplayed())) }
+            onView(tagged("setup-link")).check(doesNotExist())
+        }
+        assertEquals("Pixel", Devices(TestEnv.ctx).name)
+    }
+
     @Test
     fun shareWithOnACheckinsPage() {
         TestEnv.reset(listOf(TestEnv.checkin("c", "Daily")))

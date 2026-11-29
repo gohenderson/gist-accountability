@@ -56,6 +56,7 @@ object TestEnv {
         Profiles.setCurrent(ctx, Profiles.DEFAULT)
         Profiles.all(ctx).filter { it.id != Profiles.DEFAULT }.forEach { Profiles.remove(ctx, it.id) }
         ProfilePicture.remove(ctx, Profiles.DEFAULT)
+        Profiles.prefs(ctx, "picture").edit().clear().commit()
         Profiles.rename(ctx, Profiles.DEFAULT, Profiles.DEFAULT_NAME)
         Store(ctx).checkins.forEach { AlarmScheduler.cancel(ctx, it.id) }
         ctx.stopService(Intent(ctx, AlarmService::class.java))
@@ -64,6 +65,8 @@ object TestEnv {
         ctx.getSystemService(NotificationManager::class.java).cancelAll()
         Store(ctx).wipe()
         val s = Store(ctx)
+        // Home opens on Tasks; most tests are about check-ins, so they start there.
+        s.startTab = Store.TAB_CHECKINS
         s.checkins = checkins
         s.pending = pending
         // Answers go to the first check-in at 12:00 (TestEnv.checkin's time).

@@ -107,7 +107,8 @@ class NavDrawerTest {
             }
         }
         goes("connections", "Connections")
-        goes("settings", "Settings")
+        goes("this-device", "This device")
+        goes("settings", "Profile settings")
         goes("about", "About Gist")
         main().use {
             openMenu()
@@ -130,6 +131,8 @@ class NavDrawerTest {
         }
         has(android.content.Intent(ctx, SettingsActivity::class.java))
         has(ConnectionsActivity.intent(ctx))
+        has(ThisDeviceActivity.intent(ctx))
+        has(ProfileActivity.intent(ctx))
         has(BackupActivity.intent(ctx))
         has(AboutActivity.intent(ctx))
         has(HistoryActivity.intent(ctx, "c"))
@@ -168,10 +171,12 @@ class NavDrawerTest {
     }
 
     @Test
-    fun settingsKeepsAppearanceTheAlarmAndProfilesOnly() {
+    fun profileSettingsKeepAppearanceAndTheAlarmOnly() {
         ActivityScenario.launch<SettingsActivity>(android.content.Intent(ctx, SettingsActivity::class.java)).use {
+            onView(withText("Profile settings")).check(matches(isDisplayed()))
             onView(withText("Dark")).check(matches(isDisplayed()))
-            onView(tagged("profiles")).perform(scrollTo()).check(matches(isDisplayed()))
+            androidx.test.espresso.Espresso.onView(tagged("profiles"))
+                .check(androidx.test.espresso.assertion.ViewAssertions.doesNotExist())
             androidx.test.espresso.Espresso.onView(tagged("connections"))
                 .check(androidx.test.espresso.assertion.ViewAssertions.doesNotExist())
             androidx.test.espresso.Espresso.onView(tagged("about"))
@@ -193,7 +198,7 @@ class NavDrawerTest {
         }
         main().use { scenario ->
             onView(tagged("profile")).check(matches(androidx.test.espresso.matcher.ViewMatchers
-                .withContentDescription("Profile: Work. Switch profile")))
+                .withContentDescription("Profile: Work. Open the profile")))
             scenario.onActivity { a ->
                 val v = a.window.decorView.findViewWithTag<AvatarView>("profile")
                 assertEquals("W", v.initial)
@@ -239,8 +244,8 @@ class NavDrawerTest {
                 assertTrue(a.window.decorView.findViewWithTag<AvatarView>("profile").showsPicture)
             }
         }
-        // Settings can take it away again.
-        ActivityScenario.launch<SettingsActivity>(android.content.Intent(ctx, SettingsActivity::class.java)).use {
+        // The profile page can take it away again.
+        ActivityScenario.launch<ProfileActivity>(ProfileActivity.intent(ctx)).use {
             onView(tagged("profile-picture:default")).perform(scrollTo(), click())
             onView(tagged("picture-remove")).inRoot(isDialog()).perform(click())
             TestEnv.eventually { assertFalse(ProfilePicture.has(ctx, Profiles.DEFAULT)) }

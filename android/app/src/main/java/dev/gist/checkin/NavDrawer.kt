@@ -236,9 +236,10 @@ class NavDrawer(private val activity: Activity) {
             Intent(a, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
         }
         item("⇄", "Connections", "connections", ConnectionsActivity::class.java) { ConnectionsActivity.intent(a) }
+        item("📱", "This device", "this-device", ThisDeviceActivity::class.java) { ThisDeviceActivity.intent(a) }
         item("⤓", "Backup", "backup", BackupActivity::class.java) { BackupActivity.intent(a) }
         divider()
-        item("⚙", "Settings", "settings", SettingsActivity::class.java) { Intent(a, SettingsActivity::class.java) }
+        item("⚙", "Profile settings", "settings", SettingsActivity::class.java) { Intent(a, SettingsActivity::class.java) }
         item("ⓘ", "About · Donate", "about", AboutActivity::class.java) { AboutActivity.intent(a) }
 
         val listScroll = ScrollView(a).apply { addView(list) }
@@ -261,6 +262,6 @@ class NavDrawer(private val activity: Activity) {
         private const val DURATION = 200L
         /** The pages the menu opens. */
         private val TOP = setOf<Class<*>>(MainActivity::class.java, ConnectionsActivity::class.java,
-            BackupActivity::class.java, SettingsActivity::class.java, AboutActivity::class.java)
+            ThisDeviceActivity::class.java, BackupActivity::class.java, SettingsActivity::class.java, AboutActivity::class.java)
     }
 }

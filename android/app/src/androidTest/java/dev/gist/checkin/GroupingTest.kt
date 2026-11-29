@@ -461,8 +461,36 @@ class GroupingTest {
             TestEnv.eventually { TestEnv.openSection(CheckinEditActivity.SECTION_SCHEDULE) }
             TestEnv.eventually { onView(tagged("task-backlog")).check(matches(isDisplayed())) }
         }
-        assertEquals(Store.TAB_BACKLOG, TestEnv.store.startTab)
+        assertEquals("left the start page: back to the first tab", Store.TAB_TASKS, TestEnv.store.startTab)
         assertEquals(1, TestEnv.store.checkins.count { it.id !in setOf("c", "t", "b", "d") && it.inBacklog })
+    }
+
+    @Test
+    fun theTabsAreTasksBacklogThenCheckinsAndLeavingHomeFoldsEverything() {
+        TestEnv.reset(listOf(TestEnv.checkin("c", "Daily"), TestEnv.checkin("t", "Task").copy(task = true, times = emptyList())))
+        TestEnv.store.startTab = Store.TAB_CHECKINS
+        TestEnv.store.expandedCheckin = "c"
+        ActivityScenario.launch<MainActivity>(Intent(TestEnv.ctx, MainActivity::class.java)).use { s ->
+            // The tabs, left to right: Tasks, Backlog, Check-ins.
+            s.onActivity { a ->
+                val x = listOf("tasks", "backlog", "checkins").map { k ->
+                    val v = a.window.decorView.findViewWithTag<android.view.View>("tab:$k")
+                    IntArray(2).also { v.getLocationOnScreen(it) }[0]
+                }
+                assertEquals(x.sorted(), x)
+            }
+            onView(tagged("card:c")).check(matches(isDisplayed()))
+            // Away and back (the edit page, the menu's Home): Tasks, nothing open.
+            s.moveToState(androidx.lifecycle.Lifecycle.State.CREATED)
+            assertNull(TestEnv.store.expandedCheckin)
+            assertEquals(Store.TAB_TASKS, TestEnv.store.startTab)
+            s.moveToState(androidx.lifecycle.Lifecycle.State.RESUMED)
+            onView(tagged("checkin-title:t")).check(matches(isDisplayed()))
+            onView(tagged("card:t")).check(doesNotExist())
+        }
+        // A new start: Tasks too.
+        TestEnv.store.wipe()
+        assertEquals(Store.TAB_TASKS, TestEnv.store.startTab)
     }
 
     @Test
@@ -499,12 +527,12 @@ class GroupingTest {
             onView(tagged("menu")).check(isCompletelyLeftOf(withText("Gist")))
             onView(withText(java.time.LocalDate.now().format(java.time.format.DateTimeFormatter.ofPattern("EEEE, MMMM d"))))
                 .check(doesNotExist())
-            onView(tagged("profile")).check(matches(withContentDescription("Profile: Personal. Switch profile")))
+            onView(tagged("profile")).check(matches(withContentDescription("Profile: Personal. Open the profile")))
             onView(tagged("drawer")).check(doesNotExist())
             onView(tagged("menu")).perform(click())
             TestEnv.eventually { onView(tagged("nav:settings")).check(matches(isDisplayed())) }
             onView(tagged("nav:settings")).perform(click())
-            TestEnv.eventually { onView(withText("Settings")).check(matches(isDisplayed())) }
+            TestEnv.eventually { onView(withText("Profile settings")).check(matches(isDisplayed())) }
         }
     }
 

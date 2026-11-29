@@ -16,9 +16,11 @@ import android.view.View
 import java.io.File
 
 /**
- * A profile's picture: a small square PNG in the profile's own files (this phone only; it isn't
- * synced or backed up). Shown round, at the top right of every page and in the menu; without
- * one, the first letter of the profile's name.
+ * A profile's picture: a small square PNG in the profile's own files, shown round at the top
+ * right of every page and in the menu; without one, the first letter of the profile's name.
+ *
+ * It goes to your other devices (the later change wins, removing it too) and to the people
+ * you're connected with, as a small JPEG ([shared]) kept next to it. It isn't backed up.
  */
 object ProfilePicture {
     /** Pictures are kept at this size (square). */
@@ -28,6 +30,73 @@ object ProfilePicture {
         File(Profiles.filesDir(Profiles.scoped(context, id)), "picture.png")
 
     fun has(context: Context, id: String): Boolean = file(context, id).isFile
+
+    /** The copy that goes to your devices and connections. */
+    private fun jpegFile(context: Context, id: String): File =
+        File(Profiles.filesDir(Profiles.scoped(context, id)), "picture.jpg")
+
+    private fun prefs(context: Context, id: String) = Profiles.prefs(Profiles.scoped(context, id), "picture")
+
+    /** When [id]'s picture last changed (set or removed), 0 if never. */
+    fun changedAt(context: Context, id: String): Long {
+        val at = prefs(context, id).getLong(K_AT, 0)
+        if (at == 0L && has(context, id)) return file(context, id).lastModified() // set before pictures were shared
+        return at
+    }
+
+    private fun stamp(context: Context, id: String, at: Long) {
+        prefs(context, id).edit().putLong(K_AT, at).commit()
+    }
+
+    /** The picture of [context]'s profile as it goes to devices and people (JPEG), or null without one. */
+    fun shared(context: Context): ByteArray? {
+        val id = Profiles.of(context)
+        if (!has(context, id)) return null
+        val jpeg = jpegFile(context, id)
+        if (!jpeg.isFile || jpeg.lastModified() < file(context, id).lastModified()) {
+            val b = bitmap(context, id) ?: return null
+            writeAtomically(jpeg) { b.compress(Bitmap.CompressFormat.JPEG, JPEG_QUALITY, it) }
+        }
+        return runCatching { jpeg.readBytes() }.getOrNull()
+    }
+
+    /**
+     * Takes [context]'s profile picture from another of your devices ([jpeg]: null or empty
+     * means it was removed there), if it changed there after here ([at]). True when it did.
+     */
+    fun take(context: Context, jpeg: ByteArray?, at: Long): Boolean {
+        val id = Profiles.of(context)
+        if (at <= changedAt(context, id)) return false
+        if (jpeg == null || jpeg.isEmpty()) {
+            file(context, id).delete()
+            jpegFile(context, id).delete()
+        } else {
+            val b = decode(jpeg) ?: return false
+            save(context, id, square(b), at)
+            writeAtomically(jpegFile(context, id)) { it.write(jpeg) }
+        }
+        stamp(context, id, at)
+        return true
+    }
+
+    /** A picture from someone else (a device or a person): decoded if it's a small image, else null. */
+    fun decode(bytes: ByteArray): Bitmap? {
+        if (bytes.size > MAX_BYTES) return null
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+        if (bounds.outWidth !in 1..MAX_SIDE || bounds.outHeight !in 1..MAX_SIDE) return null
+        return BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+    }
+
+    private fun writeAtomically(f: File, write: (java.io.OutputStream) -> Unit) {
+        f.parentFile?.mkdirs()
+        val tmp = File(f.parentFile, "${f.name}.tmp")
+        tmp.outputStream().use(write)
+        if (!tmp.renameTo(f)) {
+            tmp.delete()
+            throw IllegalStateException("Couldn't save the picture")
+        }
+    }
 
     /** The picture, or null (none, or unreadable). */
     fun bitmap(context: Context, id: String): Bitmap? {
@@ -53,20 +122,18 @@ object ProfilePicture {
         save(context, id, square(image))
     }
 
-    /** Saves [bitmap] (square) as [id]'s picture. */
-    fun save(context: Context, id: String, bitmap: Bitmap) {
-        val f = file(context, id)
-        f.parentFile?.mkdirs()
-        val tmp = File(f.parentFile, "${f.name}.tmp")
-        tmp.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
-        if (!tmp.renameTo(f)) {
-            tmp.delete()
-            throw IllegalStateException("Couldn't save the picture")
-        }
+    /** Saves [bitmap] (square) as [id]'s picture, changed at [at]. */
+    fun save(context: Context, id: String, bitmap: Bitmap, at: Long = System.currentTimeMillis()) {
+        writeAtomically(file(context, id)) { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        jpegFile(context, id).delete()
+        stamp(context, id, at)
     }
 
     fun remove(context: Context, id: String) {
+        val had = has(context, id)
         file(context, id).delete()
+        jpegFile(context, id).delete()
+        if (had) stamp(context, id, System.currentTimeMillis())
     }
 
     /** The middle square of [b], [SIDE] pixels a side. */
@@ -98,13 +165,23 @@ object ProfilePicture {
     )
 
     private val cache = HashMap<String, Bitmap>()
+
+    private const val K_AT = "pictureAt"
+    private const val JPEG_QUALITY = 85
+    /** The most a picture from elsewhere may be. */
+    const val MAX_BYTES = 256 * 1024
+    const val MAX_SIDE = 1024
 }
 
 /**
  * A round profile picture, or the profile's first letter on a colored circle. [ring] draws a
  * ring around it (the profile you're on, in the menu).
  */
-class AvatarView(context: Context, val profileId: String, name: String, sizeDp: Int) : View(context) {
+class AvatarView(
+    context: Context, val profileId: String, name: String, sizeDp: Int,
+    /** What it shows: by default the profile's own picture (someone else's for a connection). */
+    shown: Bitmap? = ProfilePicture.bitmap(context, profileId),
+) : View(context) {
     /** What it shows without a picture (for tests and talkback). */
     val initial = ProfilePicture.initial(name)
     /** Whether it shows a picture. */
@@ -113,7 +190,7 @@ class AvatarView(context: Context, val profileId: String, name: String, sizeDp: 
         set(v) { field = v; invalidate() }
 
     private val size = context.dp(sizeDp)
-    private val picture = ProfilePicture.bitmap(context, profileId)
+    private val picture = shown
     private val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = ProfilePicture.colorFor(profileId) }
     private val ringPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
