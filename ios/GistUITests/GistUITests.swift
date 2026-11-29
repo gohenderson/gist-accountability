@@ -449,6 +449,18 @@ final class GistUITests: XCTestCase {
         element("invite-next").tap()
     }
 
+    func testADeviceCardSaysHowFarBehindItIs() {
+        launchConnections(["-gist-tablet"])
+        let card = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'device:'")).firstMatch
+        waitFor(card)
+        XCTAssertTrue(card.label.contains("Tablet"), card.label)
+        XCTAssertNotNil(card.label.range(of: "\\d+ changes? behind · heard from (today|yesterday)", options: .regularExpression), card.label)
+        card.tap()
+        let status = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'device-status:'")).firstMatch
+        waitFor(status)
+        XCTAssertTrue(status.label.contains("behind"), status.label)
+    }
+
     func testMyDeviceManuallyThenCancelTheCode() {
         launchConnections()
         waitFor(element("no-connections"))

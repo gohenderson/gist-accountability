@@ -81,6 +81,30 @@ final class DevicesTests: XCTestCase {
         XCTAssertEqual(phone.devices.others().first?.code, tablet.devices.others().first?.code)
     }
 
+    func testEachDeviceSaysHowFarBehindTheOtherIsAndWhenItWasLastHeardFrom() throws {
+        try setUp([Checkin(id: "a", name: "Alpha")])
+        try phone.sync()
+        try tablet.sync()
+        XCTAssertEqual(phone.devices.status(tablet.devices.side).behind, 0)
+        // A change on the phone: the tablet is one behind until it syncs.
+        phone.data.update("a") { $0.name = "Alpha 2" }
+        try phone.sync()
+        XCTAssertEqual(phone.devices.status(tablet.devices.side).behind, 1)
+        XCTAssertTrue(phone.devices.status(tablet.devices.side).text { _ in "then" }.hasPrefix("1 change behind · heard from then"))
+        try tablet.sync()
+        XCTAssertEqual(phone.devices.status(tablet.devices.side).behind, 0)
+        // Heard from: the newest of the tablet's files.
+        let hourAgo = Date().addingTimeInterval(-3600)
+        let tabDir = dir.appendingPathComponent("from-\(tablet.devices.side)")
+        for name in try FileManager.default.contentsOfDirectory(atPath: tabDir.path) {
+            try FileManager.default.setAttributes([.modificationDate: hourAgo], ofItemAtPath: tabDir.appendingPathComponent(name).path)
+        }
+        let status = phone.devices.status(tablet.devices.side)
+        XCTAssertEqual(try XCTUnwrap(status.heard) / 1000, Int(hourAgo.timeIntervalSince1970))
+        XCTAssertEqual(status.text { _ in "then" }, "Up to date · heard from then")
+        XCTAssertEqual(DeviceStatus(behind: 12, heard: nil).text { _ in "x" }, "12 changes behind")
+    }
+
     func testTheLaterEditWinsAndDeletionsGoEverywhere() throws {
         try setUp([Checkin(id: "a", name: "Alpha"), Checkin(id: "b", name: "Beta")])
         tablet.data.update("a") { $0.name = "Alpha (tablet)" }

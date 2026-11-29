@@ -63,6 +63,16 @@ class Devices(
         }
     }
 
+    /**
+     * How [other] is doing: how many of this device's changes it hasn't read yet ([behind]), and
+     * when it last wrote anything in the folder ([heard], ms, or null).
+     */
+    fun status(other: String): DeviceStatus {
+        val f = folder?.let { openFolder(it) } ?: return DeviceStatus(0, null)
+        val behind = (prefs.getInt(K_SENT_SEQ, 0) - LinkProtocol.readUpTo(f, other, side)).coerceAtLeast(0)
+        return DeviceStatus(behind, LinkProtocol.lastHeard(f, other))
+    }
+
     /** The key's generation: a new one each time a device is removed. */
     private val epoch: Int get() = prefs.getInt(K_EPOCH, 0)
 
@@ -530,5 +540,14 @@ class Devices(
                 if (changed) activity.runOnUiThread { if (!activity.isFinishing) then() }
             }.start()
         }
+    }
+}
+
+/** One of your other devices: [behind] changes of this one's still to read; [heard]: when it last wrote (ms). */
+data class DeviceStatus(val behind: Int, val heard: Long?) {
+    /** "Up to date · heard from today 9:14", or "12 changes behind · …". */
+    fun text(now: Long = System.currentTimeMillis()): String {
+        val state = if (behind == 0) "Up to date" else "$behind ${if (behind == 1) "change" else "changes"} behind"
+        return heard?.let { "$state · heard from ${CheckinText.doneText(minOf(it, now))}" } ?: state
     }
 }

@@ -90,6 +90,13 @@ public enum LinkProtocol {
         return o.int(side, 0)
     }
 
+    /// When [side] last wrote anything in the folder (epoch ms): its newest file there. Syncthing
+    /// keeps files' times as they were on the device that wrote them. Nil when it can't be told.
+    public static func lastHeard(_ folder: LinkFolder, side: String) -> Int? {
+        guard validSide(side) else { return nil }
+        return folder.names(dir(side)).filter { !$0.hasPrefix(".") }.compactMap { folder.modified("\(dir(side))/\($0)") }.max()
+    }
+
     /// Removes [side]'s changes all of [readers] have read (the snapshot stays). With no readers, nothing goes.
     @discardableResult
     public static func cleanUp(_ folder: LinkFolder, side: String, readers: [String]) -> Int {

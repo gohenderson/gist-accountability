@@ -466,7 +466,8 @@ they see what you share, but only you can change it, and the other way round.
   points there). Don't share a profile's folder itself; share each folder in it.
 - **☰ → Connections** lists every connection, your devices and people alike, each with
   who it's with and its kind (**Your device** or **Person**, **Automatic** or
-  **Manual**). Tap one for its code to compare and what you can do with it.
+  **Manual**), and for your devices, whether each is up to date. Tap one for its code to
+  compare and what you can do with it.
 - **+ New connection** walks you through it: **It's my device** or **Another person**;
   **Create the connection** (this phone shows a code) or **Connect to** theirs (this phone
   scans it); and, creating, an **Automatic connection** (Gist keeps the two in step
@@ -544,6 +545,13 @@ Each pair then shows the same code.
   folder once, encrypted, so it's copied between devices once; a device that gets the change
   before the file waits for it. They're as big as Gist lets them be anywhere: photos are
   shrunk when you pick them, and videos and clips have a size limit.
+- **How each device is doing.** Each of your devices' cards on the Connections page
+  says **Up to date** once it has read everything this device has changed, or how many
+  changes it still has to read (**12 changes behind**), and when it was last **heard from**:
+  the last time it wrote anything to the folder (it writes when it reads or changes
+  something, so a quiet day can show an older time while everything's up to date). It's
+  the same for automatic and manual connections, and for devices you reach only through
+  another one.
 - **Stopping or removing a device.** **Stop syncing with your devices** (under This
   device on the Connections page) keeps everything on it
   and takes its files out of the folder, so your other devices stop listing it. For a

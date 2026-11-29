@@ -213,6 +213,9 @@ the phone you rely on for alarms.
     the code's setup folder; a known device offering any other folder isn't.
   - **A person** (two profiles standing in for two people's phones): a scanned code makes
     their folder and connects once it arrives.
+- **How your devices are doing** (`DevicesTest`): a device's card and details say how many
+  changes it still has to read, then Up to date once its receipt says so, and when it was
+  last heard from (its newest file's time).
 
 ## iPhone app
 
@@ -239,7 +242,7 @@ The **iOS** workflow runs on macOS runners for pull requests that touch `ios/` o
   menu (its pages, what's highlighted, on pages over the start page); Ring in and Ring
   again; About and the results spreadsheet; connections, manual (a code for your device or
   a person, cancelling it, waiting for its folder, confirming with the other side's
-  preview, Not this one) and automatic (Syncthing starts in the simulator and shows a QR
+  preview, Not this one, a device card saying how far behind it is) and automatic (Syncthing starts in the simulator and shows a QR
   code for your device and for a person); and Syncthing starting and answering its API. On
   a failure, the **ios-ui-test-results** artifact has the `.xcresult` bundle (open it in
   Xcode for screenshots of each step) and the log.
@@ -277,7 +280,7 @@ The GistCore tests cover:
   clearing passed ones, and whether a ring was one.
 - **Connections:** the sync files in `shared/sync/` (folders, keys, codes, previews, the
   "not this one" mark, written by an independent Python script), two people and two devices
-  through one folder, confirming manual codes (the sealed preview, a decline withdrawing the
+  through one folder (and how far behind each device is, and when it was last heard from), confirming manual codes (the sealed preview, a decline withdrawing the
   code before the next sync), Syncthing's REST calls (the same JSON as Android's), and
   automatic connections step by step against a Syncthing that answers from memory (only the
   tagged device let in, or a device already known that offers the code's setup folder, as

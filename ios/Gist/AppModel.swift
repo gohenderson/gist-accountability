@@ -949,6 +949,21 @@ final class AppModel {
         syncRevision += 1
     }
 
+    /// UI tests of device status: My devices set up here, and a tablet (another copy, by the
+    /// protocol) joined and let in, that hasn't read this device's changes yet.
+    func debugPlantTablet() {
+        guard let loc = sync.gistFolder.devices(), (try? setUpDevices(loc)) != nil,
+              let inv = sync.devices.invitation()?.invite else { return }
+        let open: (String) throws -> LinkFolder = { try FolderAccess.folder($0) }
+        let media = FileManager.default.temporaryDirectory.appendingPathComponent("gist-ui-tablet-\(UUID().uuidString)")
+        let tablet = Devices(prefs: MemoryPrefs(), openFolder: open, connections: Connections(prefs: MemoryPrefs(), openFolder: open),
+                             mediaRoot: media, defaultName: "Tablet")
+        var tabletData = GistData(checkins: [])
+        try? tablet.join(folder: loc, invite: inv, data: &tabletData)
+        syncNow()
+        syncRevision += 1
+    }
+
     /// UI tests of confirming a manual code: Alex invited in People/Alex (as Alex's phone
     /// would, with a preview); the code to type.
     var debugInviteCode: String?
