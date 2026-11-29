@@ -50,7 +50,8 @@ The run builds and tests everything, then **pauses for approval** (Actions → t
 **Review deployments**) before it can read the signing key. After approval it:
 
 1. signs the APK;
-2. publishes the release with the APK and its `.sha256`;
+2. publishes the release with the APK and its `.sha256`, making the tag if it's new (with
+   `RELEASE_TOKEN`, see below);
 3. starts the Screenshots workflow.
 
 To install a release, open its `.apk` on your phone, and allow "Install unknown apps"
@@ -63,11 +64,26 @@ for your browser or file manager when Android asks.
 - The run builds and tests the commit (a new tag's: the one you run from; an existing tag's:
   its own), with the tag's number as the app's version (`1.0.0`; a suffix like `-beta` stays
   in the tag only) and the run number as its build. It then **pauses for approval** (the same
-  `release` environment), and after approval tags the commit if the tag is new and publishes
-  `gist-ios-v1.0.0.ipa` and its `.sha256`.
+  `release` environment), and after approval publishes `gist-ios-v1.0.0.ipa` and its
+  `.sha256`, making the tag if it's new (with `RELEASE_TOKEN`, see below).
 - The ipa is **unsigned**: sideload it with your own Apple ID ([BUILDING.md](BUILDING.md)).
-  There are no secrets to set up. If the `release` environment only allows some tags (see
-  below), add `ios-v*`.
+  If the `release` environment only allows some tags (see below), add `ios-v*`.
+
+## One-time setup: RELEASE_TOKEN (for new tags)
+
+When a release run makes a new tag, it uses a `RELEASE_TOKEN` secret, not the run's own
+token: GitHub won't let the run's own token tag a commit whose history changed a workflow
+file. Pushing a tag yourself, or rebuilding an existing one, doesn't need it.
+
+1. GitHub → **Settings → Developer settings → Personal access tokens → Fine-grained tokens
+   → Generate new token**: this repository only, with **Contents** and **Workflows** set to
+   **Read and write**. Give it an expiry you'll remember to renew.
+2. Add it as `RELEASE_TOKEN`, either in the `release` environment (**Settings → Environments
+   → release → Add environment secret**, so only approved runs can read it) or under
+   **Settings → Secrets and variables → Actions**.
+
+A tag made this way starts a release run of its own, as a tag you push would; that run sees
+the release is already published and stops at its first job (**New release?**).
 
 ## One-time setup: a signing key
 

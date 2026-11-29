@@ -6,7 +6,8 @@ name: "Release: Android"
 #   - Or push a tag yourself: git tag android-v1.0.0 && git push origin android-v1.0.0
 # Tags are prefixed by platform (android-v… here, ios-v… in release-ios.yml). Older plain v… tags still work,
 # e.g. to rebuild a release made before the prefix.
-# Requires the signing secrets in the "release" environment (RELEASING.md);
+# Requires the signing secrets in the "release" environment, and RELEASE_TOKEN to make a
+# new tag (RELEASING.md);
 # each run waits for approval under Actions before it can use them. The full test suite
 # (Build workflow) runs first; the approval request only appears once it passes.
 
@@ -30,8 +31,32 @@ env:
   TAG: ${{ github.event.inputs.tag || github.ref_name }}
 
 jobs:
+  new:
+    name: New release?
+    # A tag this workflow made itself (with RELEASE_TOKEN, so it starts a run like a tag you
+    # push) comes with its release already published: nothing more to do for that run.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      go: ${{ steps.check.outputs.go }}
+    steps:
+      - name: Check
+        id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+        run: |
+          if [[ "$EVENT" == "push" ]] && gh release view "$TAG" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            echo "go=false" >> "$GITHUB_OUTPUT"
+            echo "### $TAG is already released (the run that made the tag published it): nothing to do" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "go=true" >> "$GITHUB_OUTPUT"
+          fi
+
   checks:
     name: Tests
+    needs: new
+    if: needs.new.outputs.go == 'true'
     # Build, unit tests, lint and UI tests must all pass before anything is released.
     uses: ./.github/workflows/build.yml
     permissions:
@@ -64,12 +89,9 @@ jobs:
             echo "Using existing tag $TAG ($(git rev-list -n1 "$TAG"))"
             git checkout -q "refs/tags/$TAG"
           else
-            echo "Creating tag $TAG at $(git rev-parse HEAD)"
-            git config user.name "github-actions[bot]"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git tag -a "$TAG" -m "Gist for Android ${TAG#android-}"
-            git push origin "refs/tags/$TAG"
+            echo "$TAG is new: it's made on $(git rev-parse HEAD) with the release, at the end"
           fi
+          echo "SHA=$(git rev-parse HEAD)" >> "$GITHUB_ENV"
           version="${TAG#android-}"
           echo "VERSION_NAME=${version#v}" >> "$GITHUB_ENV"
           # Releases tagged before the move to android/ have the project at the root.
@@ -82,8 +104,12 @@ jobs:
           KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           KEY_PASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          RELEASE_TOKEN: ${{ secrets.RELEASE_TOKEN }}
         run: |
           missing=()
+          if ! git rev-parse -q --verify "refs/tags/$TAG" > /dev/null; then
+            [[ -n "$RELEASE_TOKEN" ]] || missing+=("RELEASE_TOKEN (to make the new tag $TAG)")
+          fi
           [[ -n "$KS" ]]        || missing+=(ANDROID_KEYSTORE_BASE64)
           [[ -n "$KS_PASS" ]]   || missing+=(ANDROID_KEYSTORE_PASSWORD)
           [[ -n "$KEY_ALIAS" ]] || missing+=(ANDROID_KEY_ALIAS)
@@ -172,14 +198,20 @@ jobs:
       - name: Publish GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
+          RELEASE_TOKEN: ${{ secrets.RELEASE_TOKEN }}
         run: |
           set -euo pipefail
           notes="Gist for Android: signed APK for Android 10+ on 64-bit phones (it includes Syncthing, for Easy Connect). Verify the download with the .sha256 file."
           if gh release view "$TAG" > /dev/null 2>&1; then
             echo "Release $TAG exists; replacing its files."
             gh release upload "$TAG" dist/* --clobber
+          elif git rev-parse -q --verify "refs/tags/$TAG" > /dev/null; then
+            gh release create "$TAG" dist/* --verify-tag --title "Gist for Android ${TAG#android-}" --notes "$notes" --generate-notes
           else
-            gh release create "$TAG" dist/* --title "Gist for Android ${TAG#android-}" --notes "$notes" --generate-notes
+          # A new tag is made with the release, by RELEASE_TOKEN: GitHub refuses to let the
+          # workflow's own token tag a commit whose history changed a workflow file.
+            GH_TOKEN="$RELEASE_TOKEN" gh release create "$TAG" dist/* --target "$SHA" \
+              --title "Gist for Android ${TAG#android-}" --notes "$notes" --generate-notes
           fi
           echo "### ✅ Released [$TAG](${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/releases/tag/${TAG})" >> "$GITHUB_STEP_SUMMARY"
 

@@ -2,7 +2,8 @@ name: "Release: iOS"
 
 # The iPhone app, unsigned (sideload it: BUILDING.md). Two ways to release:
 #   - Actions → Release: iOS → Run workflow, enter a version like ios-v1.0.0. If that tag
-#     doesn't exist yet, it's created (once everything passes) on the commit you run from
+#     doesn't exist yet, it's made with the release (once everything passes, by
+#     RELEASE_TOKEN) on the commit you run from
 #     (normally main's latest); if it does, that tag's commit is rebuilt.
 #   - Or push a tag yourself: git tag ios-v1.0.0 && git push origin ios-v1.0.0
 # The whole Build: iOS workflow runs first, on that commit, with the version from the tag;
@@ -29,8 +30,32 @@ env:
   TAG: ${{ github.event.inputs.tag || github.ref_name }}
 
 jobs:
+  new:
+    name: New release?
+    # A tag this workflow made itself (with RELEASE_TOKEN, so it starts a run like a tag you
+    # push) comes with its release already published: nothing more to do for that run.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      go: ${{ steps.check.outputs.go }}
+    steps:
+      - name: Check
+        id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+        run: |
+          if [[ "$EVENT" == "push" ]] && gh release view "$TAG" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            echo "go=false" >> "$GITHUB_OUTPUT"
+            echo "### $TAG is already released (the run that made the tag published it): nothing to do" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "go=true" >> "$GITHUB_OUTPUT"
+          fi
+
   version:
     name: Version
+    needs: new
+    if: needs.new.outputs.go == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     outputs:
@@ -87,7 +112,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
-      contents: write   # the tag and the release
+      contents: write   # the release
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -95,19 +120,13 @@ jobs:
           ref: ${{ needs.version.outputs.ref }}
           fetch-depth: 0
 
-      - name: Tag
+      - name: Check RELEASE_TOKEN (for a new tag)
         env:
-          SHA: ${{ needs.version.outputs.ref }}
+          RELEASE_TOKEN: ${{ secrets.RELEASE_TOKEN }}
         run: |
-          set -euo pipefail
-          if git rev-parse -q --verify "refs/tags/$TAG" > /dev/null; then
-            echo "Using existing tag $TAG ($(git rev-list -n1 "refs/tags/$TAG"))"
-          else
-            echo "Creating tag $TAG at $SHA"
-            git config user.name "github-actions[bot]"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git tag -a "$TAG" -m "Gist for iOS ${TAG#ios-}" "$SHA"
-            git push origin "refs/tags/$TAG"
+          if ! git rev-parse -q --verify "refs/tags/$TAG" > /dev/null && [[ -z "$RELEASE_TOKEN" ]]; then
+            msg="RELEASE_TOKEN isn't set, so the new tag $TAG can't be made. See RELEASING.md."
+            echo "::error title=No RELEASE_TOKEN::$msg"; echo "### ❌ $msg" >> "$GITHUB_STEP_SUMMARY"; exit 1
           fi
 
       - name: Gist.ipa (from the Tests run above)
@@ -138,14 +157,21 @@ jobs:
       - name: Publish GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
+          RELEASE_TOKEN: ${{ secrets.RELEASE_TOKEN }}
+          SHA: ${{ needs.version.outputs.ref }}
         run: |
           set -euo pipefail
           notes="Gist for iOS: an unsigned .ipa for iPhones and iPads on iOS 26 or later. Sideload it with your own Apple ID (AltServer or Sideloadly sign it as they install it; see BUILDING.md). Verify the download with the .sha256 file."
           if gh release view "$TAG" > /dev/null 2>&1; then
             echo "Release $TAG exists; replacing its files."
             gh release upload "$TAG" dist/* --clobber
+          elif git rev-parse -q --verify "refs/tags/$TAG" > /dev/null; then
+            gh release create "$TAG" dist/* --verify-tag --title "Gist for iOS ${TAG#ios-}" --notes "$notes" --generate-notes
           else
-            gh release create "$TAG" dist/* --title "Gist for iOS ${TAG#ios-}" --notes "$notes" --generate-notes
+          # A new tag is made with the release, by RELEASE_TOKEN: GitHub refuses to let the
+          # workflow's own token tag a commit whose history changed a workflow file.
+            GH_TOKEN="$RELEASE_TOKEN" gh release create "$TAG" dist/* --target "$SHA" \
+              --title "Gist for iOS ${TAG#ios-}" --notes "$notes" --generate-notes
           fi
           echo "### ✅ Released [$TAG](${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/releases/tag/${TAG})" >> "$GITHUB_STEP_SUMMARY"
 
