@@ -9,6 +9,7 @@ touches the repository, and every release waits for the owner's approval.
 |---|---|---|
 | **Build: Android** (`build.yml`) | every pull request (not pushes to `main`), each release, weekly (without the UI tests), on demand | debug APK, unit tests, lint, CodeQL on the Kotlin code (watching the debug build), and UI tests on an emulator. The debug APK and all logs and reports are attached to the run. A first job checks what changed: if nothing in `android/`, `shared/` or `.github/` did, the build and tests are skipped (shown as skipped, which still satisfies required checks). |
 | **Release: Android** (`release.yml`) | on demand, or when an `android-v*` tag is pushed | the whole Build: Android workflow first; if it passes, and once you approve, a signed APK published as a GitHub release with a `.sha256` checksum |
+| **Release: iOS** (`release-ios.yml`) | on demand, or when an `ios-v*` tag is pushed | the whole Build: iOS workflow first, on the commit being released and with the tag's version; if it passes, and once you approve, its unsigned `Gist.ipa` published as a GitHub release with a `.sha256` checksum |
 | **Screenshots** (`screenshots.yml`) | after each release, or on demand | the app on an emulator with demo data, captured page by page |
 | **Build: iOS** (`ios.yml`) | pull requests that touch `ios/` or `shared/`, weekly (the app build and CodeQL only), on demand | GistCore tests, the app built for the simulator with CodeQL on the Swift code (watching that build), Gist.ipa, screenshots, and the app's UI tests; see [TESTING.md](TESTING.md) |
 | **CodeQL: workflows** (`codeql.yml`) | every pull request, weekly, on demand | security scanning of the workflow files (the apps' code is scanned in their builds); see [SECURITY.md](SECURITY.md) |
@@ -35,9 +36,9 @@ opens.
 
 Start it either way:
 
-Release tags carry the platform: `android-v1.2.3` for the Android app (and `ios-v…` for
-the iPhone app, once it exists), since the two won't always ship together. Releases are
-titled "Gist for Android 1.2.3". Releases made before the prefix keep their plain `v…`
+Release tags carry the platform: `android-v1.2.3` for the Android app and `ios-v1.2.3` for
+the iPhone app, since the two won't always ship together. Releases are titled "Gist for
+Android 1.2.3" and "Gist for iOS 1.2.3". Releases made before the prefix keep their plain `v…`
 tags, and those still work for rebuilding them.
 
 - **Actions → Release: Android → Run workflow**, then enter a version like `android-v1.0.0`:
@@ -54,6 +55,19 @@ The run builds and tests everything, then **pauses for approval** (Actions → t
 
 To install a release, open its `.apk` on your phone, and allow "Install unknown apps"
 for your browser or file manager when Android asks.
+
+### The iPhone app
+
+- **Actions → Release: iOS → Run workflow**, then enter a version like `ios-v1.0.0`, or push
+  the tag: `git tag ios-v1.0.0 && git push origin ios-v1.0.0`.
+- The run builds and tests the commit (a new tag's: the one you run from; an existing tag's:
+  its own), with the tag's number as the app's version (`1.0.0`; a suffix like `-beta` stays
+  in the tag only) and the run number as its build. It then **pauses for approval** (the same
+  `release` environment), and after approval tags the commit if the tag is new and publishes
+  `gist-ios-v1.0.0.ipa` and its `.sha256`.
+- The ipa is **unsigned**: sideload it with your own Apple ID ([BUILDING.md](BUILDING.md)).
+  There are no secrets to set up. If the `release` environment only allows some tags (see
+  below), add `ios-v*`.
 
 ## One-time setup: a signing key
 
@@ -76,7 +90,8 @@ secrets in a protected `release` environment. It never needs to be in the reposi
      **Save protection rules**. Every release run then waits for your approval before it
      can read the signing key.
    - Optionally, under **Deployment branches and tags**, choose **Selected branches and
-     tags** and add tag rules `android-v*` (and `v*`, to rebuild older releases).
+     tags** and add tag rules `android-v*` and `ios-v*` (and `v*`, to rebuild older
+     releases).
    - Under **Environment secrets → Add environment secret**, add:
 
    | Secret | Value |

@@ -209,5 +209,5 @@ What iOS changes:
 | `android/app/src/androidTest/` | Espresso and UI Automator tests on an emulator |
 | `android/app/src/debug/AndroidManifest.xml` | lets the screenshot script open screens directly (debug builds only) |
 | `shared/backups/` | sample backups that both apps' tests import, so they stay compatible |
-| `.github/workflows/` | Build: Android, Build: iOS, Release: Android, Screenshots, CodeQL: workflows, Security report ([RELEASING.md](RELEASING.md), [SECURITY.md](SECURITY.md)) |
+| `.github/workflows/` | Build: Android, Build: iOS, Release: Android, Release: iOS, Screenshots, CodeQL: workflows, Security report ([RELEASING.md](RELEASING.md), [SECURITY.md](SECURITY.md)) |
 | `.github/scripts/` | Gradle runner, UI test runner, screenshot script and demo data, test and dependency reports |
