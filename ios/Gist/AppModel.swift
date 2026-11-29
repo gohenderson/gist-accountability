@@ -286,8 +286,16 @@ final class AppModel {
             sync.connections.myName = newValue
             defaults.set(newValue.trimmingCharacters(in: .whitespaces), forKey: "linkName")
             sync.settings.changed("linkName", tracking: data.tracking)
+            syncRevision += 1
             syncSoon()
         }
+    }
+
+    /// This device's name, as your other devices list it ("" for the phone's own name).
+    func setDeviceName(_ name: String) {
+        sync.devices.name = name
+        syncRevision += 1
+        syncSoon()
     }
 
     /// Forgets connection [id] (on its home) and stops sharing with it.

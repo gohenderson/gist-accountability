@@ -102,9 +102,6 @@ struct ThisDeviceView: View {
     private func saveName() {
         let d = parts.devices
         let n = deviceName.trimmingCharacters(in: .whitespaces)
-        if n != (d.named ? d.name : "") {
-            d.name = n
-            model.syncSoon()
-        }
+        if n != (d.named ? d.name : "") { model.setDeviceName(n) }
     }
 }
