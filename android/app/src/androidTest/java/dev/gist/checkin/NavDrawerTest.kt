@@ -159,8 +159,9 @@ class NavDrawerTest {
             TestEnv.eventually { onView(tagged("menu")).check(matches(isDisplayed())) }
             TestEnv.eventually { onView(tagged("new-connection")).check(matches(isDisplayed())) }
             pressBack()
-            TestEnv.eventually { onView(tagged("tab:checkins")).check(matches(isDisplayed())) }
-            // Home from a page over the start page goes back to it.
+            // Back on the start page: on its first tab, Tasks.
+            TestEnv.eventually { onView(tagged("tab:tasks")).check(matches(androidx.test.espresso.matcher.ViewMatchers.withContentDescription("Tasks tab, selected"))) }
+            onView(tagged("tab:checkins")).perform(click())
             onView(tagged("checkin-title:c")).check(matches(isDisplayed()))
         }
     }

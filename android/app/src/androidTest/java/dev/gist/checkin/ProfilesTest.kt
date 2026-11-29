@@ -124,6 +124,7 @@ class ProfilesTest {
     fun theStartPageSwitchesAndShowsOtherProfilesWaiting() {
         Store(workCtx).checkins = listOf(TestEnv.checkin("job", "Job one").copy(soundUri = Checkin.QUIET))
         Store(workCtx).addPending(Pending("job", Days.today(), "12:00"))
+        Store(workCtx).startTab = Store.TAB_CHECKINS
         ActivityScenario.launch(MainActivity::class.java).use {
             onView(tagged("profile")).check(matches(withContentDescription("Profile: Personal. Open the profile")))
             onView(tagged("profile-waiting:${work.id}")).check(matches(isDisplayed()))
