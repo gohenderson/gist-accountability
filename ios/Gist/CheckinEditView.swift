@@ -8,6 +8,7 @@ struct CheckinEditView: View {
     let checkinId: String
     @State private var draft: Checkin?
     @State private var confirmDelete = false
+    @State private var fullScreenDescription = false
 
     var body: some View {
         Group {
@@ -139,6 +140,18 @@ struct CheckinEditView: View {
                 .lineLimit(2...8)
                 .disabled(from != nil)
                 .accessibilityIdentifier("checkin-description")
+            // Full screen: to edit (or, for one from a connection, read) a long description.
+            Button(from == nil ? "Full screen" : "Read it all", systemImage: "arrow.up.left.and.arrow.down.right") {
+                fullScreenDescription = true
+            }
+            .accessibilityIdentifier("description-full-screen")
+            .fullScreenCover(isPresented: $fullScreenDescription) {
+                if from == nil {
+                    DescriptionEditor(title: c.wrappedValue.name, text: c.wrappedValue.description) { c.wrappedValue.description = $0 }
+                } else {
+                    DescriptionReader(title: c.wrappedValue.name, text: c.wrappedValue.description)
+                }
+            }
             Picker("Time commitment", selection: c.timeCommitment) {
                 Text("Not set").tag("")
                 ForEach(Checkin.timeCommitments, id: \.key) { Text($0.name).tag($0.key) }

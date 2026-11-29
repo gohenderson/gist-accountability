@@ -119,7 +119,7 @@ class CheckinEditActivity : BaseActivity() {
                 gravity = android.view.Gravity.START or android.view.Gravity.CENTER_VERTICAL
             }, dp(2))
         }
-        col.add(EditText(this).apply {
+        val description = EditText(this).apply {
             setText(c.description)
             hint = "Description: what it's about, notes"
             tag = "checkin-description"
@@ -138,7 +138,21 @@ class CheckinEditActivity : BaseActivity() {
                     store.updateCheckin(checkinId) { it.copy(description = d) }
                 }
             })
-        }, dp(8))
+        }
+        col.add(description, dp(8))
+        // Full screen: to edit (or, for one from a connection, read) a long description.
+        col.add(textButton(if (from == null) "⤢ Full screen" else "⤢ Read it all") {
+            if (from == null) {
+                @Suppress("DEPRECATION")
+                startActivityForResult(DescriptionActivity.edit(this, checkinId), REQ_DESCRIPTION)
+            } else {
+                startActivity(DescriptionActivity.read(this, c.name, store.checkin(checkinId)?.description.orEmpty()))
+            }
+        }.apply {
+            tag = "description-full-screen"
+            gravity = android.view.Gravity.END or android.view.Gravity.CENTER_VERTICAL
+            contentDescription = if (from == null) "Edit the description full screen" else "Read the description full screen"
+        }, dp(2))
         col.add(button("Time commitment: ${Checkin.timeCommitmentName(c.timeCommitment) ?: "not set"}") {
             pickTimeCommitment(c)
         }.apply { tag = "time-commitment" }, dp(8))
@@ -1179,6 +1193,10 @@ class CheckinEditActivity : BaseActivity() {
             REQ_SOUND -> soundPicked(pickedRingtone(data))
             REQ_IMAGE, REQ_IMAGES, REQ_VIDEO -> mediaPicked(requestCode, data)
             REQ_AUDIO -> audioPicked(data)
+            REQ_DESCRIPTION -> window.decorView.findViewWithTag<EditText>("checkin-description")?.let { f ->
+                val text = data.getStringExtra(DescriptionActivity.EXTRA_TEXT).orEmpty()
+                if (f.text.toString().trim() != text) f.setText(text)
+            }
         }
     }
 
@@ -1330,6 +1348,7 @@ class CheckinEditActivity : BaseActivity() {
         const val SECTION_STEPS = "steps"
         const val SECTION_TRY = "try"
         private const val REQ_SOUND = 5
+        private const val REQ_DESCRIPTION = 31
         private const val REQ_IMAGE = 6
         private const val REQ_IMAGES = 7
         private const val REQ_VIDEO = 8

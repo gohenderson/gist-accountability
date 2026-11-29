@@ -442,10 +442,9 @@ struct CheckinCard: View {
                         .font(.footnote).foregroundStyle(Theme.muted)
                         .accessibilityIdentifier("linked:\(c.id)")
                 }
-                // Its description: the first few lines (all of it is on its page).
+                // Its description: the first few lines, and Show all when it doesn't fit.
                 if !c.description.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                    Text(c.description).font(.subheadline).lineLimit(4)
-                        .accessibilityIdentifier("description:\(c.id)")
+                    CardDescription(title: c.name, text: c.description, id: c.id)
                 }
                 if let waiting {
                     waitingBox(c, waiting)
@@ -690,7 +689,7 @@ struct SharedCard: View {
             Text(c.name).font(.headline)
             Text(CheckinSummary.oneLine(c)).font(.subheadline).foregroundStyle(Theme.muted)
             if !c.description.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                Text(c.description).font(.subheadline).lineLimit(4)
+                CardDescription(title: c.name, text: c.description, id: "\(link.id):\(c.id)")
             }
             Text("From \(who)" + (c.category.isEmpty ? "" : " · \(c.category)")).font(.footnote).foregroundStyle(Theme.muted)
             if c.isTask {

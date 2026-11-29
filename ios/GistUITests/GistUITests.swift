@@ -402,6 +402,30 @@ final class GistUITests: XCTestCase {
         XCTAssertEqual(delete.label, "Delete")
     }
 
+    func testTheDescriptionFullScreen() {
+        launch("edit:morning")
+        let full = element("description-full-screen")
+        waitFor(full)
+        full.tap()
+        let text = element("description-text")
+        waitFor(text)
+        text.typeText("Line one\nLine two")
+        // Cancel asks, then drops it.
+        app.buttons["description-cancel"].firstMatch.tap()
+        let drop = app.buttons["Drop them"].firstMatch
+        waitFor(drop)
+        drop.tap()
+        XCTAssertTrue(text.waitForNonExistence(timeout: 5))
+        XCTAssertFalse((element("checkin-description").value as? String ?? "").contains("Line one"))
+        // Done keeps it.
+        full.tap()
+        waitFor(text)
+        text.typeText("Line one\nLine two")
+        app.buttons["description-done"].firstMatch.tap()
+        XCTAssertTrue(text.waitForNonExistence(timeout: 5))
+        XCTAssertTrue((element("checkin-description").value as? String ?? "").contains("Line two"))
+    }
+
     func testFinishingATaskOffersAFollowUp() {
         launch("tab:backlog", tasks: true)
         waitFor(element("checkin-title:shed"))
