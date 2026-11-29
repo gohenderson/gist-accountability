@@ -575,7 +575,7 @@ class ConnectionsActivity : BaseActivity() {
     private fun startDevicesManual() {
         if (GistFolder(this).root == null) return requestAccess(AFTER_DEVICES)
         val devices = Devices(this)
-        if (devices.folder == null && !setUpDevices()) return
+        if (devices.folder == null) return setUpDevices { startDevicesManual() }
         val (inv, until) = devices.invitation() ?: return
         // What this side is, for the other to check: in My devices, readable only with the code.
         devices.folder?.let { loc -> runCatching { Handshake.putPreview(LinkFolder.open(this, loc), inv.token, ConnectPreview.of(this, 'd')) } }
@@ -660,7 +660,7 @@ class ConnectionsActivity : BaseActivity() {
     /** Automatic, your devices: the code for another device to scan (setting up My devices first, if it isn't). */
     private fun easyOffer() {
         val devices = Devices(this)
-        if (devices.folder == null && !setUpDevices()) return
+        if (devices.folder == null) return setUpDevices { easyOffer() }
         toast("Starting…")
         Thread {
             val result = runCatching { EasyConnect.offer(this) }
@@ -802,24 +802,59 @@ class ConnectionsActivity : BaseActivity() {
         }
     }
 
-    /** Makes My devices in the Gist folder (this device the first in it). False if it couldn't. */
-    private fun setUpDevices(): Boolean {
+    /**
+     * Makes My devices in the Gist folder (this device the first in it), then [then]. If it's
+     * there already from before (this device stopped syncing in it): leftovers nobody uses
+     * are cleared; devices still in it are named, with Start over or connecting to them.
+     */
+    private fun setUpDevices(then: () -> Unit) {
         val gf = GistFolder(this)
-        val loc = gf.devices() ?: run { requestAccess(AFTER_DEVICES); return false }
-        return try {
-            if (Devices.groupOf(LinkFolder.open(this, loc)) != null) {
-                toast("My devices is already set up in your ${GistRoot.NAME} folder: on this device, connect to " +
-                    "your other device's code instead.")
-                false
+        val loc = gf.devices() ?: return requestAccess(AFTER_DEVICES)
+        val devices = Devices(this)
+        try {
+            val f = LinkFolder.open(this, loc)
+            if (Devices.groupOf(f) == null) {
+                devices.setUp(loc)
             } else {
-                Devices(this).setUp(loc)
-                render()
-                true
+                val others = Devices.othersIn(f)
+                if (others.isNotEmpty()) {
+                    AlertDialog.Builder(this)
+                        .setTitle("Start My devices over?")
+                        .setMessage("${namesList(others)} still ${if (others.size == 1) "syncs" else "sync"} in My devices. To " +
+                            "join ${if (others.size == 1) "it" else "them"} again, cancel and scan a code from " +
+                            "${if (others.size == 1) "it" else "one"}.\n\nStart over empties My devices, here and on " +
+                            "${if (others.size == 1) "it" else "them"}: ${if (others.size == 1) "it stops" else "they stop"} " +
+                            "syncing (keeping everything) and can connect again.")
+                        .setPositiveButton("Start over") { _, _ ->
+                            if (startOver(devices, loc)) then()
+                        }
+                        .setNegativeButton("Cancel", null)
+                        .show()
+                        .also { d -> d.getButton(AlertDialog.BUTTON_POSITIVE)?.tag = "devices-start-over" }
+                    return
+                }
+                devices.startOver(loc) // only leftovers: nobody else is in it
             }
         } catch (e: Exception) {
-            toast("Couldn't make My devices in your ${GistRoot.NAME} folder: check Gist still has access to it.")
-            false
+            return toast("Couldn't make My devices in your ${GistRoot.NAME} folder: check Gist still has access to it.")
         }
+        render()
+        then()
+    }
+
+    private fun startOver(devices: Devices, loc: String): Boolean = try {
+        devices.startOver(loc)
+        render()
+        true
+    } catch (e: Exception) {
+        toast("Couldn't start My devices over: check Gist still has access to your ${GistRoot.NAME} folder.")
+        false
+    }
+
+    private fun namesList(names: List<String>): String = when (names.size) {
+        1 -> names[0]
+        2 -> "${names[0]} and ${names[1]}"
+        else -> names.dropLast(1).joinToString(", ") + " and " + names.last()
     }
 
     /**

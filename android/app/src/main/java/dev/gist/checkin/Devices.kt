@@ -89,6 +89,22 @@ class Devices(
         return LinkProtocol.sides(f, side).filter { it !in gone && LinkProtocol.hello(f, it) != null }
     }
 
+    /**
+     * Starts My devices over in [folder]: everything Gist had there goes (the sync app's own
+     * hidden files stay), then this device sets it up afresh. Devices still in the old group
+     * see the new one at their next sync and stop syncing, keeping their data ([sync]).
+     */
+    fun startOver(folder: String) {
+        val f = openFolder(folder)
+        wipe(f, "")
+        setUp(folder)
+    }
+
+    private fun wipe(f: LinkFolder, path: String) {
+        f.names(path).filter { !it.startsWith(".") }.forEach { wipe(f, if (path.isEmpty()) it else "$path/$it") }
+        if (path.isNotEmpty()) runCatching { f.delete(path) }
+    }
+
     /** Starts syncing in [folder] (empty): this device makes the key; others join. */
     fun setUp(folder: String) {
         val f = openFolder(folder)
@@ -300,6 +316,14 @@ class Devices(
         val id = groupId ?: return false
         val pub = publicKey ?: return false
         val priv = privateKey ?: return false
+        // Started over on another device: a new group, which this one isn't in. Stop syncing
+        // (everything stays here); it can connect to the new one's code.
+        if (groupOf(f).let { it != null && it != id }) {
+            leave()
+            val auto = EasyConnect.folderId(id)
+            if (EasyConnect.isAuto(context, auto)) EasyConnect.unshareAfterSending(context, auto)
+            return true
+        }
         LinkProtocol.rename(f, side, name, pub)
         // Not let in yet: look for the key, sealed for this device by the one whose invite it used.
         if (groupKey == null) {
@@ -532,6 +556,10 @@ class Devices(
         } catch (e: Exception) { null }
 
         /** The group id of a devices folder, or null. */
+
+        /** The devices (their names) still syncing in a My devices [folder] this device isn't in. */
+        fun othersIn(folder: LinkFolder): List<String> =
+            LinkProtocol.sides(folder, "").mapNotNull { LinkProtocol.hello(folder, it)?.name?.ifEmpty { "A device" } }
 
         fun groupOf(folder: LinkFolder): String? = folder.read(MARKER)?.let {
             try {

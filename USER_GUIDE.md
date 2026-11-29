@@ -109,8 +109,14 @@ Then tap a check-in's **Test** button (it rings in 10 seconds) and lock the phon
 - **The menu** (☰) is at the top left of every page, before the title. It slides out from the left with
   your profiles down its side (tap one to switch to it, **+** for a new one) and
   **Home**, **Connections**, **This device**, **Backup**, **Profile settings** and
-  **About · Donate**. Tap **✕**,
+  **About · Donate** (and **Diagnostics**, in developer mode). Tap **✕**,
   the dimmed page beside it or Back to close it.
+- **Developer mode:** tap the title on the About page (**About Gist**) 7 times. It's for this
+  device, every profile, and adds **Diagnostics** to the menu: the app's CPU use (of all the
+  phone's cores, and of one), memory, threads and how long it's been running; the battery,
+  battery saver, free storage and the size of Gist's database; and Gist's own Syncthing
+  (whether it runs, its memory and uptime). The numbers update every second. **Copy** puts
+  them on the clipboard for a bug report; **Turn off developer mode** takes Diagnostics away.
 - **Your profile's picture** is at the top right of every page, or the first letter of its
   name if it has no picture. Tap it for the profile's page (see [Profiles](#profiles));
   switch profile from the menu.
@@ -564,9 +570,15 @@ Each pair then shows the same code.
   something, so a quiet day can show an older time while everything's up to date). It's
   the same for automatic and manual connections, and for devices you reach only through
   another one.
-- **Stopping or removing a device.** **Stop syncing with your devices** (under This
-  device on the Connections page) keeps everything on it
-  and takes its files out of the folder, so your other devices stop listing it. For a
+- **Stopping or removing a device.** **Stop syncing with your devices** (on the This
+  device page) keeps everything on it
+  and takes its files out of the folder, so your other devices stop listing it (with an
+  automatic connection, the folder stops being shared a little later, once that's gone out).
+- **Starting My devices over.** Making a new connection to your own device on one that
+  stopped syncing: if nobody else is in My devices any more, it's cleared and set up afresh.
+  If other devices still are, Gist names them: to join them again, cancel and scan a code
+  from one. **Start over** empties My devices instead, here and on them; at their next sync
+  they stop syncing (keeping everything) and can connect to your new code. For a
   device that's lost or that you can't open, tap it on any of your others and **Remove**: your devices switch to a new key it doesn't have, so it can't read anything
   synced from then on (what's already on it stays on it).
 - **Connections with other people.** Each connection is **kept on** one of your devices,

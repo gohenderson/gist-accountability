@@ -45,9 +45,36 @@ class NavDrawerTest {
     }
 
     @After
-    fun tearDown() = TestEnv.reset(emptyList())
+    fun tearDown() {
+        DeveloperMode.setOn(ctx, false)
+        TestEnv.reset(emptyList())
+    }
 
     private fun main() = ActivityScenario.launch(MainActivity::class.java)
+
+    @Test
+    fun sevenTapsOnAboutsHeaderPutDiagnosticsInTheMenu() {
+        DeveloperMode.setOn(ctx, false)
+        ActivityScenario.launch<AboutActivity>(AboutActivity.intent(ctx)).use {
+            openMenu()
+            onView(tagged("nav:diagnostics")).check(doesNotExist())
+            pressBack()
+            repeat(6) { onView(tagged("about-header")).perform(click()) }
+            assertFalse("not yet", DeveloperMode.isOn(ctx))
+            onView(tagged("about-header")).perform(click())
+            assertTrue(DeveloperMode.isOn(ctx))
+            openMenu()
+            onView(tagged("nav:diagnostics")).perform(scrollTo(), click())
+            // Its numbers, filled in every second.
+            TestEnv.eventually {
+                onView(tagged("diag:cpu")).check(matches(withText(org.hamcrest.Matchers.containsString("% of"))))
+                onView(tagged("diag:pss")).check(matches(withText(org.hamcrest.Matchers.containsString("MB"))))
+            }
+            onView(tagged("diag:battery")).check(matches(withText(org.hamcrest.Matchers.containsString("%"))))
+            onView(tagged("developer-off")).perform(scrollTo(), click())
+            TestEnv.eventually { assertFalse(DeveloperMode.isOn(ctx)) }
+        }
+    }
 
     private fun openMenu() {
         onView(tagged("menu")).perform(click())

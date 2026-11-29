@@ -163,6 +163,7 @@ final class AppModel {
         var d = data
         let before = d
         let shared = sync.connections.sync(&d)
+        let group = sync.devices.groupId
         var result = DevicesSyncResult()
         if sync.devices.folder != nil, let r = try? sync.devices.sync(&d) { result = r }
         if d != before {
@@ -179,7 +180,16 @@ final class AppModel {
             save()
             Task { await ProfileSession.shared.clearQuiet() }
         }
+        // My devices started over on another device: this one left; its automatic folder goes too.
+        if result.left, let group { unshareLater(EasyIds.folderId(group)) }
         if shared || result.changed || d != before { syncRevision += 1 }
+    }
+
+    /// Stops sharing an automatic folder once this device's last changes have gone out.
+    private func unshareLater(_ folder: String) {
+        guard sync.easy.isAuto(folder) else { return }
+        let easy = sync.easy
+        Task { await easy.unshareAfterSending(AutoConnections.shared.api, folder) }
     }
 
     /// Starts keeping your devices in step in [folder] (this device makes the key).
@@ -201,10 +211,16 @@ final class AppModel {
         sync.devices.leave(data: &data)
         save()
         syncRevision += 1
-        if let folder, sync.easy.isAuto(folder) {
-            let easy = sync.easy
-            Task { await easy.unshare(AutoConnections.shared.api, folder) }
-        }
+        // After this device's files have left the folder, so the others see it go.
+        if let folder { unshareLater(folder) }
+    }
+
+    /// Starts My devices over in [folder] (it was set up before, without this device): see
+    /// [Devices.startOver].
+    func startDevicesOver(_ folder: String) throws {
+        try sync.devices.startOver(folder: folder, data: &data)
+        save()
+        syncNow()
     }
 
     /// An automatic code scanned here, said yes to: joins as soon as its folder has arrived (My
@@ -933,6 +949,8 @@ final class AppModel {
         for ns in ["gist-folder", "gist-links", "gist-devices"] { syncPrefs(ns, profile: profile).clear() }
         syncPrefs("gist-bookmarks").clear()
         defaults.removeObject(forKey: "linkName")
+        DeveloperMode.isOn = false
+        NavMenu.shared.developerChanged()
         defaults.removeObject(forKey: "settingsAt")
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent("gist-ui-\(UUID().uuidString)")
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)

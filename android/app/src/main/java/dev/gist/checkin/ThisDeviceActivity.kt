@@ -96,8 +96,10 @@ class ThisDeviceActivity : BaseActivity() {
                     .setMessage("Everything stays on this device; it stops keeping in step with your others, and they " +
                         "stop listing it.")
                     .setPositiveButton("Stop") { _, _ ->
-                        devices.group?.let { g -> Thread { EasyConnect.unshare(this, EasyConnect.folderId(g)) }.start() }
+                        val group = devices.group
                         devices.leave()
+                        // After this device's files have left the folder, so the others see it go.
+                        group?.let { g -> EasyConnect.unshareAfterSending(applicationContext, EasyConnect.folderId(g)) }
                         render()
                     }
                     .setNegativeButton("Cancel", null)

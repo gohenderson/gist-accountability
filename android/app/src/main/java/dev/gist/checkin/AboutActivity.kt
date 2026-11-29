@@ -12,7 +12,11 @@ class AboutActivity : BaseActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val col = column()
-        col.add(header("About Gist", "Version ${versionName()}").apply { tag = "about-header" })
+        col.add(header("About Gist", "Version ${versionName()}").apply {
+            tag = "about-header"
+            isClickable = true
+            setOnClickListener { tapped() }
+        })
 
         val what = card()
         what.add(label("Alarms that won't stop until you check in.", 18f, bold = true))
@@ -60,6 +64,29 @@ class AboutActivity : BaseActivity() {
         col.add(license, dp(12))
 
         setContentView(screen(col))
+    }
+
+    private var taps = 0
+    private var shown: Toast? = null
+
+    /** Seven taps on the header turn developer mode on (Diagnostics in the menu). */
+    private fun tapped() {
+        if (DeveloperMode.isOn(this)) return say("Developer mode is already on: Diagnostics is in the menu.")
+        taps++
+        val left = DeveloperMode.TAPS - taps
+        when {
+            left <= 0 -> {
+                DeveloperMode.setOn(this, true)
+                taps = 0
+                say("Developer mode is on: Diagnostics is in the menu.")
+            }
+            left <= 3 -> say("$left more ${if (left == 1) "tap" else "taps"} for developer mode")
+        }
+    }
+
+    private fun say(text: String) {
+        shown?.cancel()
+        shown = Toast.makeText(this, text, Toast.LENGTH_SHORT).also { it.show() }
     }
 
     private fun versionName(): String = try {

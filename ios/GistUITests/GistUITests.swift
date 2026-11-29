@@ -716,6 +716,33 @@ final class GistUITests: XCTestCase {
         waitFor(element("checkin-title:morning"))
     }
 
+    func testSevenTapsOnAboutsTitlePutDiagnosticsInTheMenu() {
+        launch("about")
+        let title = element("about-header")
+        waitFor(title)
+        app.buttons["menu"].firstMatch.tap()
+        XCTAssertFalse(app.buttons["nav:diagnostics"].exists)
+        app.buttons["nav:about"].firstMatch.tap() // just closes the menu
+        for _ in 0..<6 { title.tap() }
+        waitFor(element("developer-hint"))
+        XCTAssertFalse(app.buttons["nav:diagnostics"].exists)
+        title.tap()
+        app.buttons["menu"].firstMatch.tap()
+        let nav = app.buttons["nav:diagnostics"].firstMatch
+        waitFor(nav)
+        nav.tap()
+        // Its numbers, filled in every second.
+        waitFor(app.staticTexts.matching(NSPredicate(format: "label CONTAINS '% of'")).firstMatch)
+        waitFor(app.staticTexts.matching(NSPredicate(format: "label CONTAINS ' MB'")).firstMatch)
+        let off = app.buttons["developer-off"].firstMatch
+        scrollTo(off)
+        off.tap()
+        XCTAssertTrue(off.waitForNonExistence(timeout: 5))
+        app.buttons["menu"].firstMatch.tap()
+        waitFor(app.buttons["nav:home"].firstMatch)
+        XCTAssertFalse(app.buttons["nav:diagnostics"].exists)
+    }
+
     func testTheTabsAreTasksBacklogCheckinsAndLeavingHomeFoldsEverything() {
         launch(tasks: true)
         let tabs = app.segmentedControls["tabs"].buttons

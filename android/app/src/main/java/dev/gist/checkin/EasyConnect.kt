@@ -498,6 +498,22 @@ object EasyConnect {
      * Stops sharing [folderId] through Syncthing (a connection removed, this device leaving your
      * devices), and forgets devices it no longer shares anything with. Its files stay.
      */
+    /**
+     * [unshare], once what was just changed in the folder (this device's files, removed) has had
+     * time to reach the other devices: Syncthing looks at the folder now, and the folder goes
+     * [SEND_GRACE_MS] later. In the background.
+     */
+    fun unshareAfterSending(context: Context, folderId: String, graceMs: Long = SEND_GRACE_MS) {
+        Thread {
+            runCatching { if (isOn(context)) SyncthingEngine.shared(context).scan(folderId) }
+            runCatching { Thread.sleep(graceMs) }
+            unshare(context, folderId)
+        }.start()
+    }
+
+    /** How long a change gets to reach connected devices before its folder is unshared. */
+    const val SEND_GRACE_MS = 20_000L
+
     fun unshare(context: Context, folderId: String) {
         markAuto(context, folderId, false)
         val engine = SyncthingEngine.shared(context)

@@ -15,6 +15,7 @@ import UniformTypeIdentifiers
 struct ConnectionsView: View {
     @Environment(AppModel.self) private var model
     @State private var message: String?
+    @State private var startingOver: StartOver?
 
     // A new connection, step by step.
     @State private var askingWho = false
@@ -257,6 +258,21 @@ struct ConnectionsView: View {
             Button("OK", role: .cancel) {}
         } message: {
             Text(message ?? "")
+        }
+        .alert("Start My devices over?", isPresented: Binding(get: { startingOver != nil }, set: { if !$0 { startingOver = nil } }),
+               presenting: startingOver) { o in
+            Button("Start over", role: .destructive) {
+                do {
+                    try model.startDevicesOver(o.folder)
+                    later { o.then() }
+                } catch {
+                    later { message = "Couldn't start My devices over: \(error.localizedDescription)" }
+                }
+            }
+            .accessibilityIdentifier("devices-start-over")
+            Button("Cancel", role: .cancel) {}
+        } message: { o in
+            Text(o.text)
         }
         .confirmationDialog("Remove this connection?", isPresented: Binding(get: { confirmRemove != nil },
                                                                             set: { if !$0 { confirmRemove = nil } }),
@@ -566,22 +582,53 @@ struct ConnectionsView: View {
         if kind == "c" { withName { later { joining = kind } } } else { later { joining = kind } }
     }
 
+    /// Makes My devices in the Gist folder (this device the first in it); true when it's ready
+    /// now. If it's there from before (this device stopped syncing in it): leftovers nobody uses
+    /// are cleared; devices still in it are named, with Start over (then [then]) or connecting.
+    private func setUpDevices(_ then: @escaping () -> Void) -> Bool {
+        guard let loc = parts.gistFolder.devices() else { return false }
+        do {
+            if let f = try? FolderAccess.folder(loc), Devices.groupOf(f) != nil {
+                let others = Devices.othersIn(f)
+                if !others.isEmpty {
+                    startingOver = StartOver(folder: loc, others: others, then: then)
+                    return false
+                }
+                try model.startDevicesOver(loc) // only leftovers: nobody else is in it
+            } else {
+                try model.setUpDevices(loc)
+            }
+            return true
+        } catch {
+            message = "Couldn't make My devices in your Gist folder: \(error.localizedDescription)"
+            return false
+        }
+    }
+
+    /// Devices still in a My devices this device isn't in: start over, or cancel and connect.
+    struct StartOver {
+        let folder: String
+        let others: [String]
+        let then: () -> Void
+
+        var names: String {
+            switch others.count {
+            case 1: return others[0]
+            case 2: return "\(others[0]) and \(others[1])"
+            default: return others.dropLast().joined(separator: ", ") + " and " + others.last!
+            }
+        }
+
+        var text: String {
+            let one = others.count == 1
+            return "\(names) still \(one ? "syncs" : "sync") in My devices. To join \(one ? "it" : "them") again, cancel and scan a code from \(one ? "it" : "one").\n\nStart over empties My devices, here and on \(one ? "it" : "them"): \(one ? "it stops" : "they stop") syncing (keeping everything) and can connect again."
+        }
+    }
+
     /// Your devices: sets up My devices if it isn't, puts this side's preview there, and shows the code.
     private func startDevices() {
         let d = parts.devices
-        if d.folder == nil {
-            guard let loc = parts.gistFolder.devices() else { return }
-            if let f = try? FolderAccess.folder(loc), Devices.groupOf(f) != nil {
-                message = "My devices is already set up in your Gist folder: on this device, connect to your other device's code instead."
-                return
-            }
-            do {
-                try model.setUpDevices(loc)
-            } catch {
-                message = "Couldn't make My devices in your Gist folder: \(error.localizedDescription)"
-                return
-            }
-        }
+        if d.folder == nil && !setUpDevices({ startDevices() }) { return }
         guard let i = d.invitation() else { return }
         if let loc = d.folder, let f = try? FolderAccess.folder(loc) {
             try? Handshake.putPreview(f, token: i.invite.token, model.connectPreview("d"))
@@ -760,17 +807,7 @@ struct ConnectionsView: View {
     /// Creating, automatically: your devices (setting up My devices first if it isn't), or a person.
     private func createAuto(_ kind: Character, _ who: String) {
         let d = parts.devices
-        if kind == "d" && d.folder == nil {
-            guard let loc = parts.gistFolder.devices() else { return }
-            if let f = try? FolderAccess.folder(loc), Devices.groupOf(f) != nil {
-                message = "My devices is already set up in your Gist folder: on this device, connect to your other device's code instead."
-                return
-            }
-            do { try model.setUpDevices(loc) } catch {
-                message = "Couldn't make My devices in your Gist folder: \(error.localizedDescription)"
-                return
-            }
-        }
+        if kind == "d" && d.folder == nil && !setUpDevices({ createAuto(kind, who) }) { return }
         working = "Starting…"
         Task {
             defer { working = nil }

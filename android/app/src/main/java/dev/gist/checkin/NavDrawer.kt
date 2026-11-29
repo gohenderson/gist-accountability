@@ -19,7 +19,8 @@ import android.window.OnBackInvokedDispatcher
 /**
  * The menu that slides out from the left when you tap ☰ on any page (like Outlook's):
  * a rail of profile pictures down its left side (tap one to switch to it, + for a new profile),
- * and the places to go: Home, Connections, Backup, Settings, About · Donate. The page
+ * and the places to go: Home, Connections, This device, Backup, Profile settings, About · Donate,
+ * and Diagnostics in developer mode. The page
  * behind is dimmed; tap it, ✕ or Back to close.
  *
  * [BaseActivity] calls [attach] after each setContentView (the menu stays open across rebuilds).
@@ -241,6 +242,7 @@ class NavDrawer(private val activity: Activity) {
         divider()
         item("⚙", "Profile settings", "settings", SettingsActivity::class.java) { Intent(a, SettingsActivity::class.java) }
         item("ⓘ", "About · Donate", "about", AboutActivity::class.java) { AboutActivity.intent(a) }
+        if (DeveloperMode.isOn(a)) item("⚡", "Diagnostics", "diagnostics", DiagnosticsActivity::class.java) { DiagnosticsActivity.intent(a) }
 
         val listScroll = ScrollView(a).apply { addView(list) }
         panel.addView(listScroll, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f))
@@ -262,6 +264,6 @@ class NavDrawer(private val activity: Activity) {
         private const val DURATION = 200L
         /** The pages the menu opens. */
         private val TOP = setOf<Class<*>>(MainActivity::class.java, ConnectionsActivity::class.java,
-            ThisDeviceActivity::class.java, BackupActivity::class.java, SettingsActivity::class.java, AboutActivity::class.java)
+            ThisDeviceActivity::class.java, BackupActivity::class.java, SettingsActivity::class.java, AboutActivity::class.java, DiagnosticsActivity::class.java)
     }
 }

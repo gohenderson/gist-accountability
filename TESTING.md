@@ -213,6 +213,12 @@ the phone you rely on for alarms.
     the code's setup folder; a known device offering any other folder isn't.
   - **A person** (two profiles standing in for two people's phones): a scanned code makes
     their folder and connects once it arrives.
+- **Starting My devices over** (`DevicesTest`, `ConnectionsWizardTest`): leftovers cleared
+  when nobody else is in; other devices named, with Start over; dot files kept; a device
+  whose group was started over elsewhere stops syncing and keeps its data.
+- **Diagnostics** (`NavDrawerTest`, unit `DiagnosticsTest`): seven taps on About's header
+  turn developer mode on, the page fills in, and turning it off takes it from the menu; CPU
+  shares, sizes and durations.
 - **Profile pictures** (`DevicesTest`, `ConnectionsTest`): to your devices (the later change
   wins, removing too, anything not an image ignored), to people and back, on their card,
   and too big ignored.
@@ -248,7 +254,8 @@ The **Build: iOS** workflow runs on macOS runners for pull requests that touch `
   (the badge opening the profile page, a new empty profile and switching back, one from the
   menu's rail); the ☰ menu (its pages, This device among them, what's highlighted, on pages
   over the start page); the tabs' order and Home folding everything when you leave it; the
-  setup link on Connections until both names are set; Ring in and Ring
+  setup link on Connections until both names are set; seven taps on About's title for
+  Diagnostics, and turning it off; Ring in and Ring
   again; About and the results spreadsheet; connections, manual (a code for your device or
   a person, cancelling it, waiting for its folder, confirming with the other side's
   preview, Not this one, a device card saying how far behind it is) and automatic (Syncthing starts in the simulator and shows a QR
@@ -290,7 +297,7 @@ The GistCore tests cover:
 - **Connections:** the sync files in `shared/sync/` (folders, keys, codes, previews, the
   "not this one" mark, written by an independent Python script), two people and two devices
   through one folder (and how far behind each device is, when it was last heard from, and
-  the profile picture both ways, the later change winning), confirming manual codes (the sealed preview, a decline withdrawing the
+  the profile picture both ways, the later change winning, and starting My devices over), confirming manual codes (the sealed preview, a decline withdrawing the
   code before the next sync), Syncthing's REST calls (the same JSON as Android's), and
   automatic connections step by step against a Syncthing that answers from memory (only the
   tagged device let in, or a device already known that offers the code's setup folder, as

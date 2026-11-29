@@ -15,6 +15,8 @@ public protocol SyncedSettings: AnyObject {
 public struct DevicesSyncResult: Equatable {
     /// Anything here changed (check-ins, answers, settings, media, connections).
     public var changed = false
+    /// This device stopped syncing: My devices was started over on another device.
+    public var left = false
     /// Check-ins deleted on another device (their alarms and media go).
     public var deleted: [String] = []
     /// Times answered on another device: stop waiting (and ringing) for them here.
@@ -98,6 +100,11 @@ public final class Devices {
 
     /// Whether you've named this device (else it goes by [defaultName]).
     public var named: Bool { !(prefs.string(Self.kName) ?? "").isEmpty }
+
+    /// The devices (their names) still syncing in a My devices folder this device isn't in.
+    public static func othersIn(_ f: LinkFolder) -> [String] {
+        LinkProtocol.sides(f, mySide: "").compactMap { LinkProtocol.hello(f, $0).map { $0.name.isEmpty ? "A device" : $0.name } }
+    }
 
     /// The group id in a devices folder, or nil.
     public static func groupOf(_ f: LinkFolder) -> String? {
@@ -219,6 +226,20 @@ public final class Devices {
         data.tracking = false
     }
 
+    /// Starts My devices over in [loc]: everything Gist had there goes (the sync app's own hidden
+    /// files stay), then this device sets it up afresh. Devices still in the old group see the
+    /// new one at their next sync and stop syncing, keeping their data ([sync]).
+    public func startOver(folder loc: String, data: inout GistData, now: Int = GistData.nowMs) throws {
+        let f = try openFolder(loc)
+        Self.wipe(f, "")
+        try setUp(folder: loc, data: &data, now: now)
+    }
+
+    static func wipe(_ f: LinkFolder, _ path: String) {
+        for n in f.names(path) where !n.hasPrefix(".") { wipe(f, path.isEmpty ? n : "\(path)/\(n)") }
+        if !path.isEmpty { f.delete(path) }
+    }
+
     func removeFiles(_ f: LinkFolder, _ s: String) {
         let dir = LinkProtocol.dir(s)
         for n in f.names(dir) { f.delete("\(dir)/\(n)") }
@@ -311,6 +332,14 @@ public final class Devices {
         withdrawDeclined()
         guard let loc = folder, let id = groupId, let pub = publicKey, let priv = privateKey else { return result }
         let f = try openFolder(loc)
+        // Started over on another device: a new group, which this one isn't in. Stop syncing
+        // (everything stays here); it can connect to the new one's code.
+        if let g = Self.groupOf(f), g != id {
+            leave(data: &data)
+            result.changed = true
+            result.left = true
+            return result
+        }
         try LinkProtocol.rename(f, side: side, name: name, key: pub)
         // Not let in yet: look for the key, sealed for this device by the one whose invite it used.
         if groupKey == nil {
