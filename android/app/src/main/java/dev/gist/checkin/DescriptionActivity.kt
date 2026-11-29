@@ -70,8 +70,14 @@ class DescriptionActivity : BaseActivity() {
             tag = "description-text"
             textSize = 17f
             setLineSpacing(0f, 1.15f)
+            // A view made in code has no scrollbar drawable (XML styles give one): give it one
+            // first, or changing how the scrollbar shows crashes.
+            verticalScrollbarThumbDrawable = android.graphics.drawable.GradientDrawable().apply {
+                setColor(colorOf(R.color.on_surface) and 0x00FFFFFF or 0x66000000)
+                cornerRadius = dp(2).toFloat()
+                setSize(dp(4), dp(48))
+            }
             isVerticalScrollBarEnabled = true
-            scrollBarStyle = View.SCROLLBARS_INSIDE_INSET
             isScrollbarFadingEnabled = false
             overScrollMode = View.OVER_SCROLL_IF_CONTENT_SCROLLS
             setPadding(dp(4), dp(12), dp(4), dp(12))
