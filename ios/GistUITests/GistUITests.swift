@@ -564,6 +564,28 @@ final class GistUITests: XCTestCase {
         XCTAssertTrue(showing("Person · Automatic · code open").exists)
     }
 
+    func testAboutHasWhatAndroidsHas() {
+        launch("about")
+        waitFor(element("about-version"))
+        XCTAssertTrue(element("about-privacy").exists)
+        let donate = element("donate")
+        scrollTo(donate)
+        let license = element("license-notice")
+        scrollTo(license)
+        XCTAssertTrue(license.label.contains("ABSOLUTELY NO WARRANTY"))
+        let syncthing = element("syncthing-notice")
+        scrollTo(syncthing)
+        XCTAssertTrue(syncthing.label.contains("Mozilla Public License 2.0"))
+    }
+
+    func testBackupOffersTheResultsSpreadsheet() {
+        launch("backup")
+        waitFor(element("export"))
+        let csv = element("export-csv")
+        scrollTo(csv)
+        XCTAssertTrue(csv.isEnabled)
+    }
+
     // MARK: Profiles
 
     func testTheBadgeShowsTheProfileOnEveryPage() {
@@ -623,7 +645,7 @@ final class GistUITests: XCTestCase {
         waitFor(element("export"))
         app.buttons["menu"].firstMatch.tap()
         app.buttons["nav:about"].firstMatch.tap()
-        waitFor(element("donate"))
+        waitFor(element("about-version"))
         // ✕ closes it; Home goes back to the start page.
         app.buttons["menu"].firstMatch.tap()
         let close = app.buttons["drawer-close"].firstMatch

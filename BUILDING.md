@@ -98,7 +98,7 @@ open Gist.xcodeproj          # then pick an iPhone simulator and press Run
 
 It runs on iPhones and iPads.
 
-That builds Gist without Syncthing (the Syncthing experiment is hidden). With it, as CI
+That builds Gist without Syncthing (automatic connections aren't offered). With it, as CI
 builds it: on a Mac with Go, build `Gistsync.xcframework` first, then generate with
 `GIST_SYNCTHING=YES` (see `ios/SYNCTHING.md`):
 

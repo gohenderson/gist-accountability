@@ -13,10 +13,13 @@ Everything Gist does, in detail. For what Gist is and why it exists, see the
 - [Commitment: strict, soft or voice](#commitment-strict-soft-or-voice)
 - [When it rings](#when-it-rings)
 - [Testing a check-in](#testing-a-check-in)
+- [One-time tasks](#one-time-tasks)
 - [History, scores and logging](#history-scores-and-logging)
 - [Settings, backups and export](#settings-backups-and-export)
-- [Profiles (Android)](#profiles-android)
+- [Connections](#connections)
+- [Profiles](#profiles)
 - [About](#about)
+- [On iPhone and iPad](#on-iphone-and-ipad)
 - [Honest limits](#honest-limits)
 
 ## First run
@@ -371,7 +374,7 @@ apps read them); backups without them stay version 4.
   - how often each question went off track;
   - a ✓/✗ grid, with what you entered for number and text questions. Tap a day to fill
     it in or fix it;
-  - **how long it takes** (Android for now): **getting started**, from the alarm to
+  - **how long it takes**: **getting started**, from the alarm to
     **Start check-in**, and **doing it**, from there to done. It shows the middle values
     (medians) for the last 7 and 30 days, a bar per day and the last few days. A day with
     several times shows their average. Strict check-ins only: soft ones, tests and early
@@ -405,7 +408,7 @@ Both are in the menu (☰ at the top left of every page). **Settings** has:
 - **Appearance:** same as the phone, Light or Dark.
 - **While you check in:** the pause length (15, 30, 45 or 60 seconds). Android only: on
   the iPhone, iOS stops its own alarm when you open the check-in.
-- **Profiles** (see [Profiles](#profiles-android)).
+- **Profiles** (see [Profiles](#profiles)).
 
 **Backup** has:
 
@@ -431,10 +434,10 @@ Both are in the menu (☰ at the top left of every page). **Settings** has:
   Alarms are set right away. A bad or unrelated file is rejected without changing
   anything. Alarm sounds are saved by reference, so if the new phone lacks a sound, that
   check-in uses the default.
-- **Export answers (CSV)…:** one row per day, check-in and time, with its status, for
+- **Export results (CSV)…:** one row per day, check-in and time, with its status, for
   spreadsheets. Soft and voice check-ins aren't included.
 
-## Connections (Android, early)
+## Connections
 
 Share check-ins and tasks with another copy of Gist, your partner's say, **read-only**:
 they see what you share, but only you can change it, and the other way round.
@@ -467,7 +470,7 @@ they see what you share, but only you can change it, and the other way round.
 - **+ New connection** walks you through it: **It's my device** or **Another person**;
   **Create the connection** (this phone shows a code) or **Connect to** theirs (this phone
   scans it); and, creating, an **Automatic connection** (Gist keeps the two in step
-  itself: see [automatic connections](#easy-connect)) or a **Manual connection** (through
+  itself: see [automatic connections](#automatic-connections)) or a **Manual connection** (through
   a folder you share yourself, with any app). For a person, Gist asks who it's with and
   makes People/Jess for it. A manual code also has a code to type under the QR code (like
   `AFYW-…`), for a device without a camera.
@@ -487,7 +490,7 @@ they see what you share, but only you can change it, and the other way round.
   **Show the code** (on a connection still waiting) shows it again, or a new one if it
   ran out. Pass it in person or over a channel you trust, not through the shared folder.
   Both phones then show the same **code** (like `4F7A-91C2`), which you can still compare.
-- **Between phones** the folders have to be kept in step: by [Easy Connect](#easy-connect),
+- **Between phones** the folders have to be kept in step: by an [automatic connection](#automatic-connections),
   built in, or by any app that shares folders between devices, such as
   [Syncthing](https://syncthing.net).
 - **Share with…** on a check-in's or task's page (Details) picks which connections see
@@ -555,10 +558,9 @@ Each pair then shows the same code.
   its folder as this device reaches it): for when the old device is gone or won't be
   opening Gist, since two sharing at once could clash. Remove a connection on the device
   it's kept on; your others forget it too.
-- **Coming next:** the iPhone.
 
 
-### Easy Connect
+### Automatic connections
 
 An **automatic connection** does the folder sharing for you, with
 [Syncthing](https://syncthing.net) built into Gist: nothing else to install, no folders to
@@ -566,11 +568,13 @@ share by hand. Pick **Automatic connection** when you create one (above); the ot
 scans the code as usual.
 
 - **Asked once:** access to the Gist folder (All files access, above), if it isn't allowed
-  yet. Syncthing reaches the folders in it by their path too.
+  yet. Syncthing reaches the folders in it by their path too. (Not on the iPhone: the Gist
+  folder is in Gist's own storage.)
 - **Network access:** some phones can turn the network off for one app (GrapheneOS's
   **Network** permission, a firewall app). Automatic connections need it on for Gist; if it's off,
   Gist says so and opens Gist's App info, where you allow it.
-- **While it's on**, Syncthing runs in the background (a notification says so) and keeps
+- **While it's on**, Syncthing runs in the background (a notification says so; on the
+  iPhone, while Gist is open: see [On iPhone and iPad](#on-iphone-and-ipad)) and keeps
   the folders in step whenever both phones can reach each other, on the same Wi-Fi or over
   the internet. **Turn off automatic connections** (under This device) stops it.
 - **What goes where:** only the folders you connect, only to the devices you connect them
@@ -579,11 +583,11 @@ scans the code as usual.
   if needed, sends the encrypted data through a relay. Gist turns off Syncthing's usage
   and crash reports. Without automatic connections, Gist never goes online.
 - **Phones:** release builds include Syncthing for 64-bit phones (nearly all phones with
-  Android 10+).
+  Android 10+), and the iPhone app has it built in.
 - Your folders are still ordinary folders in Gist, so you can also share any of them
   with something else as before.
 
-## Profiles (Android)
+## Profiles
 
 A profile is a whole separate setup on the same phone, say **Personal** and **Work**. Each
 has its own check-ins and tasks, answers and history, settings (theme, pause length,
@@ -620,8 +624,11 @@ Nothing is shared between them.
 
 ## On iPhone and iPad
 
-The iPhone app (iOS 26 or newer, [still in progress](README.md)) works the same way, with
-these differences:
+The iPhone app (iOS 26 or newer, on iPhone and iPad) has everything above: check-ins and
+tasks, every trigger and step, profiles, the menu, backups and the results spreadsheet, and
+connections, automatic and manual, with Android phones too. Backups and connections use the
+same files, so you can move between an Android phone and an iPhone, or use both. What's
+different:
 
 - **Alarms** are iOS alarms (AlarmKit): they sound in Silent mode and Focus, and show on
   the Lock Screen with **Stop** and **Check in**. iOS doesn't let an app lock the screen
@@ -633,8 +640,7 @@ these differences:
 - **Scan steps** use the camera. On the step's page, tap **Scan the code to use**; when it
   rings, scan the same code. A product's barcode works whether it reads as 12 or 13 digits.
   After 2 minutes, **Can't scan?** swaps the scan for 5 very hard problems.
-- **Add check-in** opens the same library of ready-made check-ins. Ones that need run
-  tracking or voice are Android only.
+- **Add check-in** opens the same library of ready-made check-ins.
 - **Places** work as on Android: **Also rings → Add arrive or leave**, and each time's
   **Where** (anywhere, or only when you're at or away from a place). Pick a place with
   your current location, coordinates from a maps app, or one you've used. iOS itself
@@ -670,15 +676,29 @@ these differences:
   connect to each other. **Automatic connections** run Syncthing inside Gist, as on Android,
   but iOS doesn't keep apps running: they sync while Gist is open, for a little while after
   you leave it, and when iOS gives Gist a background refresh (now and then, when it decides).
-  Open Gist to bring everything up to date. To set one up, keep Gist open on both phones
-  until they've connected. The first time, iOS may ask to let Gist find devices on your
-  local network. The Gist folder is in Gist's own
+  To set one up, keep Gist open on both phones until they've connected. The first time,
+  iOS may ask to let Gist find devices on your local network (see **Syncing in the
+  background** below). The Gist folder is in Gist's own
   storage: in Files, **On My iPhone → Gist → Personal - 7xq2** (say), with **My devices**
   and **People** in it. Point your sync app at the folder you're sharing. If your sync app
   keeps its folders somewhere else, **This device → Use a folder from another app…** (before
   you connect), or **It's in another folder: pick it…** on a connection waiting for its
   folder. Before connecting, you see who and what it is, as on Android, and **Not this one**
   cancels their code.
+- **Syncing in the background** is limited on the iPhone, and that's iOS, not a setting:
+  - **While Gist is open**, automatic connections keep everything in step every few
+    seconds, as on Android.
+  - **When you leave Gist**, it keeps syncing for about 20 seconds, then iOS pauses it.
+  - **Background refreshes:** iOS lets Gist sync briefly now and then (at most every 15
+    minutes, often much less, depending on how much you use Gist, your battery and Low
+    Power Mode). Background App Refresh must be on for Gist (Settings → General →
+    Background App Refresh).
+  - So **open Gist** to bring everything up to date, say after changing something on
+    another device, and before you rely on an alarm that was set or changed there.
+    Alarms already set on the iPhone ring whether or not it has synced.
+  - **Local network:** if you answered **Don't Allow** when iOS asked, Gist can still
+    connect through the internet; to let it connect directly on your Wi-Fi, allow it in
+    Settings → Privacy & Security → Local Network.
 - **Profiles** work as on Android: tap the badge at the top right of any page to switch
   or make a new one, and manage them (pictures, names, deleting) at the top of Settings,
   from each profile's **⋯** button. Every profile's alarms ring; with several, an alarm's

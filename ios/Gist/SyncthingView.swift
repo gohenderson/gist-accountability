@@ -5,7 +5,7 @@ import UIKit
 /// Settings → Syncthing (debug builds, as Android's Syncthing card): start and stop Gist's own
 /// Syncthing by hand, and see its version, device ID, how long it took to start and how much
 /// memory Gist uses. Automatic connections themselves are on the Connections page.
-struct SyncthingSpikeView: View {
+struct SyncthingView: View {
     private var engine: SyncthingEngine { .shared }
     @State private var deviceId = ""
     @State private var connected: Set<String> = []

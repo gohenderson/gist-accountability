@@ -63,7 +63,7 @@ struct StartView: View {
                 case .connections: ConnectionsView()
                 case .backup: BackupView()
                 case .about: AboutView()
-                case .syncthing: SyncthingSpikeView()
+                case .syncthing: SyncthingView()
                 case .library:
                     LibraryView { c in
                         path.removeLast()

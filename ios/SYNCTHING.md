@@ -1,8 +1,8 @@
 # Syncthing on the iPhone
 
-Automatic connections on Android run Syncthing inside Gist (`SyncthingEngine.kt`,
-`EasyConnect.kt`). This is the experiment to find out whether the iPhone app can do the same,
-before building automatic connections on it (phase 6 of `claude/ios-catch-up-plan.md`).
+Automatic connections run Syncthing inside Gist, on Android (`SyncthingEngine.kt`,
+`EasyConnect.kt`) and on the iPhone. This is how the iPhone does it, and what was found out
+first (an experiment, before automatic connections were built on it).
 
 ## How it's built
 
@@ -15,7 +15,7 @@ before building automatic connections on it (phase 6 of `claude/ios-catch-up-pla
   (github.com/pixelspark/sushitrain, MPL 2.0), but keeps Android's arrangement: Gist talks to
   Syncthing only through its REST API on 127.0.0.1, with a key made new for each run. So the
   Swift side (`SyncthingAPI` in GistCore) makes the same calls with the same JSON as
-  `SyncthingEngine.kt`, and phase 6 can port `EasyConnect` call for call.
+  `SyncthingEngine.kt`, and `EasyConnect.swift` follows `EasyConnect.kt` call for call.
 - **Reports off:** usage reports declined (`urAccepted = -1`), crash reports off, no upgrade
   checks (`STNOUPGRADE`, `noupgrade` tag, no releases URL), no Default Folder.
 - **CI** (`.github/workflows/ios.yml`, job "Syncthing for iOS") clones Syncthing at the
@@ -27,9 +27,9 @@ before building automatic connections on it (phase 6 of `claude/ios-catch-up-pla
 - **The app** builds with it when the project is generated with `GIST_SYNCTHING=YES`
   (`ios/syncthing.yml`: links the framework and `libresolv`, sets the `GIST_SYNCTHING`
   compile flag, allows local networking for the API, and adds the Local Network usage text).
-  Without it (`xcodegen generate` alone), Gist builds as before and the experiment is hidden.
+  Without it (`xcodegen generate` alone), Gist builds without automatic connections.
 
-## Automatic connections (phase 6)
+## Automatic connections
 
 `EasyConnect.swift` in GistCore is Android's `EasyConnect.kt`: the same offers, tags, setup
 folders, previews, answers and folder ids, tested against a Syncthing that answers its API
@@ -41,21 +41,13 @@ and asks iOS for a background refresh (`dev.gist.checkin.sync`, about every 15 m
 best, when iOS decides). At each start Syncthing is told its folders' paths again, since the
 app's container moves.
 
-## Trying it (phase 5)
+## Trying it
 
-Settings → **Syncthing** (debug builds only, as on Android) starts and stops it by hand. The
-steps below were phase 5's experiment page; automatic connections now do them from the
-Connections page:
-
-1. **Start**: Syncthing starts inside Gist; the page shows how long it took, Gist's memory,
-   and this iPhone's device ID (and its QR code).
-2. **Reach an automatic code…**: on the Pixel, Connections → New connection → It's my device
-   (or Another person) → Create → Automatic, and scan its code. The iPhone does what Android's
-   scanning side does first (`EasyConnect.reach`): names itself with the code's tag, adds the
-   Pixel, and shares the setup folder with it. The Pixel accepts it (the tag proves it has the
-   code), shares its preview, and the iPhone shows what it says it is.
-3. **Not this one (ends the test)** writes the "no" answer the Pixel waits for, so it cancels
-   its code; **Drop it** just forgets the setup.
+- **By hand:** Settings → **Syncthing** (debug builds only, as on Android) starts and stops
+  it, and shows how long it took to start, Gist's memory, and this iPhone's device ID.
+- **With a Pixel:** make an automatic connection on the Connections page, each way (the
+  checklist is in TESTING.md, "Connections with an Android phone"), and note the iPhone's
+  start time, memory and battery here.
 
 ## Results
 
@@ -96,12 +88,11 @@ Building notes:
   connect, through global discovery or a relay. To confirm on the phone.
 - **The container moves:** an iPhone app's folder path changes between installs, so folder
   paths given to Syncthing have to be set again at each start (Sushitrain does this too).
-  Phase 6 sets them from Gist's `docs:` locations every time it starts Syncthing.
+  Gist sets them from its `docs:` locations every time it starts Syncthing.
 
-## Go / no-go for phase 6
+## Verdict
 
-**Go, pending the phone tests.** Syncthing builds for iOS from the same release as Android,
-starts in a fraction of a second inside Gist, and answers the same REST API, so phase 6 can
-port `EasyConnect` call for call. The cost is size (Gist.ipa from 2 to 13 MB) and that it
-only runs while Gist is open. Before phase 6: run "Trying it" above on the iPhone with the
-Pixel, and note the iPhone's start time, memory and battery here.
+**Go**, and built. Syncthing builds for iOS from the same release as Android, starts in a
+fraction of a second inside Gist, and answers the same REST API. The cost is size (Gist.ipa
+from 2 to 13 MB, accepted) and that it only runs while Gist is open or iOS gives it a
+background refresh. Still to do on real phones: the checks in "Trying it" above.
