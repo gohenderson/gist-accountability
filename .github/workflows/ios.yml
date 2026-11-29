@@ -1,4 +1,4 @@
-name: iOS
+name: "Build: iOS"
 
 # The iPhone app (ios/):
 #  - GistCore, the app's logic as a Swift package: `swift test` (including importing the

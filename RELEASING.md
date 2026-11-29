@@ -7,8 +7,8 @@ touches the repository, and every release waits for the owner's approval.
 
 | Workflow | Runs | Does |
 |---|---|---|
-| **Build** (`build.yml`) | every pull request (not pushes to `main`), each release, on demand | debug APK, unit tests, lint, and UI tests on an emulator. The debug APK and all logs and reports are attached to the run. A first job checks what changed: if nothing in `android/`, `shared/` or `.github/` did, the build and tests are skipped (shown as skipped, which still satisfies required checks). |
-| **Release** (`release.yml`) | on demand, or when an `android-v*` tag is pushed | the whole Build workflow first; if it passes, and once you approve, a signed APK published as a GitHub release with a `.sha256` checksum |
+| **Build: Android** (`build.yml`) | every pull request (not pushes to `main`), each release, on demand | debug APK, unit tests, lint, and UI tests on an emulator. The debug APK and all logs and reports are attached to the run. A first job checks what changed: if nothing in `android/`, `shared/` or `.github/` did, the build and tests are skipped (shown as skipped, which still satisfies required checks). |
+| **Release: Android** (`release.yml`) | on demand, or when an `android-v*` tag is pushed | the whole Build: Android workflow first; if it passes, and once you approve, a signed APK published as a GitHub release with a `.sha256` checksum |
 | **Screenshots** (`screenshots.yml`) | after each release, or on demand | the app on an emulator with demo data, captured page by page |
 | **CodeQL** (`codeql.yml`) | every pull request, weekly, on demand | security scanning; see [SECURITY.md](SECURITY.md) |
 | **Security report** (`security-report.yml`) | Mondays, or on demand | outdated and vulnerable dependencies; see [SECURITY.md](SECURITY.md) |
@@ -39,7 +39,7 @@ the iPhone app, once it exists), since the two won't always ship together. Relea
 titled "Gist for Android 1.2.3". Releases made before the prefix keep their plain `v…`
 tags, and those still work for rebuilding them.
 
-- **Actions → Release → Run workflow**, then enter a version like `android-v1.0.0`:
+- **Actions → Release: Android → Run workflow**, then enter a version like `android-v1.0.0`:
   - if the tag doesn't exist, it's created on the latest `main`;
   - running it for an existing tag rebuilds that release.
 - or push a tag: `git tag android-v1.0.0 && git push origin android-v1.0.0`.
