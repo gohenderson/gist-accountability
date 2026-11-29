@@ -111,6 +111,14 @@ public final class Devices {
         return members(f).compactMap { s in LinkProtocol.hello(f, s).map { (s, $0.name, LinkCrypto.code(pub, $0.key)) } }
     }
 
+    /// How [other] is doing: how many of this device's changes it hasn't read yet, and when it
+    /// last wrote anything in the folder.
+    public func status(_ other: String) -> DeviceStatus {
+        guard let loc = folder, let f = try? openFolder(loc) else { return DeviceStatus(behind: 0, heard: nil) }
+        let behind = max(0, int(Self.kSentSeq) - LinkProtocol.readUpTo(f, reader: other, side: side))
+        return DeviceStatus(behind: behind, heard: LinkProtocol.lastHeard(f, side: other))
+    }
+
     static func newKey() -> Data {
         var d = Data(count: 32)
         for i in 0..<32 { d[i] = UInt8.random(in: 0...255) }
@@ -489,5 +497,24 @@ public final class Devices {
         let tRang = theirs.status == SlotResult.rang, mRang = mine.status == SlotResult.rang
         if tRang != mRang { return mRang }
         return (theirs.w ?? 0) > (mine.w ?? 0)
+    }
+}
+
+/// One of your other devices: [behind] changes of this one's still to read; [heard]: when it last
+/// wrote anything (epoch ms).
+public struct DeviceStatus: Equatable {
+    public let behind: Int
+    public let heard: Int?
+
+    public init(behind: Int, heard: Int?) {
+        self.behind = behind
+        self.heard = heard
+    }
+
+    /// "Up to date · heard from today 9:14 AM", or "12 changes behind · …" ([when] writes the time).
+    public func text(now: Int = Int(Date().timeIntervalSince1970 * 1000), _ when: (Int) -> String) -> String {
+        let state = behind == 0 ? "Up to date" : "\(behind) \(behind == 1 ? "change" : "changes") behind"
+        guard let heard else { return state }
+        return "\(state) · heard from \(when(min(heard, now)))"
     }
 }

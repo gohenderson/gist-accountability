@@ -103,6 +103,49 @@ class DevicesTest {
     }
 
     @Test
+    fun aDeviceCardSaysHowFarBehindItIsAndWhenItWasLastHeardFrom() {
+        TestEnv.reset(listOf(TestEnv.checkin("c", "Daily")))
+        devices.setUp(dir.path)
+        val key = tabletJoins()
+        devices.sync()
+        // The tablet hasn't read anything yet: everything this phone wrote is still to read.
+        val before = devices.status(tab)
+        assertTrue("behind before reading", before.behind > 0)
+        assertTrue(before.text().contains("behind"))
+        // It reads, says how far, and writes something of its own an hour ago.
+        val (got, _) = LinkProtocol.receive(f, group(), devices.side, key, 0, emptyMap())
+        LinkProtocol.writeReceipts(f, tab, mapOf(devices.side to got))
+        tabletHas(key, mapOf("c:t" to json(TestEnv.checkin("t", "Tablet's"))))
+        val hourAgo = System.currentTimeMillis() - 3_600_000L
+        File(dir, "from-$tab").listFiles()!!.forEach { it.setLastModified(hourAgo) }
+        val after = devices.status(tab)
+        assertEquals(0, after.behind)
+        assertEquals(hourAgo / 1000, after.heard!! / 1000)
+        assertTrue(after.text(), after.text().startsWith("Up to date · heard from "))
+        // A new change here: one behind again.
+        store.updateCheckin("c") { it.copy(name = "Daily 2") }
+        devices.sync()
+        assertEquals(1, devices.status(tab).behind)
+        assertTrue(devices.status(tab).text().startsWith("1 change behind"))
+    }
+
+    @Test
+    fun theConnectionsPageShowsEachDevicesStatus() {
+        TestEnv.reset(listOf(TestEnv.checkin("c", "Daily")))
+        devices.setUp(dir.path)
+        tabletJoins()
+        devices.sync()
+        val behind = Regex("\\d+ changes? behind · heard from (today|yesterday) .*")
+        ActivityScenario.launch<ConnectionsActivity>(ConnectionsActivity.intent(TestEnv.ctx)).use {
+            onView(tagged("device:$tab:name")).check(matches(withText("Tablet")))
+            onView(tagged("device:$tab:extra")).check { v, e -> e?.let { throw it }; assertTrue((v as android.widget.TextView).text.toString(), behind.matches(v.text)) }
+            onView(tagged("device:$tab")).perform(scrollTo(), click())
+            onView(tagged("device-status:$tab")).inRoot(androidx.test.espresso.matcher.RootMatchers.isDialog())
+                .check { v, e -> e?.let { throw it }; assertTrue((v as android.widget.TextView).text.toString(), behind.matches(v.text)) }
+        }
+    }
+
+    @Test
     fun joiningTakesInWhatTheOtherDeviceHas() {
         // The tablet set up; this phone joins.
         TestEnv.reset(listOf(TestEnv.checkin("p", "Phone's own")))

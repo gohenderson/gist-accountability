@@ -153,8 +153,9 @@ class ConnectionsActivity : BaseActivity() {
                 "devices-waiting") { }
         }
         devices.others().forEach { (side, name, code) ->
+            val status = devices.status(side)
             out += connectionCard("📱", name, "Your device · $auto", "device:$side",
-                extra = code?.let { "Code $it" }) { deviceDetails(devices, side, name, code, auto) }
+                extra = status.text()) { deviceDetails(devices, side, name, code, auto, status) }
         }
         for (l in links.all) {
             val type = "Person · ${how(EasyConnect.linkFolderId(l.id))}"
@@ -275,12 +276,16 @@ class ConnectionsActivity : BaseActivity() {
             .show()
     }
 
-    /** One of your other devices: its code to compare, and Remove. */
-    private fun deviceDetails(devices: Devices, side: String, name: String, code: String?, how: String) {
+    /** One of your other devices: how it's doing, its code to compare, and Remove. */
+    private fun deviceDetails(devices: Devices, side: String, name: String, code: String?, how: String, status: DeviceStatus) {
         val b = AlertDialog.Builder(this)
             .setTitle(name)
             .setView(dialogBody {
                 add(label("Your device · $how", 15f).apply { tag = "device-type" })
+                add(muted(status.text(), 14f).apply { tag = "device-status:$side" }, dp(6))
+                if (status.behind > 0) {
+                    add(muted("It catches up the next time it syncs with your devices.", 13f), dp(2))
+                }
                 code?.let { add(muted("Code $it: the same on both devices when nobody swapped a key.", 14f), dp(6)) }
                 add(muted("Its files: from-$side in My devices.", 13f).apply { tag = "device-folder:$side" }, dp(4))
             })

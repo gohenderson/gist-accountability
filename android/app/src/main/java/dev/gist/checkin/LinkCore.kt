@@ -52,6 +52,8 @@ interface LinkFolder {
     fun names(dir: String = ""): List<String>
     /** Removes a file (nothing if it isn't there). */
     fun delete(path: String)
+    /** When a file was last changed (ms), or null when it isn't there or the folder can't say. */
+    fun modified(path: String): Long? = null
 
     companion object {
         /**
@@ -96,6 +98,7 @@ class SubFolder(private val base: LinkFolder, sub: String) : LinkFolder {
     override fun write(path: String, bytes: ByteArray) = base.write("$prefix/$path", bytes)
     override fun names(dir: String) = base.names(if (dir.isEmpty()) prefix else "$prefix/$dir")
     override fun delete(path: String) = base.delete("$prefix/$path")
+    override fun modified(path: String) = base.modified("$prefix/$path")
 }
 
 /** A folder picked with Android's folder picker (the Storage Access Framework), e.g. Documents/GistLink. */
@@ -142,6 +145,17 @@ class SafFolder(private val resolver: ContentResolver, private val tree: Uri) : 
         var id = rootId
         for (part in LinkPath.parts(path)) id = child(id, part) ?: return null
         return id
+    }
+
+    override fun modified(path: String): Long? = try {
+        find(path)?.let { id ->
+            resolver.query(DocumentsContract.buildDocumentUriUsingTree(tree, id),
+                arrayOf(DocumentsContract.Document.COLUMN_LAST_MODIFIED), null, null, null)?.use { c ->
+                if (c.moveToFirst() && !c.isNull(0)) c.getLong(0).takeIf { it > 0 } else null
+            }
+        }
+    } catch (e: Exception) {
+        null
     }
 
     override fun read(path: String): ByteArray? = try {
@@ -417,6 +431,16 @@ object LinkProtocol {
         return folder.read("${dir(reader)}/read.json")?.let {
             try { JSONObject(String(it)).optInt(side, 0) } catch (e: Exception) { 0 }
         } ?: 0
+    }
+
+    /**
+     * When [side] last wrote anything in the folder (ms): its newest file there. Syncthing keeps
+     * files' times as they were on the device that wrote them. Null when it can't be told.
+     */
+    fun lastHeard(folder: LinkFolder, side: String): Long? {
+        if (!validSide(side)) return null
+        return folder.names(dir(side)).filter { !it.startsWith(".") }
+            .mapNotNull { runCatching { folder.modified("${dir(side)}/$it") }.getOrNull() }.maxOrNull()
     }
 
     /**

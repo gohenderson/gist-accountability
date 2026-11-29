@@ -7,10 +7,13 @@ public protocol LinkFolder {
     /// The names in folder [dir] ("" for the top), or none.
     func names(_ dir: String) -> [String]
     func delete(_ path: String)
+    /// When a file was last changed (epoch ms), or nil when it isn't there or the folder can't say.
+    func modified(_ path: String) -> Int?
 }
 
 public extension LinkFolder {
     func names() -> [String] { names("") }
+    func modified(_ path: String) -> Int? { nil }
 }
 
 /// Paths inside a sync folder: names joined by "/", nothing that could reach outside it
@@ -64,6 +67,12 @@ public struct FileFolder: LinkFolder {
         guard let u = url(path) else { return }
         try? FileManager.default.removeItem(at: u)
     }
+
+    public func modified(_ path: String) -> Int? {
+        guard let u = url(path), let a = try? FileManager.default.attributesOfItem(atPath: u.path),
+              a[.type] as? FileAttributeType == .typeRegular, let d = a[.modificationDate] as? Date else { return nil }
+        return Int(d.timeIntervalSince1970 * 1000)
+    }
 }
 
 /// Folder [sub] (say "People/Jess") inside [base], as a folder of its own.
@@ -80,4 +89,5 @@ public struct SubFolder: LinkFolder {
     public func write(_ path: String, _ bytes: Data) throws { try base.write("\(prefix)/\(path)", bytes) }
     public func names(_ dir: String) -> [String] { base.names(dir.isEmpty ? prefix : "\(prefix)/\(dir)") }
     public func delete(_ path: String) { base.delete("\(prefix)/\(path)") }
+    public func modified(_ path: String) -> Int? { base.modified("\(prefix)/\(path)") }
 }

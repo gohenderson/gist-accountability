@@ -15,6 +15,8 @@ class FileFolder(private val root: File) : LinkFolder {
 
     override fun read(path: String): ByteArray? = inside(path).takeIf { it.isFile }?.readBytes()
 
+    override fun modified(path: String): Long? = inside(path).takeIf { it.isFile }?.lastModified()?.takeIf { it > 0 }
+
     override fun names(dir: String): List<String> =
         (if (dir.isEmpty()) base else inside(dir)).list()?.toList() ?: emptyList()
 

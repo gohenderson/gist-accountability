@@ -342,7 +342,8 @@ struct ConnectionsView: View {
                             type: "Waiting to be let in: open Gist on the device whose code you used") {})
         }
         for o in d.others() {
-            out.append(Card(id: "device:\(o.side)", icon: "📱", title: o.name, type: "Your device · \(devicesHow)", extra: "Code \(o.code)") {
+            out.append(Card(id: "device:\(o.side)", icon: "📱", title: o.name, type: "Your device · \(devicesHow)",
+                            extra: d.status(o.side).text(TimeText.done)) {
                 detail = .device(side: o.side, name: o.name, code: o.code)
             })
         }
@@ -473,6 +474,11 @@ struct ConnectionsView: View {
         case .device(let side, let name, let code):
             Form {
                 Text("Your device · \(devicesHow)").accessibilityIdentifier("device-type")
+                let status = parts.devices.status(side)
+                Text(status.text(TimeText.done)).foregroundStyle(Theme.muted).accessibilityIdentifier("device-status:\(side)")
+                if status.behind > 0 {
+                    Text("It catches up the next time it syncs with your devices.").font(.footnote).foregroundStyle(Theme.muted)
+                }
                 Text("Code \(code): the same on both devices when nobody swapped a key.").foregroundStyle(Theme.muted)
                 Text("Its files: from-\(side) in My devices.").font(.footnote).foregroundStyle(Theme.muted)
                     .accessibilityIdentifier("device-folder:\(side)")

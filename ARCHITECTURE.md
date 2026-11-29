@@ -33,6 +33,12 @@ How Gist is put together, for anyone reading or changing the code. To build it, 
   Backups, and what goes to your other devices and connections, are still the same JSON
   (written as YAML for backups, through `Yaml.kt`). Background photos and video, and
   voice clips, are files in the app's private storage.
+- **Device status from the folder, not from Syncthing.** How far behind each of your devices
+  is comes from its read receipt (`from-<side>/read.json`) against this device's last change
+  number, and "heard from" from the newest file in its `from-<side>/` folder (Syncthing keeps
+  files' times as the writer set them). Syncthing's own "last seen" only knows the devices it
+  talks to directly, and a manual connection has none, so this works the same for a chain of
+  devices and for both kinds of connection (`Devices.status`, `LinkProtocol.lastHeard`).
 - **The alarm screen has its own task** (`taskAffinity` in the manifest). It shows over
   the lock screen, and closing it never disturbs whatever Gist screen was open.
 - **Logic is kept testable.** Scheduling, triggers, run detection, scores, grouping,
