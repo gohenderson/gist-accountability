@@ -4,7 +4,7 @@ name: "Release: Android"
 #   - Actions → Release → Run workflow, enter a version like android-v1.0.0. If that tag
 #     doesn't exist yet, it's created on the commit you run from (normally main's latest).
 #   - Or push a tag yourself: git tag android-v1.0.0 && git push origin android-v1.0.0
-# Tags are prefixed by platform (android-v…, later ios-v…). Older plain v… tags still work,
+# Tags are prefixed by platform (android-v… here, ios-v… in release-ios.yml). Older plain v… tags still work,
 # e.g. to rebuild a release made before the prefix.
 # Requires the signing secrets in the "release" environment (RELEASING.md);
 # each run waits for approval under Actions before it can use them. The full test suite
