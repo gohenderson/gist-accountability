@@ -8,8 +8,8 @@ touches the repository, and every release waits for the owner's approval.
 | Workflow | Runs | Does |
 |---|---|---|
 | **Build: Android** (`build.yml`) | every pull request (not pushes to `main`), each release, weekly (without the UI tests), on demand | debug APK, unit tests, lint, CodeQL on the Kotlin code (watching the debug build), and UI tests on an emulator. The debug APK and all logs and reports are attached to the run. A first job checks what changed: if nothing in `android/`, `shared/` or `.github/` did, the build and tests are skipped (shown as skipped, which still satisfies required checks). |
-| **Release: Android** (`release.yml`) | on demand, or when an `android-v*` tag is pushed | the whole Build: Android workflow first; if it passes, and once you approve, a signed APK published as a GitHub release with a `.sha256` checksum |
-| **Release: iOS** (`release-ios.yml`) | on demand, or when an `ios-v*` tag is pushed | the whole Build: iOS workflow first, on the commit being released and with the tag's version; if it passes, and once you approve, its unsigned `Gist.ipa` published as a GitHub release with a `.sha256` checksum |
+| **Release: Android** (`release.yml`) | a new `android-v*` tag (a release you publish on GitHub, or a tag you push), or on demand to rebuild one | the whole Build: Android workflow first; if it passes, and once you approve, a signed APK published as a GitHub release with a `.sha256` checksum |
+| **Release: iOS** (`release-ios.yml`) | a new `ios-v*` tag (a release you publish on GitHub, or a tag you push), or on demand to rebuild one | the whole Build: iOS workflow first, on the commit being released and with the tag's version; if it passes, and once you approve, its unsigned `Gist.ipa` published as a GitHub release with a `.sha256` checksum |
 | **Screenshots** (`screenshots.yml`) | after each release, or on demand | the app on an emulator with demo data, captured page by page |
 | **Build: iOS** (`ios.yml`) | pull requests that touch `ios/` or `shared/`, weekly (the app build and CodeQL only), on demand | GistCore tests, the app built for the simulator with CodeQL on the Swift code (watching that build), Gist.ipa, screenshots, and the app's UI tests; see [TESTING.md](TESTING.md) |
 | **CodeQL: workflows** (`codeql.yml`) | every pull request, weekly, on demand | security scanning of the workflow files (the apps' code is scanned in their builds); see [SECURITY.md](SECURITY.md) |
@@ -34,23 +34,28 @@ opens.
 
 ## Making a release
 
-Start it either way:
-
 Release tags carry the platform: `android-v1.2.3` for the Android app and `ios-v1.2.3` for
 the iPhone app, since the two won't always ship together. Releases are titled "Gist for
 Android 1.2.3" and "Gist for iOS 1.2.3". Releases made before the prefix keep their plain `v…`
 tags, and those still work for rebuilding them.
 
-- **Actions → Release: Android → Run workflow**, then enter a version like `android-v1.0.0`:
-  - if the tag doesn't exist, it's created on the latest `main`;
-  - running it for an existing tag rebuilds that release.
-- or push a tag: `git tag android-v1.0.0 && git push origin android-v1.0.0`.
+A release starts with its tag, which you make. GitHub won't let a workflow's own token tag a
+commit whose history changed a workflow file, so the release workflows never make tags.
 
-The run builds and tests everything, then **pauses for approval** (Actions → the run →
-**Review deployments**) before it can read the signing key. After approval it:
+- **From GitHub (works on a phone):** **Releases → Draft a new release → Choose a tag**, type
+  the new tag (`android-v1.0.0`), choose **Create new tag on publish** with `main` as the
+  target, add a title (and notes, if you like), then **Publish release**.
+- **Or push a tag:** `git tag android-v1.0.0 && git push origin android-v1.0.0`.
+- **To rebuild an existing release:** **Actions → Release: Android → Run workflow** with its
+  tag. Run with a tag that doesn't exist, it stops at once and says how to make it.
+
+The new tag starts **Release: Android**. It builds and tests everything, then **pauses for
+approval** (Actions → the run → **Review deployments**) before it can read the signing key.
+After approval it:
 
 1. signs the APK;
-2. publishes the release with the APK and its `.sha256`;
+2. attaches the APK and its `.sha256` to your release (or publishes a release, for a tag you
+   pushed). A release you published shows without its files until then (about 40 minutes);
 3. starts the Screenshots workflow.
 
 To install a release, open its `.apk` on your phone, and allow "Install unknown apps"
@@ -58,13 +63,12 @@ for your browser or file manager when Android asks.
 
 ### The iPhone app
 
-- **Actions → Release: iOS → Run workflow**, then enter a version like `ios-v1.0.0`, or push
-  the tag: `git tag ios-v1.0.0 && git push origin ios-v1.0.0`.
-- The run builds and tests the commit (a new tag's: the one you run from; an existing tag's:
-  its own), with the tag's number as the app's version (`1.0.0`; a suffix like `-beta` stays
-  in the tag only) and the run number as its build. It then **pauses for approval** (the same
-  `release` environment), and after approval tags the commit if the tag is new and publishes
-  `gist-ios-v1.0.0.ipa` and its `.sha256`.
+- Make the tag the same way, `ios-v1.0.0`: publish a release with it on GitHub, or push it.
+  **Run workflow** rebuilds an existing one.
+- **Release: iOS** builds and tests the tag's commit, with the tag's number as the app's
+  version (`1.0.0`; a suffix like `-beta` stays in the tag only) and the run number as its
+  build. It then **pauses for approval** (the same `release` environment), and after approval
+  attaches `gist-ios-v1.0.0.ipa` and its `.sha256` to the release.
 - The ipa is **unsigned**: sideload it with your own Apple ID ([BUILDING.md](BUILDING.md)).
   There are no secrets to set up. If the `release` environment only allows some tags (see
   below), add `ios-v*`.

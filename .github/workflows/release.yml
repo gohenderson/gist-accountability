@@ -1,9 +1,12 @@
 name: "Release: Android"
 
 # The Android app. Two ways to release:
-#   - Actions → Release → Run workflow, enter a version like android-v1.0.0. If that tag
-#     doesn't exist yet, it's created on the commit you run from (normally main's latest).
-#   - Or push a tag yourself: git tag android-v1.0.0 && git push origin android-v1.0.0
+#   - Publish a release with a new tag, like android-v1.0.0, on GitHub (Releases → Draft a new
+#     release → Create new tag on publish), or push the tag yourself. The new tag starts this
+#     workflow, which attaches the signed APK to that release (or makes the release).
+#   - Actions → Release: Android → Run workflow, with a tag that already exists: rebuilds it.
+# The workflow never makes tags: GitHub won't let its own token tag a commit whose history
+# changed a workflow file.
 # Tags are prefixed by platform (android-v… here, ios-v… in release-ios.yml). Older plain v… tags still work,
 # e.g. to rebuild a release made before the prefix.
 # Requires the signing secrets in the "release" environment (RELEASING.md);
@@ -16,7 +19,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "Version tag, e.g. android-v1.0.0 (created on this commit if it doesn't exist)"
+        description: "An existing version tag to rebuild, e.g. android-v1.0.0"
         required: true
 
 permissions:
@@ -30,8 +33,35 @@ env:
   TAG: ${{ github.event.inputs.tag || github.ref_name }}
 
 jobs:
+  tag:
+    name: Tag
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Check the tag exists
+        run: |
+          set -euo pipefail
+          if [[ ! "$TAG" =~ ^(android-)?v[0-9]+(\.[0-9]+){0,2}([-.][0-9A-Za-z.]+)?$ ]]; then
+            echo "::error title=Bad tag::'$TAG' doesn't look like an Android version tag (expected e.g. android-v1.0.0)."
+            exit 1
+          fi
+          if ! git rev-parse -q --verify "refs/tags/$TAG" > /dev/null; then
+            msg="There's no tag $TAG. Make it first: GitHub → Releases → Draft a new release → Choose a tag → type it → Create new tag on publish → Publish release (see RELEASING.md). That starts this workflow by itself."
+            echo "::error title=No tag $TAG::$msg"
+            echo "### ❌ $msg" >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+          echo "$TAG is $(git rev-list -n1 "refs/tags/$TAG")"
+
   checks:
     name: Tests
+    needs: tag
     # Build, unit tests, lint and UI tests must all pass before anything is released.
     uses: ./.github/workflows/build.yml
     permissions:
@@ -60,16 +90,8 @@ jobs:
             echo "::error title=Bad tag::'$TAG' doesn't look like an Android version tag (expected e.g. android-v1.0.0)."
             exit 1
           fi
-          if git rev-parse -q --verify "refs/tags/$TAG" > /dev/null; then
-            echo "Using existing tag $TAG ($(git rev-list -n1 "$TAG"))"
-            git checkout -q "refs/tags/$TAG"
-          else
-            echo "Creating tag $TAG at $(git rev-parse HEAD)"
-            git config user.name "github-actions[bot]"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git tag -a "$TAG" -m "Gist for Android ${TAG#android-}"
-            git push origin "refs/tags/$TAG"
-          fi
+          echo "Using tag $TAG ($(git rev-list -n1 "$TAG"))"
+          git checkout -q "refs/tags/$TAG"
           version="${TAG#android-}"
           echo "VERSION_NAME=${version#v}" >> "$GITHUB_ENV"
           # Releases tagged before the move to android/ have the project at the root.
@@ -176,10 +198,10 @@ jobs:
           set -euo pipefail
           notes="Gist for Android: signed APK for Android 10+ on 64-bit phones (it includes Syncthing, for Easy Connect). Verify the download with the .sha256 file."
           if gh release view "$TAG" > /dev/null 2>&1; then
-            echo "Release $TAG exists; replacing its files."
+            echo "Release $TAG exists (you published it, or this rebuilds it); adding its files."
             gh release upload "$TAG" dist/* --clobber
           else
-            gh release create "$TAG" dist/* --title "Gist for Android ${TAG#android-}" --notes "$notes" --generate-notes
+            gh release create "$TAG" dist/* --verify-tag --title "Gist for Android ${TAG#android-}" --notes "$notes" --generate-notes
           fi
           echo "### ✅ Released [$TAG](${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/releases/tag/${TAG})" >> "$GITHUB_STEP_SUMMARY"
 
