@@ -163,14 +163,14 @@ final class DevicesTests: XCTestCase {
         try phone.devices.startOver(folder: dir.path, data: &phone.data)
         XCTAssertNotEqual(phone.devices.groupId, old)
         XCTAssertEqual(Devices.groupOf(f), phone.devices.groupId)
-        XCTAssertTrue(Devices.othersIn(f).isEmpty)
+        XCTAssertEqual(Devices.othersIn(f), ["Phone"], "only the phone, in the new group")
         XCTAssertTrue(FileManager.default.fileExists(atPath: dir.appendingPathComponent(".stfolder").path))
         // The tablet sees the new group: it stops syncing, keeping its data.
         let r = try tablet.sync()
         XCTAssertTrue(r.left)
         XCTAssertNil(tablet.devices.folder)
         XCTAssertEqual(tablet.data.checkins.map(\.name), ["Alpha"])
-        XCTAssertTrue(Devices.othersIn(f).isEmpty, "its files are gone")
+        XCTAssertEqual(Devices.othersIn(f), ["Phone"], "the tablet's files are gone")
     }
 
     func testTheLaterEditWinsAndDeletionsGoEverywhere() throws {

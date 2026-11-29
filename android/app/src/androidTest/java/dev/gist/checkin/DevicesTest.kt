@@ -214,7 +214,7 @@ class DevicesTest {
         devices.startOver(dir.path)
         assertNotEquals(old, devices.group)
         assertEquals(devices.group, Devices.groupOf(f))
-        assertTrue(Devices.othersIn(f).isEmpty())
+        assertEquals("only this device, in the new group", listOf(devices.name), Devices.othersIn(f))
         assertTrue(File(dir, ".stfolder").isDirectory)
         assertEquals(setOf(Devices.MARKER, "from-${devices.side}", ".stfolder"), dir.list()!!.toSet())
     }

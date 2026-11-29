@@ -156,7 +156,7 @@ class ConnectionsWizardTest {
         assertNotNull(Devices(ctx).folder)
         assertNull("the tablet's files are gone", LinkProtocol.hello(f, tab))
         assertTrue(File(loc, ".stfolder").isDirectory)
-        assertEquals(listOf<String>(), Devices.othersIn(f))
+        assertEquals("only this device, in the new group", listOf(Devices(ctx).name), Devices.othersIn(f))
     }
 
     /** The text of the view tagged [key] in a dialog. */
