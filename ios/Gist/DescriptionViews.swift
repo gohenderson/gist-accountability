@@ -1,3 +1,4 @@
+import GistCore
 import SwiftUI
 
 /// A description, full screen, as on Android: easier to read and edit than the box on the edit

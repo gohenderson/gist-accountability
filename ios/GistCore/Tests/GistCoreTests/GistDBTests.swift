@@ -54,7 +54,7 @@ final class GistDBTests: XCTestCase {
     func testANewDatabaseHasTheFirstProfile() throws {
         let db = try open()
         XCTAssertEqual(db.query("SELECT id, name FROM profile").map { [$0.str("id"), $0.str("name")] }, [["", "Personal"]])
-        XCTAssertEqual(db.query("PRAGMA user_version").first?.int("user_version"), 1)
+        XCTAssertEqual(db.query("PRAGMA user_version").first?.int("user_version"), GistDB.version)
         XCTAssertEqual(db.query("PRAGMA foreign_keys").first?.int("foreign_keys"), 1)
         // Opened again: kept as it is.
         db.setState("x", "1")
