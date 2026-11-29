@@ -224,6 +224,8 @@ public final class Devices {
         if let loc = folder, let f = try? openFolder(loc) { removeFiles(f, side) }
         for k in Self.allKeys { prefs.set(k, nil) }
         data.tracking = false
+        // Connections kept on your other devices: this one won't hear about them any more.
+        connections.keepRemoteOnlyFrom([])
     }
 
     /// Starts My devices over in [loc]: everything Gist had there goes (the sync app's own hidden
@@ -386,6 +388,8 @@ public final class Devices {
             got[s] = seq
         }
         prefs.set(Self.kGot, JSONText.string(JSONObject(got.keys.sorted().map { ($0, .int(got[$0]!)) })))
+        // Connections kept on a device that's left or been removed: nobody can remove them now.
+        if connections.keepRemoteOnlyFrom(Set(others)) { result.changed = true }
         // Their photos, videos and clips (once the files are there); then put up any of ours.
         if media.takeWaiting(f, group: id, key: key) { result.changed = true }
         media.refresh(data.checkins.map { $0.id })

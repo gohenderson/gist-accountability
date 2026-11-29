@@ -184,6 +184,8 @@ class Devices(
         }
         prefs.edit().clear().commit()
         Store(context).tracking = false
+        // Connections kept on your other devices: this one won't hear about them any more.
+        Connections(context).keepRemoteOnlyFrom(emptySet())
     }
 
     private fun removeFiles(f: LinkFolder, s: String) {
@@ -367,6 +369,8 @@ class Devices(
             got[s] = seq
         }
         prefs.edit().putString(K_GOT, JSONObject(got as Map<*, *>).toString()).commit()
+        // Connections kept on a device that's left or been removed: nobody can remove them now.
+        if (Connections(context).keepRemoteOnlyFrom(others.toSet())) changed = true
         // Their photos, videos and clips (once the files are there); then put up any of ours.
         if (media.takeWaiting(f, id, key)) changed = true
         media.refresh(Store(context).checkins.map { it.id })
