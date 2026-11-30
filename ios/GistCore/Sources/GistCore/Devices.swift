@@ -31,7 +31,8 @@ public struct DevicesSyncResult: Equatable {
 
  Each device publishes everything it has as items: check-ins "c:<id>", deletions "d:<id>",
  each day's answers "r:<day>", the order "o:list", shared settings "s:<key>", media "m:<id>"
- (see [DeviceMedia]) and connections "l:<id>" (see [Connections.deviceItems]). The later edit
+ (see [DeviceMedia]), connections "l:<id>" (see [Connections.deviceItems]) and comments "k:<id>"
+ (see [Comments]). The later edit
  of a check-in wins; an answer beats "rang", then the later answer wins; the later reorder and
  the later change of each setting win. One key for the group: the first device makes it, a
  joining device gets it from the device whose invite it used; removing a device makes a new
@@ -50,6 +51,8 @@ public final class Devices {
     /// The profile's picture ("p:picture"): the later change wins, removing it too.
     public weak var picture: SharedPicture?
     public static let pictureKey = "p:picture"
+    /// Comments ("k:<id>"): the later change of each wins.
+    public var comments: Comments?
     let defaultName: String
 
     public init(prefs: SyncPrefs, openFolder: @escaping (String) throws -> LinkFolder, connections: Connections,
@@ -459,6 +462,7 @@ public final class Devices {
             }
         }
         for (k, v) in media.items() { out[k] = v }
+        for (k, v) in comments?.deviceItems() ?? [:] { out[k] = v }
         for (k, v) in connections.deviceItems(side: side, deviceName: name) { out[k] = v }
         if let p = picture, p.changedAt > 0 {
             out[Self.pictureKey] = JSONText.string(JSONObject([("jpg", .string(p.jpeg()?.base64EncodedString() ?? "")), ("at", .int(p.changedAt))]))
@@ -520,6 +524,12 @@ public final class Devices {
             for id in result.deleted { try? FileManager.default.removeItem(at: mediaRoot.appendingPathComponent(id)) }
         }
         if takeOrder { data.orderAt = orderAt } // theirs, not the time it was taken in here
+        // Comments: the later change of each wins (not on things deleted, which took theirs with them).
+        let gone = Set(data.deleted.keys).subtracting(data.checkins.map { $0.id })
+        if let news = comments?.takeDeviceItems(items, gone: gone) {
+            result.changed = true
+            if !news.isEmpty { comments?.onNew?(news) }
+        }
         // Answers: an answer beats "rang"; between answers, the later wins.
         for (k, json) in items where k.hasPrefix("r:") {
             let day = String(k.dropFirst(2))

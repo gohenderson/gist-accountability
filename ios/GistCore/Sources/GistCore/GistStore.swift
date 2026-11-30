@@ -40,7 +40,12 @@ public final class GistStore {
     /// Saves [data]: the check-ins if they changed, results that changed, and the rest.
     public func save(_ data: GistData) throws {
         try db.tx {
-            if saved?.checkins != data.checkins { try writeCheckins(data.checkins) }
+            if saved?.checkins != data.checkins {
+                try writeCheckins(data.checkins)
+                // Deleted: its comments go too.
+                let gone = Set((saved?.checkins ?? []).map { $0.id }).subtracting(data.checkins.map { $0.id })
+                for id in gone { try db.exec("DELETE FROM comment WHERE profile_id = ? AND thread = ?", [p, .text(id)]) }
+            }
             try writeResults(from: saved?.results ?? [:], to: data.results)
             if saved?.deleted != data.deleted { try writeDeleted(data.deleted) }
             if saved?.orderAt != data.orderAt {

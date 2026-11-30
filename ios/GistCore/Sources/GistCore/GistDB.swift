@@ -13,7 +13,7 @@ import SQLite3
 ///   [DBPrefs] and [DBDefaults]); device-wide values are in app_state ([state]).
 public final class GistDB {
     public static let fileName = "gist.db"
-    public static let version = 2
+    public static let version = 3
     /// The first profile's id, and its name.
     public static let defaultProfile = ""
     public static let defaultProfileName = "Personal"
@@ -96,6 +96,8 @@ public final class GistDB {
                     try exec("ALTER TABLE checkin ADD COLUMN is_note INTEGER NOT NULL DEFAULT 0")
                     try exec("ALTER TABLE checkin ADD COLUMN note_id TEXT")
                 }
+                // Version 3: comments.
+                if v < 3 { for s in Self.comments { try exec(s) } }
                 try exec("PRAGMA user_version = \(Self.version)")
             }
         }
@@ -395,8 +397,28 @@ public final class GistDB {
             deleted_at INTEGER NOT NULL,
             PRIMARY KEY (profile_id, item_id))
         """,
+    ] + comments
+
+    /// Comments on check-ins, tasks and notes (Comments.swift): not tied to them, like results.
+    public static let comments: [String] = [
+        """
+        CREATE TABLE comment (
+            profile_id TEXT NOT NULL,
+            id TEXT NOT NULL,
+            thread TEXT NOT NULL,
+            text TEXT NOT NULL,
+            author_name TEXT NOT NULL DEFAULT '',
+            mine INTEGER NOT NULL,
+            via TEXT NOT NULL DEFAULT '',
+            created_at INTEGER NOT NULL,
+            updated_at INTEGER NOT NULL,
+            deleted INTEGER NOT NULL DEFAULT 0,
+            got_at INTEGER NOT NULL,
+            PRIMARY KEY (profile_id, id))
+        """,
+        "CREATE INDEX comment_thread ON comment (profile_id, thread)",
     ]
 
     /// The tables with a profile_id column (child rows go with their parents).
-    public static let profileTables = ["checkin", "slot_result", "pending", "deleted_item", "setting"]
+    public static let profileTables = ["checkin", "slot_result", "pending", "deleted_item", "setting", "comment"]
 }

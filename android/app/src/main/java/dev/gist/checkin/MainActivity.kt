@@ -271,6 +271,10 @@ class MainActivity : BaseActivity() {
         val who = l.peerName.ifEmpty { "someone" }
         add(muted("From $who" + (if (c.category.isNotBlank()) " · ${c.category}" else ""), 13f), dp(6))
         if (c.isTask) add(muted(CheckinText.assigned(c, who), 13f).apply { tag = "assigned:${l.id}:${c.id}" }, dp(2))
+        add(row().apply {
+            gravity = Gravity.END or Gravity.CENTER_VERTICAL
+            addWrapped(commentsButton(Comments(this@MainActivity).threadOf(l, c), c.name, "${l.id}:${c.id}"))
+        }, dp(4))
         if (c.youCanDo) {
             add(outlineButton("Add to my list") {
                 Connections(this@MainActivity).addToMyList(l, c)?.let {
@@ -538,7 +542,8 @@ class MainActivity : BaseActivity() {
         seeNote(c)?.let { card.add(it, dp(4)) }
         if (c.isNote) {
             val actions = row().apply { gravity = Gravity.END or Gravity.CENTER_VERTICAL }
-            actions.addWrapped(textButton("Edit") { startActivity(CheckinEditActivity.intent(this, c.id)) }.apply { tag = "edit:${c.id}" })
+            actions.addWrapped(commentsButton(Comments(this).threadOf(c), c.name, c.id))
+            actions.addWrapped(textButton("Edit") { startActivity(CheckinEditActivity.intent(this, c.id)) }.apply { tag = "edit:${c.id}" }, dp(4))
             card.add(actions, dp(6))
             return card
         }
@@ -649,6 +654,7 @@ class MainActivity : BaseActivity() {
         if (c.questions.isNotEmpty() && !c.soft) {
             actions.addWrapped(textButton("History") { startActivity(HistoryActivity.intent(this, c.id)) })
         }
+        actions.addWrapped(commentsButton(Comments(this).threadOf(c), c.name, c.id), dp(4))
         actions.addWrapped(textButton("Edit") { startActivity(CheckinEditActivity.intent(this, c.id)) }, dp(4))
         card.add(actions, dp(6))
         return card

@@ -57,6 +57,7 @@ object TestEnv {
         Profiles.all(ctx).filter { it.id != Profiles.DEFAULT }.forEach { Profiles.remove(ctx, it.id) }
         ProfilePicture.remove(ctx, Profiles.DEFAULT)
         Profiles.prefs(ctx, "picture").edit().clear().commit()
+        Profiles.prefs(ctx, "comments-seen").edit().clear().commit()
         Profiles.rename(ctx, Profiles.DEFAULT, Profiles.DEFAULT_NAME)
         Store(ctx).checkins.forEach { AlarmScheduler.cancel(ctx, it.id) }
         ctx.stopService(Intent(ctx, AlarmService::class.java))

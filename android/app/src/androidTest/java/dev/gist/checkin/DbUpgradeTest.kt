@@ -13,8 +13,8 @@ class DbUpgradeTest {
     @Test
     fun version1GetsNotes() {
         val db = SQLiteDatabase.create(null)
-        // Version 1: the checkin table without is_note and note_id.
-        Db.SCHEMA.forEach { sql ->
+        // Version 1: the checkin table without is_note and note_id, and no comments.
+        (Db.SCHEMA - Db.COMMENTS.toSet()).forEach { sql ->
             db.execSQL(sql.replace(Regex("\\s*is_note INTEGER NOT NULL DEFAULT 0,\\s*note_id TEXT,"), ""))
         }
         fun columns() = db.rawQuery("PRAGMA table_info(checkin)", null).use { c ->
@@ -32,6 +32,27 @@ class DbUpgradeTest {
             assertTrue(c.moveToFirst())
             assertEquals(0, c.getInt(0))
             assertTrue(c.isNull(1))
+        }
+        db.close()
+    }
+
+    @Test
+    fun version2GetsComments() {
+        val db = SQLiteDatabase.create(null)
+        (Db.SCHEMA - Db.COMMENTS.toSet()).forEach { db.execSQL(it) }
+        fun tables() = db.rawQuery("SELECT name FROM sqlite_master WHERE type IN ('table', 'index')", null).use { c ->
+            buildList { while (c.moveToNext()) add(c.getString(0)) }
+        }
+        assertTrue("comment" !in tables())
+        Db.upgrade(db, 2)
+        assertTrue(tables().containsAll(listOf("comment", "comment_thread")))
+        db.execSQL("""INSERT INTO comment (profile_id, id, thread, text, mine, created_at, updated_at, got_at)
+            VALUES ('default', 'k1', 'c', 'Nice', 1, 1, 1, 1)""")
+        db.rawQuery("SELECT author_name, via, deleted FROM comment WHERE id = 'k1'", null).use { c ->
+            assertTrue(c.moveToFirst())
+            assertEquals("", c.getString(0))
+            assertEquals("", c.getString(1))
+            assertEquals(0, c.getInt(2))
         }
         db.close()
     }

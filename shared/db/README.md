@@ -15,4 +15,6 @@ at once; an older one is brought up to date step by step:
 - **2:** notes. `checkin.is_note` (1 for a note: a check-in that never rings, on the Notes
   tab; its `kind` stays `checkin`) and `checkin.note_id` (the note a check-in or task points
   to). Both are added with `ALTER TABLE … ADD COLUMN`, so nothing has to be copied.
+- **3:** comments. A new `comment` table (and its `comment_thread` index), made as it is in
+  a new install.
 

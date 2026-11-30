@@ -13,6 +13,7 @@ object Notif {
     private const val CH_WAITING = "checkin_waiting"
     private const val CH_QUIET = "checkin_quiet"
     private const val CH_SETUP = "setup"
+    private const val CH_COMMENTS = "comments"
     const val ID_PERMISSION = 3
     const val ID_ALARM = 1
     private const val ID_WAITING = 2
@@ -201,6 +202,50 @@ object Notif {
     }
 
     private fun quietId(context: Context, checkinId: String) = 1000 + (Profiles.hash(context, checkinId) and 0xffff)
+
+    /**
+     * Someone's new comments ([news], just synced in): one notification per thing they're on,
+     * the latest comment's words. Tap to open its comments.
+     */
+    fun showComments(context: Context, news: List<Comment>) {
+        if (news.isEmpty()) return
+        val nm = context.getSystemService(NotificationManager::class.java)
+        nm.createNotificationChannel(
+            NotificationChannel(CH_COMMENTS, "Comments", NotificationManager.IMPORTANCE_DEFAULT).apply {
+                description = "New comments on your check-ins, tasks and notes, and on what's shared with you"
+            }
+        )
+        val comments = Comments(context)
+        for ((thread, list) in news.groupBy { it.thread }) {
+            val last = list.maxBy { it.at }
+            val on = comments.titleOf(thread) ?: "a check-in"
+            val who = last.authorName.ifBlank { "Someone" }
+            val title = (if (list.size > 1) "${list.size} comments on $on" else "$who on $on") +
+                if (Profiles.several(context)) " · ${Profiles.name(context, Profiles.of(context))}" else ""
+            val id = commentsId(context, thread)
+            val open = CommentsActivity.intent(context, thread, on).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            val pi = PendingIntent.getActivity(context, id, Profiles.distinct(open, context, "comments/$thread"),
+                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+            val text = if (list.size > 1) "$who: ${last.text}" else last.text
+            val n = Notification.Builder(context, CH_COMMENTS)
+                .setSmallIcon(R.drawable.ic_notification)
+                .setContentTitle(title)
+                .setContentText(text)
+                .setStyle(Notification.BigTextStyle().bigText(text))
+                .setCategory(Notification.CATEGORY_MESSAGE)
+                .setContentIntent(pi)
+                .setAutoCancel(true)
+                .build()
+            nm.notify(id, n)
+        }
+    }
+
+    /** You've opened [thread]'s comments: its notification goes. */
+    fun clearComments(context: Context, thread: String) {
+        context.getSystemService(NotificationManager::class.java).cancel(commentsId(context, thread))
+    }
+
+    private fun commentsId(context: Context, thread: String) = 0x20000 + (Profiles.hash(context, "comments/$thread") and 0xffff)
 
     fun clearWaiting(context: Context) {
         context.getSystemService(NotificationManager::class.java).cancel(ID_WAITING)

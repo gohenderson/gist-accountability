@@ -58,6 +58,7 @@ struct RootView: View {
                     await AutoConnections.shared.setOn(false) // each test starts with them off
                 }
                 if args.contains("-gist-demo-tasks") { session.model.loadDemoTasks() }
+                if args.contains("-gist-demo-comment") { session.model.debugPlantComment() }
                 if args.contains("-gist-sync-test") { session.model.debugSyncTest() }
                 if args.contains("-gist-invite-alex") { session.model.debugPlantInvite() }
                 if args.contains("-gist-tablet") { session.model.debugPlantTablet() }

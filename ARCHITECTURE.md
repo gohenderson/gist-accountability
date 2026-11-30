@@ -59,6 +59,18 @@ How Gist is put together, for anyone reading or changing the code. To build it, 
   details. A check-in points to a note by id (`seeNote`; `note_id`); for one from a
   connection, the id is theirs, so it's looked up among what that connection shares
   (`Notes.of`). Older apps see a note as a check-in that's off, with no times.
+- **Comments are their own rows, not part of a check-in** (`Comments.kt`, `Comments.swift`,
+  table `comment`, database version 3). Each is on a *thread*: your check-in's id, or
+  `<connection id>/<their id>` for something a connection shares (the same for the shared
+  card and the copy you added, through `linkedFrom`). They go to your devices as `k:<id>`
+  items (the later change wins; a deletion is a blank tombstone, so it spreads) and to people
+  as `~c:<id>` items, saying whether they're on the sender's thing (`"item": "sender"`) or the
+  receiver's (`"you"`). On your own thing you pass on every comment on it, so everyone it's
+  shared with sees one thread; on theirs you send only yours. A comment only ever changes
+  through the side it came from (`via`), one on your thing is only taken if that thing is
+  shared with the sender, and yours (`mine`) never change from outside. "New" goes by when a
+  comment reached this device (`got_at`) against when you last opened the thread here (a
+  device setting). Items starting with `~` are never check-ins (`Connections.shared`).
 - **Full-screen descriptions** (`DescriptionActivity`; iOS `DescriptionViews.swift`): the
   edit page's box is a few lines that scroll inside a scrolling page, which is hard to drag,
   so a long description is edited (or read) on a page where the text is all there is. A
@@ -117,6 +129,7 @@ is in `android/app/src/main/java/dev/gist/checkin/`.
 | `NavDrawer.kt` | the ☰ menu on every page: profile rail, Home, Connections, This device, Backup, Profile settings, About |
 | `SettingsActivity.kt` | Profile settings: appearance and pause length |
 | `ProfileActivity.kt` | the profile page (the badge opens it): picture, name, your name for people, every profile |
+| `CommentsActivity.kt` | a thread's comments: reading, writing, editing and deleting yours |
 | `ThisDeviceActivity.kt` | This device: its name, Ring on this device, its Gist folder, automatic connections, stop syncing |
 | `BackupActivity.kt` | backup export / import, CSV |
 | `ProfilePicture.kt` | a profile's picture (256 px PNG in its files, a JPEG copy for syncing) and `AvatarView` (picture or first letter) |
@@ -132,7 +145,7 @@ is in `android/app/src/main/java/dev/gist/checkin/`.
 | `AlarmService.kt` | sound, vibration, volume ramp and guard, pause, bring-back-to-front, safety stop |
 | `SoftAlarm.kt` | Snooze and Dismiss for soft alarms (ringing screen and notification) |
 | `VoiceService.kt` | voice check-ins: text-to-speech or a clip, through headphones, ducking other audio |
-| `Notif.kt` | notification channels, the full-screen alarm notification, reminders |
+| `Notif.kt` | notification channels, the full-screen alarm notification, reminders, new comments |
 | `Trigger.kt` | trigger kinds (time, arrive, leave, run start / finish / partway) and their conditions; places |
 | `LocationTriggers.kt` | place watching with proximity alerts, and "where am I?" checks |
 | `RunDetector.kt` | notices runs starting and finishing from step-counter readings |
@@ -152,7 +165,8 @@ is in `android/app/src/main/java/dev/gist/checkin/`.
 | File | What it is |
 |---|---|
 | `Store.kt` | one profile's check-ins, results, pending rings and settings, and their JSON for backups and syncing; the default check-ins (`DEFAULT_CHECKINS`) |
-| `Db.kt` | the SQLite database: schema, transactions, caches, deleting a profile's rows |
+| `Db.kt` | the SQLite database: schema, upgrades, transactions, caches, deleting a profile's rows |
+| `Comments.kt` | comments on check-ins, tasks and notes: rows, and their items for your devices and for people |
 | `StoreTables.kt` | check-ins, results, the waiting list and deletions as rows (read and write) |
 | `DbPrefs.kt` | settings and sync bookkeeping as typed key-value rows, through the `SharedPreferences` interface |
 | `LegacyImport.kt` | the one-time import from the preferences files of versions before the database |
@@ -215,6 +229,7 @@ What iOS changes:
 | `Logic.swift`, `Timing.swift`, `StartTabs.swift`, `Library.swift`, `QuickTime.swift` | Dates and the 4 AM rollover, scheduling, math, scores, stats, sorting, the start page's tabs, ready-made check-ins, Ring in |
 | `AlarmPlan.swift`, `Places.swift`, `Runs.swift` | What to ring when, place crossings, run detection |
 | `GistDB.swift`, `GistStore.swift`, `Profiles.swift` | `gist.db` on the system SQLite, a profile's rows, profiles |
+| `Comments.swift` | Comments: rows, and their items for your devices and for people |
 | `Backup.swift`, `YAMLCodec.swift`, `JSON.swift`, `JSONText.swift`, `ResultsCSV.swift` | Backups (YAML), JSON in the same key order as Android, the results spreadsheet |
 | `LinkProtocol.swift`, `LinkCrypto.swift`, `LinkFolder.swift`, `Connections.swift`, `Devices.swift`, `DeviceMedia.swift`, `GistFolder.swift` | Sync folders, keys and invites, connections with people, your devices, media between them, the Gist folder |
 | `ConnectFormats.swift`, `EasyConnect.swift`, `SyncthingAPI.swift` | Codes, previews and the "not this one" mark; automatic connections; Syncthing's REST API |
@@ -229,6 +244,7 @@ What iOS changes:
 | `NavMenu.swift`, `ProfileViews.swift`, `SettingsView.swift`, `ThisDeviceView.swift`, `BackupViews.swift` | The menu, the profile badge and profile page, the Profile settings, About, This device and Backup pages, the backup choices |
 | `ConnectionsView.swift`, `Sync.swift`, `AutoConnections.swift`, `SyncthingEngine.swift`, `SyncthingView.swift` | Connections, where sync state and folders are, automatic connections running, Syncthing inside Gist, its debug page |
 | `AlarmService.swift`, `QuietNotifier.swift`, `PlaceMonitor.swift`, `RunWatcher.swift`, `VoicePlayer.swift` | AlarmKit alarms and snoozes, No alarm reminders, places, runs, voice |
+| `CommentsView.swift`, `CommentNotifier.swift` | A thread's comments and the card's 💬 button; new-comment notifications and opening them from a tap |
 | `BackgroundViews.swift`, `MediaStore.swift`, `PlaceViews.swift`, `RunVoiceViews.swift`, `CodeScanner.swift`, `Theme.swift` | Backgrounds, media files, place and run editors, the camera scanner, colors and text |
 
 ## Tests and tooling

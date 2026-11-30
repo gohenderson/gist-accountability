@@ -145,6 +145,67 @@ final class GistUITests: XCTestCase {
         app.buttons["description-close"].firstMatch.tap()
     }
 
+    func testACardsCommentsCanBeWrittenEditedAndDeleted() {
+        launch()
+        let title = element("checkin-title:morning")
+        waitFor(title)
+        title.tap()
+        let open = element("comments:morning")
+        scrollTo(open)
+        XCTAssertEqual(open.label, "💬 Comment")
+        open.tap()
+        waitFor(element("no-comments"))
+        let box = element("comment-new")
+        box.tap()
+        box.typeText("Did it before coffee")
+        app.buttons["comment-send"].firstMatch.tap()
+        let text = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'comment-text:'")).firstMatch
+        waitFor(text)
+        XCTAssertEqual(text.label, "Did it before coffee")
+        XCTAssertFalse(element("no-comments").exists)
+        // Edit it.
+        app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'comment-edit:'")).firstMatch.tap()
+        let editor = app.textViews["comment-edit-text"].firstMatch
+        waitFor(editor)
+        // It opens ready to type (a cold simulator can be slow to give it the keyboard).
+        let focused = NSPredicate(format: "hasKeyboardFocus == true")
+        if XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: focused, object: editor)], timeout: 5) != .completed { editor.tap() }
+        editor.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 30) + "Did it after coffee")
+        app.buttons["comment-save"].firstMatch.tap()
+        XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label == 'Did it after coffee'")).firstMatch
+            .waitForExistence(timeout: 10))
+        // Delete it.
+        app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'comment-delete:'")).firstMatch.tap()
+        let confirm = app.buttons.matching(NSPredicate(format: "label == 'Delete' AND NOT (identifier BEGINSWITH 'comment-delete:')")).firstMatch
+        waitFor(confirm)
+        confirm.tap()
+        waitFor(element("no-comments"))
+    }
+
+    func testACardSaysHowManyCommentsAndHowManyAreNew() {
+        app = XCUIApplication()
+        app.launchArguments = ["-gist-demo", "-gist-demo-comment"]
+        app.launch()
+        let title = element("checkin-title:morning")
+        waitFor(title)
+        title.tap()
+        let open = element("comments:morning")
+        scrollTo(open)
+        XCTAssertEqual(open.label, "💬 1 · 1 new")
+        open.tap()
+        waitFor(element("comment-text:jess1"))
+        XCTAssertTrue(element("comment-by:jess1").label.hasPrefix("Jess · "))
+        XCTAssertFalse(app.buttons["comment-edit:jess1"].exists, "only yours can be edited")
+        back()
+        // Home opens on its first tab, folded.
+        tab("Check-ins").tap()
+        waitFor(title)
+        title.tap()
+        let seen = element("comments:morning")
+        scrollTo(seen)
+        XCTAssertEqual(seen.label, "💬 1")
+    }
+
     func testPlusOnTheBacklogMakesABacklogTaskAndDoingOneCompletesIt() {
         launch("tab:backlog", tasks: true)
         let add = element("add")

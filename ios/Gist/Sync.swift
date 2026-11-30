@@ -193,6 +193,8 @@ final class SyncParts {
     let connections: Connections
     let devices: Devices
     let picture: AppPicture
+    /// Comments, kept in step on your devices and with the people things are shared with.
+    let comments: Comments
     /// Automatic connections' bookkeeping for this profile (the Syncthing is the app's one).
     let easy: EasyConnect
 
@@ -220,5 +222,12 @@ final class SyncParts {
         devices.picture = picture
         connections.picture = picture
         connections.sharedName = { defaults.string(forKey: "linkName") ?? "" }
+        comments = Comments(db: AppDB.shared, profile: profile)
+        devices.comments = comments
+        connections.comments = comments
+        comments.myName = { [connections, devices] in
+            let n = connections.myName
+            return n.isEmpty ? devices.name : n
+        }
     }
 }

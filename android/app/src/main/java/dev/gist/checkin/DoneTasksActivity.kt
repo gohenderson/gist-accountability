@@ -50,6 +50,10 @@ class DoneTasksActivity : BaseActivity() {
             .filter { it.status == SlotResult.ANSWERED }
             .flatMap { r -> c.questions.mapNotNull { q -> answerText(q, r)?.let { "${q.text} $it" } } }
         answers.forEach { card.add(muted(it, 13f), dp(2)) }
+        card.add(row().apply {
+            gravity = android.view.Gravity.END or android.view.Gravity.CENTER_VERTICAL
+            addWrapped(commentsButton(Comments(this@DoneTasksActivity).threadOf(c), c.name, c.id))
+        }, dp(4))
         val r = row()
         r.addWeighted(outlineButton("Put back") {
             store.reopenTask(c.id)

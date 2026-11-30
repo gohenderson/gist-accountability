@@ -21,6 +21,8 @@ Legend: ✅ done · 🟡 partly · ⬜ not yet
 | **Ring in…** (one-off time a while from now) | ✅ | 3 |
 | **Ring again in…** after a one-off ring | ✅ | 3 |
 | On a specific date starts on today (asks the time if it's passed) | ✅ | 3 |
+| Notes (the Notes tab; a check-in or task pointing to one) | ✅ | |
+| Comments on everything (yours editable; to your devices and people; notifications) | ✅ | |
 
 ## Storage and profiles
 | Feature | iOS | Phase |

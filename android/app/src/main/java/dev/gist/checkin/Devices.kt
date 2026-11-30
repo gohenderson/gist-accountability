@@ -421,6 +421,7 @@ class Devices(
         }
         store.syncedSettings().forEach { (k, v) -> out["s:$k"] = JSONObject().put("v", v.first).put("at", v.second).toString() }
         out.putAll(DeviceMedia(context, prefs, epoch).items())
+        out.putAll(Comments(context).deviceItems())
         out.putAll(Connections(context).deviceItems(side, name))
         val pictureAt = ProfilePicture.changedAt(context, Profiles.of(context))
         if (pictureAt > 0) {
@@ -486,6 +487,11 @@ class Devices(
             AlarmScheduler.scheduleAll(context)
         }
         if (takeOrder) store.orderAt = orderAt // theirs, not the time it was taken in here
+        // Comments: the later change of each wins (after deletions, which take theirs with them).
+        Comments(context).takeDeviceItems(items)?.let { news ->
+            changed = true
+            Notif.showComments(context, news)
+        }
         // Answers: an answer beats "rang"; between answers, the later wins.
         val entries = store.entriesJson()
         val closed = mutableListOf<Pending>()
