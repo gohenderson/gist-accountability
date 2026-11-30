@@ -213,7 +213,7 @@ jobs:
           { echo "### App build failed"; echo '```'; grep -E "error:" "$log" | sort -u | head -n 60; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
 
       - name: CodeQL analysis (Swift)
-        uses: github/codeql-action/analyze@33d7b85da1a04171e211befe2c739303b9a4c066 # v4
+        uses: github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934 # v4
         with:
           category: "/language:swift"
 
