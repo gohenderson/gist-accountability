@@ -128,11 +128,10 @@ is in `android/app/src/main/java/dev/gist/checkin/`.
 | `HistoryActivity.kt` | one check-in's last 30 days: stats, per-question counts, day grid |
 | `LibraryActivity.kt` | "Add a check-in": the template library, or start blank |
 | `ScanActivity.kt` | registers a code for a scan step |
-| `NavDrawer.kt` | the ☰ menu on every page: profile rail, the start page's tabs, Connections, This device, Backup, Profile settings, About |
-| `SettingsActivity.kt` | Profile settings: appearance and pause length |
+| `NavDrawer.kt` | the ☰ menu on every page: profile rail, the start page's tabs, Connections, Backup, Settings, About |
+| `SettingsActivity.kt` | Settings. This profile: a link to its page, appearance, pause length. This device: its name, Ring on this device, its Gist folder, automatic connections, stop syncing |
 | `ProfileActivity.kt` | the profile page (the badge opens it): picture, name, your name for people, every profile |
 | `CommentsActivity.kt` | a thread's comments: reading, writing, editing and deleting yours |
-| `ThisDeviceActivity.kt` | This device: its name, Ring on this device, its Gist folder, automatic connections, stop syncing |
 | `BackupActivity.kt` | backup export / import, CSV |
 | `ProfilePicture.kt` | a profile's picture (256 px PNG in its files, a JPEG copy for syncing) and `AvatarView` (picture or first letter) |
 | `AboutActivity.kt` | version, privacy, source code, Donate |
@@ -243,7 +242,7 @@ What iOS changes:
 | `GistApp.swift`, `AppModel.swift`, `ProfileSession.swift` | The app, one profile's state, every profile together |
 | `StartView.swift`, `CheckinEditView.swift`, `HistoryView.swift`, `LibraryView.swift`, `FollowUpViews.swift`, `QuickTimeViews.swift` | The start page, a check-in's page, History, Add check-in, follow-ups, Ring in and Ring again |
 | `RunView.swift` | A check-in running full screen (its steps) |
-| `NavMenu.swift`, `ProfileViews.swift`, `SettingsView.swift`, `ThisDeviceView.swift`, `BackupViews.swift` | The menu, the profile badge and profile page, the Profile settings, About, This device and Backup pages, the backup choices |
+| `NavMenu.swift`, `ProfileViews.swift`, `SettingsView.swift`, `BackupViews.swift` | The menu, the profile badge and profile page (deleting it), the Settings (This profile, This device), About and Backup pages, the backup choices |
 | `ConnectionsView.swift`, `Sync.swift`, `AutoConnections.swift`, `SyncthingEngine.swift`, `SyncthingView.swift` | Connections, where sync state and folders are, automatic connections running, Syncthing inside Gist, its debug page |
 | `AlarmService.swift`, `QuietNotifier.swift`, `PlaceMonitor.swift`, `RunWatcher.swift`, `VoicePlayer.swift` | AlarmKit alarms and snoozes, No alarm reminders, places, runs, voice |
 | `CommentsView.swift`, `CommentNotifier.swift` | A thread's comments and the card's 💬 button; new-comment notifications and opening them from a tap |

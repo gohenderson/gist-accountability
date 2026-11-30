@@ -98,6 +98,13 @@ final class ProfileSession {
         return ok
     }
 
+    /// Deletes profile [id] (the one you're on, say), going over to your first profile first.
+    func delete(_ id: String) {
+        guard id != Profiles.defaultId, profiles.contains(where: { $0.id == id }) else { return }
+        if id == current { switchTo(Profiles.defaultId) }
+        remove(id)
+    }
+
     func removePicture(_ id: String) {
         ProfilePictures.remove(id)
         pictureRevision += 1

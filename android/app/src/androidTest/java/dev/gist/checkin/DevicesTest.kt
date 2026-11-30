@@ -328,7 +328,7 @@ class DevicesTest {
     @Test
     fun theThisDevicePageSetsRingingForThisDevice() {
         TestEnv.reset(listOf(TestEnv.checkin("c", "Daily")))
-        ActivityScenario.launch<ThisDeviceActivity>(ThisDeviceActivity.intent(TestEnv.ctx)).use {
+        ActivityScenario.launch<SettingsActivity>(SettingsActivity.intent(TestEnv.ctx, SettingsActivity.SECTION_DEVICE)).use {
             onView(tagged("ring-here")).perform(scrollTo(), click())
             onView(withText(org.hamcrest.Matchers.startsWith("Check-ins don't ring here"))).perform(scrollTo())
                 .check(matches(isDisplayed()))

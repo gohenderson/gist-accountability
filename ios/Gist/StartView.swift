@@ -11,6 +11,7 @@ enum Route: Hashable {
     case backup
     case about
     case syncthing
+    /// Settings, scrolled to This device (from Connections).
     case thisDevice
     case profile
     case diagnostics
@@ -69,7 +70,7 @@ struct StartView: View {
                 case .backup: BackupView()
                 case .about: AboutView()
                 case .syncthing: SyncthingView()
-                case .thisDevice: ThisDeviceView()
+                case .thisDevice: SettingsView(toDevice: true)
                 case .profile: ProfileView()
                 case .diagnostics: DiagnosticsView()
                 case .comments(let thread): CommentsView(thread: thread)

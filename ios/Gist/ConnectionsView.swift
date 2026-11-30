@@ -6,7 +6,7 @@ import UniformTypeIdentifiers
 
 /// Connections, as on Android: a link to set up this device (until your name and its name are
 /// set), + New connection, then one list of cards for your devices and the people you share
-/// with (who it's with, its type, and their picture). This device has a page of its own. + New connection walks through it: who it's with, then creating it (show a code) or
+/// with (who it's with, its type, and their picture). This device is in Settings. + New connection walks through it: who it's with, then creating it (show a code) or
 /// connecting to one (scan or type it), and, creating, automatic (Gist's own Syncthing) or
 /// manual (a folder you share with any app). The side connecting sees who and what it's
 /// connecting to (the other side's preview: through Syncthing's setup folder, or in the manual

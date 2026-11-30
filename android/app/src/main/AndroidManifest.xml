@@ -152,10 +152,6 @@
             android:exported="false" />
 
         <activity
-            android:name=".ThisDeviceActivity"
-            android:exported="false" />
-
-        <activity
             android:name=".ProfileActivity"
             android:exported="false" />
 

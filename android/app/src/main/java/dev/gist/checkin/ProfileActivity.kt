@@ -8,9 +8,10 @@ import android.widget.EditText
 import android.widget.Toast
 
 /**
- * The profile you're on (the badge at the top right opens it): its picture, its name, and your
- * name as the people you connect with see it; then every profile, to switch, rename or delete.
- * Pictures go to your other devices and to the people you're connected with.
+ * The profile you're on (the badge at the top right opens it, and Settings): its picture, its
+ * name, and your name as the people you connect with see it; at the bottom, deleting it.
+ * Pictures go to your other devices and to the people you're connected with. Profiles are
+ * switched and made in the ☰ menu's rail.
  */
 class ProfileActivity : BaseActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -42,7 +43,7 @@ class ProfileActivity : BaseActivity() {
         val col = column()
         col.add(header("Profile"))
         col.add(thisProfileCard(), dp(20))
-        col.add(profilesCard(), dp(12))
+        col.add(deleteButton(), dp(28))
         setContentView(screen(col))
     }
 
@@ -77,41 +78,10 @@ class ProfileActivity : BaseActivity() {
         add(myNameField!!, dp(4))
     }
 
-    /**
-     * Profiles: separate setups (say Personal and Work), each with everything its own. You
-     * see one at a time; all of them ring.
-     */
-    private fun profilesCard() = card().apply {
-        tag = "profiles"
-        add(sectionTitle("All profiles"))
-        add(muted("Separate setups, say Personal and Work: each has its own check-ins and tasks, answers, settings, " +
-            "Gist folder and devices. Every profile's alarms ring, whichever one you're on.", 13f), dp(4))
-        val current = profileId
-        for (p in Profiles.all(this@ProfileActivity)) {
-            val key = p.id.ifEmpty { "default" }
-            val r = row().apply { gravity = android.view.Gravity.CENTER_VERTICAL }
-            // Its picture (or first letter): tap to choose a picture.
-            r.addWrapped(AvatarView(this@ProfileActivity, p.id, p.name, 40).apply {
-                tag = "profile-picture:$key"
-                contentDescription = "${p.name}'s picture. Change it"
-                isClickable = true
-                setOnClickListener { pictureChoices(p.id) }
-            })
-            val name = if (p.id == current) "${p.name} (this one)" else p.name
-            r.addWeighted(label(name, 16f, bold = p.id == current).apply { tag = "profile-row:$key" }, startMargin = dp(12))
-            if (p.id != current) {
-                r.addWrapped(textButton("Switch") { ProfileUi.switchTo(this@ProfileActivity, p.id) }.apply { tag = "profile-switch:$key" })
-            }
-            r.addWrapped(textButton("Rename") { ProfileUi.rename(this@ProfileActivity, p.id) { render() } }.apply { tag = "profile-rename:$key" })
-            if (p.id != current && p.id != Profiles.DEFAULT) {
-                r.addWrapped(textButton("Delete", colorBad) { ProfileUi.delete(this@ProfileActivity, p.id) { render() } }.apply { tag = "profile-delete:$key" })
-            }
-            add(r, dp(8))
-        }
-        add(outlineButton("New profile…") {
-            ProfileUi.add(this@ProfileActivity) { ProfileUi.switchTo(this@ProfileActivity, it.id) }
-        }.apply { tag = "new-profile" }, dp(12))
-    }
+    /** Deleting this profile (not the first one, which everything falls back to). */
+    private fun deleteButton(): android.view.View =
+        if (profileId == Profiles.DEFAULT) muted("This is your first profile. It can't be deleted.", 13f).apply { tag = "delete-profile-none" }
+        else dangerButton("Delete profile") { ProfileUi.delete(this, profileId) }.apply { tag = "delete-profile" }
 
     // ---------------------------------------------------------------- profile pictures
 

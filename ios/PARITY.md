@@ -44,7 +44,7 @@ Legend: ✅ done · 🟡 partly · ⬜ not yet
 | Manual connections and your devices (folder format, keys, invites) | ✅ (shared/sync) | |
 | Connection codes and previews (formats: `ConnectFormats.swift`) | ✅ | 0, 4, 6 |
 | Gist folder per profile (`Gist/<Profile> - <code>/My devices`, `People/<name>`) | ✅ (in Gist's Documents; a folder from another app can stand in) | 4 |
-| Connections page: setup link, + New connection, one list of cards; This device page | ✅ | 4 |
+| Connections page: setup link, + New connection, one list of cards; Settings with This profile and This device | ✅ | 4 |
 | New connection, step by step (who, create or connect, how) | ✅ | 4 |
 | Confirm before connecting; Not this one withdraws the code (manual) | ✅ | 4 |
 | Every sync withdraws a turned-down code first | ✅ | 4 |

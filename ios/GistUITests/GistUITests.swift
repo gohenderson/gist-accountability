@@ -772,22 +772,36 @@ final class GistUITests: XCTestCase {
         XCTAssertEqual(badge.value as? String, "P")
         launch("settings")
         waitFor(app.buttons["profile-badge"].firstMatch)
-        waitFor(app.navigationBars["Profile settings"].firstMatch)
-        XCTAssertFalse(element("profile-row:default").exists, "profiles are on the profile page")
-        // The badge opens the profile's page: its name, your name, and every profile.
+        waitFor(app.navigationBars["Settings"].firstMatch)
+        XCTAssertEqual(element("settings-profile-name").label, "Personal")
+        // The badge opens the profile's page: its name and your name; the first profile can't be deleted.
         app.buttons["profile-badge"].firstMatch.tap()
         waitFor(element("this-profile-name"))
         XCTAssertEqual(element("this-profile-name").label, "Personal")
         waitFor(element("my-name"))
-        waitFor(element("profile-row:default"))
+        let none = element("delete-profile-none")
+        scrollTo(none)
+        XCTAssertFalse(app.buttons["delete-profile"].exists)
+    }
+
+    func testSettingsHaveThisProfileThenThisDevice() {
+        launch("settings")
+        waitFor(element("appearance"))
+        // The profile row opens its page.
+        app.buttons["settings-profile"].firstMatch.tap()
+        waitFor(element("this-profile-name"))
+        back()
+        // Then This device.
+        let ring = element("ring-here")
+        scrollTo(ring)
+        waitFor(element("device-name"))
     }
 
     func testANewProfileStartsEmptyAndSwitchingBackShowsYours() {
         launch()
         waitFor(element("checkin-title:morning"))
-        app.buttons["profile-badge"].firstMatch.tap()
-        let add = app.buttons["new-profile"].firstMatch
-        scrollTo(add)
+        app.buttons["menu"].firstMatch.tap()
+        let add = app.buttons["drawer-new-profile"].firstMatch
         waitFor(add)
         add.tap()
         let name = app.alerts.textFields.firstMatch
@@ -809,6 +823,26 @@ final class GistUITests: XCTestCase {
         tab("Check-ins").tap()
         waitFor(element("checkin-title:morning"))
         XCTAssertEqual(app.buttons["profile-badge"].firstMatch.value as? String, "P")
+        // Over to Work again, and delete it from its page: back to Personal, Work gone.
+        app.buttons["menu"].firstMatch.tap()
+        let work = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'drawer-profile:' AND NOT (identifier == 'drawer-profile:default')")).firstMatch
+        waitFor(work)
+        work.tap()
+        expectation(for: switched, evaluatedWith: app.buttons["profile-badge"].firstMatch)
+        waitForExpectations(timeout: 15)
+        app.buttons["profile-badge"].firstMatch.tap()
+        let delete = app.buttons["delete-profile"].firstMatch
+        scrollTo(delete)
+        delete.tap()
+        let ok = app.buttons["delete-profile-ok"].firstMatch
+        waitFor(ok)
+        ok.tap()
+        let personalAgain = NSPredicate(format: "value == %@", "P")
+        expectation(for: personalAgain, evaluatedWith: app.buttons["profile-badge"].firstMatch)
+        waitForExpectations(timeout: 15)
+        app.buttons["menu"].firstMatch.tap()
+        waitFor(app.buttons["drawer-profile:default"].firstMatch)
+        XCTAssertFalse(work.exists, "Work is gone")
     }
 
     // MARK: Menu
@@ -829,8 +863,6 @@ final class GistUITests: XCTestCase {
         let settings = app.buttons["nav:settings"].firstMatch
         waitFor(settings)
         XCTAssertTrue(current(settings))
-        app.buttons["nav:thisDevice"].firstMatch.tap()
-        waitFor(element("ring-here"))
         app.buttons["menu"].firstMatch.tap()
         app.buttons["nav:backup"].firstMatch.tap()
         waitFor(element("export"))

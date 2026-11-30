@@ -4,7 +4,7 @@ import SwiftUI
 
 /// The menu that slides out from the left when you tap ☰ on any page (as on Android): a rail
 /// of profile pictures down its left side (tap one to switch, + for a new profile), and the
-/// places to go: the start page's Tasks, Backlog, Check-ins and Notes, Connections, This device, Backup, Profile settings, About · Donate, and
+/// places to go: the start page's Tasks, Backlog, Check-ins and Notes, Connections, Backup, Settings, About · Donate, and
 /// Diagnostics in developer mode. The page behind is
 /// dimmed; tap it or ✕ to close.
 @MainActor
@@ -13,7 +13,7 @@ final class NavMenu {
     static let shared = NavMenu()
 
     enum Item: String, CaseIterable, Identifiable {
-        case tasks, backlog, checkins, notes, connections, thisDevice, backup, settings, about, diagnostics
+        case tasks, backlog, checkins, notes, connections, backup, settings, about, diagnostics
         var id: String { rawValue }
 
         var title: String {
@@ -23,9 +23,8 @@ final class NavMenu {
             case .checkins: return "Check-ins"
             case .notes: return "Notes"
             case .connections: return "Connections"
-            case .thisDevice: return "This device"
             case .backup: return "Backup"
-            case .settings: return "Profile settings"
+            case .settings: return "Settings"
             case .about: return "About · Donate"
             case .diagnostics: return "Diagnostics"
             }
@@ -38,7 +37,6 @@ final class NavMenu {
             case .checkins: return "alarm"
             case .notes: return "doc.text"
             case .connections: return "arrow.left.arrow.right"
-            case .thisDevice: return "iphone"
             case .backup: return "arrow.down.doc"
             case .settings: return "gearshape"
             case .about: return "info.circle"
@@ -62,7 +60,6 @@ final class NavMenu {
             switch self {
             case .tasks, .backlog, .checkins, .notes: return nil
             case .connections: return .connections
-            case .thisDevice: return .thisDevice
             case .backup: return .backup
             case .settings: return .settings
             case .about: return .about
@@ -223,7 +220,6 @@ struct MenuDrawer: View {
                     item(.notes)
                     Divider().padding(.vertical, 8)
                     item(.connections)
-                    item(.thisDevice)
                     item(.backup)
                     Divider().padding(.vertical, 8)
                     item(.settings)
