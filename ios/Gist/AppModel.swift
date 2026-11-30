@@ -820,6 +820,9 @@ final class AppModel {
     }
 
     /// A new task (from + on the Tasks or Backlog tab): active, or in the backlog.
+    /// What's open to read full screen on the start page (Show all, See: a note).
+    var reading: Reading?
+
     /// A new note (never rings).
     func addNote() -> Checkin {
         let n = Checkin.newNote()

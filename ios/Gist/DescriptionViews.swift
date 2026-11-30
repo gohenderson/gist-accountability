@@ -99,13 +99,14 @@ struct DescriptionReader: View {
 /// A card's description: its first [lines] lines, and **Show all** (the whole of it, full
 /// screen) when it doesn't fit in them.
 struct CardDescription: View {
+    @Environment(AppModel.self) private var model
     let title: String
     let text: String
     var lines = 4
     let id: String
-    var edit: (() -> Void)? = nil
+    /// One of your notes: it can be edited from the full-screen view.
+    var editId: String? = nil
     @State private var cut = false
-    @State private var reading = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
@@ -126,31 +127,38 @@ struct CardDescription: View {
                     .hidden()
                 }
             if cut {
-                Button("Show all") { reading = true }
+                Button("Show all") { model.reading = Reading(title: title, text: text, editId: editId) }
                     .font(.subheadline)
                     .buttonStyle(.borderless)
                     .accessibilityIdentifier("show-all:\(id)")
             }
         }
-        .sheet(isPresented: $reading) { DescriptionReader(title: title, text: text, edit: edit) }
     }
+}
+
+/// Something to read full screen (Show all, See: a note), shown by the start page.
+struct Reading: Identifiable {
+    let id = UUID()
+    let title: String
+    let text: String
+    /// One of your notes: Edit opens its page.
+    let editId: String?
 }
 
 /// "See: Laundry rules": the note a check-in points to, opened full screen (with [edit], one of
 /// yours, it can be edited from there).
 struct NoteLink: View {
+    @Environment(AppModel.self) private var model
     let note: Checkin
     let id: String
-    let edit: (() -> Void)?
-    @State private var reading = false
+    let editId: String?
 
     var body: some View {
-        Button { reading = true } label: {
+        Button { model.reading = Reading(title: note.name, text: note.description, editId: editId) } label: {
             Label("See: \(note.name)", systemImage: "doc.text")
                 .font(.subheadline)
         }
         .buttonStyle(.borderless)
         .accessibilityIdentifier("see-note:\(id)")
-        .sheet(isPresented: $reading) { DescriptionReader(title: note.name, text: note.description, edit: edit) }
     }
 }

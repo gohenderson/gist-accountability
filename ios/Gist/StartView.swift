@@ -79,6 +79,9 @@ struct StartView: View {
                 }
             }
             .sheet(isPresented: $reordering) { ReorderView() }
+            .sheet(item: Binding(get: { model.reading }, set: { model.reading = $0 })) { r in
+                DescriptionReader(title: r.title, text: r.text, edit: r.editId.map { id in { path.append(Route.edit(id)) } })
+            }
         }
         // The menu: one of its pages, over the start page (Home: just the start page).
         .onChange(of: NavMenu.shared.request) { _, request in
@@ -438,8 +441,7 @@ struct CheckinCard: View {
                 Text(CheckinSummary.oneLine(c)).font(.subheadline).foregroundStyle(Theme.muted)
                     .accessibilityIdentifier("summary:\(c.id)")
                 if !c.description.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                    CardDescription(title: c.name, text: c.description, id: c.id,
-                                    edit: c.isLinked ? nil : { path.append(Route.edit(c.id)) })
+                    CardDescription(title: c.name, text: c.description, id: c.id, editId: c.isLinked ? nil : c.id)
                 }
                 HStack {
                     Spacer()
@@ -464,7 +466,7 @@ struct CheckinCard: View {
                     CardDescription(title: c.name, text: c.description, id: c.id)
                 }
                 if let n = model.note(for: c) {
-                    NoteLink(note: n, id: c.id, edit: n.isLinked || model.checkin(n.id) == nil ? nil : { path.append(Route.edit(n.id)) })
+                    NoteLink(note: n, id: c.id, editId: n.isLinked || model.checkin(n.id) == nil ? nil : n.id)
                 }
                 if let waiting {
                     waitingBox(c, waiting)
@@ -715,7 +717,7 @@ struct SharedCard: View {
                 CardDescription(title: c.name, text: c.description, id: "\(link.id):\(c.id)")
             }
             if let n = model.note(for: c, link: link) {
-                NoteLink(note: n, id: "\(link.id):\(c.id)", edit: nil)
+                NoteLink(note: n, id: "\(link.id):\(c.id)", editId: nil)
             }
             Text("From \(who)" + (c.category.isEmpty ? "" : " · \(c.category)")).font(.footnote).foregroundStyle(Theme.muted)
             if c.isTask {
