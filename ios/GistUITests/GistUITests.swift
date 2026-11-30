@@ -197,8 +197,9 @@ final class GistUITests: XCTestCase {
         XCTAssertTrue(element("comment-by:jess1").label.hasPrefix("Jess · "))
         XCTAssertFalse(app.buttons["comment-edit:jess1"].exists, "only yours can be edited")
         back()
-        // Home opens folded, at the top.
-        for _ in 0..<12 where !(title.exists && title.isHittable) { app.swipeDown() }
+        // Home opens on its first tab, folded.
+        tab("Check-ins").tap()
+        waitFor(title)
         title.tap()
         let seen = element("comments:morning")
         scrollTo(seen)

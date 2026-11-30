@@ -9,10 +9,8 @@ struct CommentsView: View {
     let thread: String
     @State private var draft = ""
     @State private var editing: Comment?
-    @State private var editText = ""
     @State private var deleting: Comment?
     @FocusState private var writing: Bool
-    @FocusState private var editorFocused: Bool
 
     var body: some View {
         let list = model.comments(on: thread)
@@ -41,26 +39,8 @@ struct CommentsView: View {
         .onAppear { model.sawComments(thread); model.syncSoon(after: 0) }
         .onChange(of: list.count) { _, _ in model.sawComments(thread) }
         .sheet(item: $editing) { c in
-            NavigationStack {
-                TextEditor(text: $editText)
-                    .padding(.horizontal)
-                    .focused($editorFocused)
-                    .onAppear { editorFocused = true } // ready to type
-                    .accessibilityIdentifier("comment-edit-text")
-                    .navigationTitle("Edit comment")
-                    .navigationBarTitleDisplayMode(.inline)
-                    .toolbar {
-                        ToolbarItem(placement: .cancellationAction) { Button("Cancel") { editing = nil } }
-                        ToolbarItem(placement: .confirmationAction) {
-                            Button("Save") {
-                                model.editComment(c.id, editText)
-                                editing = nil
-                            }
-                            .accessibilityIdentifier("comment-save")
-                        }
-                    }
-            }
-            .presentationDetents([.medium, .large])
+            CommentEditor(text: c.text) { model.editComment(c.id, $0) }
+                .presentationDetents([.medium, .large])
         }
         .confirmationDialog("Delete this comment?", isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }),
                             titleVisibility: .visible, presenting: deleting) { c in
@@ -84,7 +64,7 @@ struct CommentsView: View {
                 HStack {
                     Spacer()
                     Button("Edit") {
-                        editText = c.text
+                        writing = false
                         editing = c
                     }
                     .accessibilityIdentifier("comment-edit:\(c.id)")
@@ -117,6 +97,41 @@ struct CommentsView: View {
         .padding(.horizontal, 16)
         .padding(.vertical, 10)
         .background(.bar)
+    }
+}
+
+/// Editing one of your comments: its text, ready to type; Save keeps it.
+struct CommentEditor: View {
+    @Environment(\.dismiss) private var dismiss
+    @State private var text: String
+    @FocusState private var focused: Bool
+    let save: (String) -> Void
+
+    init(text: String, save: @escaping (String) -> Void) {
+        _text = State(initialValue: text)
+        self.save = save
+    }
+
+    var body: some View {
+        NavigationStack {
+            TextEditor(text: $text)
+                .focused($focused)
+                .padding(.horizontal, 12)
+                .accessibilityIdentifier("comment-edit-text")
+                .navigationTitle("Edit comment")
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar {
+                    ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                    ToolbarItem(placement: .confirmationAction) {
+                        Button("Save") {
+                            save(text)
+                            dismiss()
+                        }
+                        .accessibilityIdentifier("comment-save")
+                    }
+                }
+        }
+        .onAppear { focused = true }
     }
 }
 
