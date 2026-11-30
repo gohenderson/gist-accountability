@@ -813,9 +813,10 @@ final class GistUITests: XCTestCase {
         launch()
         waitFor(element("checkin-title:morning"))
         app.buttons["menu"].firstMatch.tap()
-        let home = app.buttons["nav:home"].firstMatch
-        waitFor(home)
-        XCTAssertTrue(home.isSelected, "you're on Home")
+        let checkins = app.buttons["nav:checkins"].firstMatch
+        waitFor(checkins)
+        XCTAssertTrue(checkins.isSelected, "you're on Home's Check-ins tab")
+        XCTAssertFalse(app.buttons["nav:tasks"].firstMatch.isSelected)
         XCTAssertEqual(element("drawer-profile-name").label, "Personal")
         app.buttons["nav:settings"].firstMatch.tap()
         waitFor(element("appearance"))
@@ -832,18 +833,23 @@ final class GistUITests: XCTestCase {
         app.buttons["menu"].firstMatch.tap()
         app.buttons["nav:about"].firstMatch.tap()
         waitFor(element("about-version"))
-        // ✕ closes it; Home goes back to the start page.
+        // ✕ closes it; a tab goes back to the start page, on that tab.
         app.buttons["menu"].firstMatch.tap()
         let close = app.buttons["drawer-close"].firstMatch
         waitFor(close)
         close.tap()
-        XCTAssertTrue(app.buttons["nav:home"].firstMatch.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["nav:tasks"].firstMatch.waitForNonExistence(timeout: 5))
         app.buttons["menu"].firstMatch.tap()
-        app.buttons["nav:home"].firstMatch.tap()
-        waitFor(tab("Check-ins"))
-        XCTAssertTrue(tab("Tasks").isSelected, "Home opens on Tasks")
-        tab("Check-ins").tap()
+        app.buttons["nav:notes"].firstMatch.tap()
+        waitFor(tab("Notes"))
+        XCTAssertTrue(tab("Notes").isSelected, "the menu's Notes opens the Notes tab")
+        app.buttons["menu"].firstMatch.tap()
+        let notes = app.buttons["nav:notes"].firstMatch
+        waitFor(notes)
+        XCTAssertTrue(notes.isSelected)
+        app.buttons["nav:checkins"].firstMatch.tap()
         waitFor(element("checkin-title:morning"))
+        XCTAssertTrue(tab("Check-ins").isSelected)
     }
 
     func testSevenTapsOnAboutsTitlePutDiagnosticsInTheMenu() {
@@ -869,7 +875,7 @@ final class GistUITests: XCTestCase {
         off.tap()
         XCTAssertTrue(off.waitForNonExistence(timeout: 5))
         app.buttons["menu"].firstMatch.tap()
-        waitFor(app.buttons["nav:home"].firstMatch)
+        waitFor(app.buttons["nav:tasks"].firstMatch)
         XCTAssertFalse(app.buttons["nav:diagnostics"].exists)
     }
 
@@ -886,7 +892,7 @@ final class GistUITests: XCTestCase {
         app.buttons["nav:connections"].firstMatch.tap()
         waitFor(element("new-connection"))
         app.buttons["menu"].firstMatch.tap()
-        app.buttons["nav:home"].firstMatch.tap()
+        app.buttons["nav:tasks"].firstMatch.tap()
         waitFor(element("tasks-done-count"))
         XCTAssertTrue(tabs["Tasks"].isSelected)
         tab("Check-ins").tap()
@@ -898,7 +904,7 @@ final class GistUITests: XCTestCase {
         launch("edit:morning")
         waitFor(app.buttons["menu"].firstMatch)
         app.buttons["menu"].firstMatch.tap()
-        let home = app.buttons["nav:home"].firstMatch
+        let home = app.buttons["nav:tasks"].firstMatch
         waitFor(home)
         XCTAssertFalse(home.isSelected, "a check-in's page isn't one of the menu's")
     }

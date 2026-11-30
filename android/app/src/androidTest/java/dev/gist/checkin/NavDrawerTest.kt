@@ -97,8 +97,8 @@ class NavDrawerTest {
             openMenu()
             onView(tagged("drawer-scrim")).check(matches(isDisplayed()))
             onView(tagged("drawer-profile-name")).check(matches(withText("Personal")))
-            for (key in listOf("home", "connections", "backup", "settings", "about")) {
-                onView(tagged("nav:$key")).check(matches(isDisplayed()))
+            for (key in listOf("tasks", "backlog", "checkins", "notes", "connections", "backup", "settings", "about")) {
+                onView(tagged("nav:$key")).perform(scrollTo()).check(matches(isDisplayed()))
             }
             // It's over the left of the page, not the whole of it.
             scenario.onActivity { a ->
@@ -119,7 +119,7 @@ class NavDrawerTest {
             scenario.onActivity { assertFalse("Back closed the menu, not the page", it.isFinishing) }
 
             openMenu()
-            onView(tagged("nav:home")).perform(click())
+            onView(tagged("nav:tasks")).perform(scrollTo(), click()) // the tab you're on: just closes the menu
             closed()
         }
     }
@@ -129,7 +129,7 @@ class NavDrawerTest {
         fun goes(key: String, title: String) {
             main().use {
                 openMenu()
-                onView(tagged("nav:$key")).perform(click())
+                onView(tagged("nav:$key")).perform(scrollTo(), click())
                 TestEnv.eventually { onView(withText(title)).check(matches(isDisplayed())) }
             }
         }
@@ -139,7 +139,7 @@ class NavDrawerTest {
         goes("about", "About Gist")
         main().use {
             openMenu()
-            onView(tagged("nav:backup")).perform(click())
+            onView(tagged("nav:backup")).perform(scrollTo(), click())
             TestEnv.eventually { onView(tagged("export-backup")).check(matches(isDisplayed())) }
             onView(tagged("import-backup")).check(matches(isDisplayed()))
             onView(tagged("export-csv")).perform(scrollTo()).check(matches(isDisplayed()))
@@ -172,17 +172,17 @@ class NavDrawerTest {
     fun fromOneMenuPageToAnotherBackGoesToTheStartPage() {
         main().use { scenario ->
             openMenu()
-            onView(tagged("nav:settings")).perform(click())
+            onView(tagged("nav:settings")).perform(scrollTo(), click())
             TestEnv.eventually { onView(withText("Dark")).check(matches(isDisplayed())) }
             // The page you're on is highlighted; tapping it just closes the menu.
             openMenu()
             onView(tagged("nav:settings")).check(matches(androidx.test.espresso.matcher.ViewMatchers.isSelected()))
-            onView(tagged("nav:settings")).perform(click())
+            onView(tagged("nav:settings")).perform(scrollTo(), click())
             closed()
             onView(withText("Dark")).check(matches(isDisplayed()))
             // Settings → Connections, then Back: the start page.
             openMenu()
-            onView(tagged("nav:connections")).perform(click())
+            onView(tagged("nav:connections")).perform(scrollTo(), click())
             TestEnv.eventually { onView(tagged("menu")).check(matches(isDisplayed())) }
             TestEnv.eventually { onView(tagged("new-connection")).check(matches(isDisplayed())) }
             pressBack()
@@ -190,6 +190,40 @@ class NavDrawerTest {
             TestEnv.eventually { onView(tagged("tab:tasks")).check(matches(androidx.test.espresso.matcher.ViewMatchers.withContentDescription("Tasks tab, selected"))) }
             onView(tagged("tab:checkins")).perform(click())
             onView(tagged("checkin-title:c")).check(matches(isDisplayed()))
+        }
+    }
+
+    @Test
+    fun theMenuOpensTheStartPagesTabs() {
+        fun selected(tab: String, label: String) = TestEnv.eventually {
+            onView(tagged("tab:$tab")).check(matches(androidx.test.espresso.matcher.ViewMatchers.withContentDescription("$label tab, selected")))
+        }
+        main().use {
+            selected("checkins", "Check-ins") // where the tests start
+            // From the start page: another tab, highlighted in the menu.
+            openMenu()
+            onView(tagged("nav:checkins")).check(matches(androidx.test.espresso.matcher.ViewMatchers.isSelected()))
+            onView(tagged("nav:tasks")).perform(scrollTo(), click())
+            closed()
+            selected("tasks", "Tasks")
+            openMenu()
+            onView(tagged("nav:tasks")).check(matches(androidx.test.espresso.matcher.ViewMatchers.isSelected()))
+            onView(tagged("nav:checkins")).check(matches(org.hamcrest.Matchers.not(androidx.test.espresso.matcher.ViewMatchers.isSelected())))
+            onView(tagged("nav:checkins")).perform(scrollTo(), click())
+            selected("checkins", "Check-ins")
+            onView(tagged("checkin-title:c")).check(matches(isDisplayed()))
+            // From another page: back to the start page, on that tab.
+            openMenu()
+            onView(tagged("nav:settings")).perform(scrollTo(), click())
+            TestEnv.eventually { onView(withText("Dark")).check(matches(isDisplayed())) }
+            openMenu()
+            onView(tagged("nav:notes")).check(matches(org.hamcrest.Matchers.not(androidx.test.espresso.matcher.ViewMatchers.isSelected())))
+            onView(tagged("nav:notes")).perform(scrollTo(), click())
+            selected("notes", "Notes")
+            onView(tagged("tab:backlog")).check(matches(isDisplayed()))
+            openMenu()
+            onView(tagged("nav:backlog")).perform(scrollTo(), click())
+            selected("backlog", "Backlog")
         }
     }
 

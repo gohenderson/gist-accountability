@@ -8,15 +8,17 @@ import android.widget.EditText
 
 /** Switching, adding, renaming and deleting profiles (the menu and the profile page). */
 object ProfileUi {
-    /** Opens profile [id]: the start page again, from scratch, in that profile. */
+    /**
+     * Opens profile [id]: the start page again, from scratch, in that profile. In the same task
+     * (the pages under it close): a new task shows Android's blank starting window in the
+     * phone's own theme first, a white flash between two dark profiles.
+     */
+    @Suppress("DEPRECATION")
     fun switchTo(activity: Activity, id: String) {
         Profiles.setCurrent(activity, id)
-        activity.startActivity(
-            Intent(activity, MainActivity::class.java)
-                .putExtra(Profiles.EXTRA, id)
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
-        )
-        activity.finish()
+        activity.startActivity(Intent(activity, MainActivity::class.java).putExtra(Profiles.EXTRA, id))
+        activity.overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out)
+        activity.finishAffinity()
     }
 
     /** "2 waiting", for a profile with check-ins waiting to be answered; else null. */

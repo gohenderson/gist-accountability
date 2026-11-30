@@ -19,7 +19,7 @@ import android.window.OnBackInvokedDispatcher
 /**
  * The menu that slides out from the left when you tap ☰ on any page (like Outlook's):
  * a rail of profile pictures down its left side (tap one to switch to it, + for a new profile),
- * and the places to go: Home, Connections, This device, Backup, Profile settings, About · Donate,
+ * and the places to go: the start page's Tasks, Backlog, Check-ins and Notes, Connections, This device, Backup, Profile settings, About · Donate,
  * and Diagnostics in developer mode. The page
  * behind is dimmed; tap it, ✕ or Back to close.
  *
@@ -190,15 +190,23 @@ class NavDrawer(private val activity: Activity) {
         })
         list.add(top)
 
-        /** [page]: the page it opens; the one you're on is highlighted and just closes the menu. */
-        fun item(icon: String, text: String, key: String, page: Class<*>, open: () -> Intent) {
-            val here = a.javaClass == page
+        /**
+         * [page]: the page it opens; the one you're on is highlighted and just closes the menu.
+         * [tab]: a tab of the start page instead (highlighted when it's the one showing).
+         */
+        fun item(icon: String, text: String, key: String, page: Class<*>, tab: String? = null, open: () -> Intent) {
+            val main = a as? MainActivity
+            val here = if (tab != null) main != null && Store(a).startTab == tab else a.javaClass == page
             val onClick = {
                 close()
-                if (!here) {
-                    a.startActivity(open())
-                    // From one of the menu's pages to another: Back goes to the start page, not here.
-                    if (a.javaClass in TOP && a.javaClass != MainActivity::class.java) a.finish()
+                when {
+                    here -> Unit
+                    tab != null && main != null -> main.showTab(tab)
+                    else -> {
+                        a.startActivity(open())
+                        // From one of the menu's pages to another: Back goes to the start page, not here.
+                        if (a.javaClass in TOP && a.javaClass != MainActivity::class.java) a.finish()
+                    }
                 }
             }
             val r = a.row().apply {
@@ -232,10 +240,14 @@ class NavDrawer(private val activity: Activity) {
         }
 
         (top.layoutParams as LinearLayout.LayoutParams).bottomMargin = a.dp(12)
-        item("⌂", "Home", "home", MainActivity::class.java) {
-            // Back to the start page under this one (or a new one), closing what's over it.
-            Intent(a, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+        // The start page's tabs: back to the start page under this one (or a new one) on that tab.
+        listOf(
+            Triple("✓", "Tasks", Store.TAB_TASKS), Triple("🗂", "Backlog", Store.TAB_BACKLOG),
+            Triple("⏰", "Check-ins", Store.TAB_CHECKINS), Triple("📄", "Notes", Store.TAB_NOTES),
+        ).forEach { (icon, text, tab) ->
+            item(icon, text, tab, MainActivity::class.java, tab) { MainActivity.tabIntent(a, tab) }
         }
+        divider()
         item("⇄", "Connections", "connections", ConnectionsActivity::class.java) { ConnectionsActivity.intent(a) }
         item("📱", "This device", "this-device", ThisDeviceActivity::class.java) { ThisDeviceActivity.intent(a) }
         item("⤓", "Backup", "backup", BackupActivity::class.java) { BackupActivity.intent(a) }

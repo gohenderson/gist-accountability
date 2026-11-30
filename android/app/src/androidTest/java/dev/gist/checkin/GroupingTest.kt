@@ -531,7 +531,7 @@ class GroupingTest {
             onView(tagged("drawer")).check(doesNotExist())
             onView(tagged("menu")).perform(click())
             TestEnv.eventually { onView(tagged("nav:settings")).check(matches(isDisplayed())) }
-            onView(tagged("nav:settings")).perform(click())
+            onView(tagged("nav:settings")).perform(scrollTo(), click())
             TestEnv.eventually { onView(withText("Profile settings")).check(matches(isDisplayed())) }
         }
     }

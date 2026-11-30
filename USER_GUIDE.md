@@ -111,8 +111,10 @@ Then tap a check-in's **Test** button (it rings in 10 seconds) and lock the phon
   turned off), even if you've picked them since.
 - **The menu** (☰) is at the top left of every page, before the title. It slides out from the left with
   your profiles down its side (tap one to switch to it, **+** for a new one) and
-  **Home**, **Connections**, **This device**, **Backup**, **Profile settings** and
-  **About · Donate** (and **Diagnostics**, in developer mode). Tap **✕**,
+  the start page's tabs (**Tasks**, **Backlog**, **Check-ins** and **Notes**: each opens
+  the start page on it), then **Connections**, **This device**, **Backup**, **Profile
+  settings** and **About · Donate** (and **Diagnostics**, in developer mode). Where you are
+  is highlighted. Tap **✕**,
   the dimmed page beside it or Back to close it.
 - **Developer mode:** tap the title on the About page (**About Gist**) 7 times. It's for this
   device, every profile, and adds **Diagnostics** to the menu: the app's CPU use (of all the

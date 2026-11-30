@@ -30,7 +30,7 @@ class AboutTest {
         ActivityScenario.launch(MainActivity::class.java).use {
             onView(tagged("menu")).perform(click())
             TestEnv.eventually { onView(tagged("nav:about")).check(matches(isDisplayed())) }
-            onView(tagged("nav:about")).perform(click())
+            onView(tagged("nav:about")).perform(scrollTo(), click())
             TestEnv.eventually { onView(withText("About Gist")).check(matches(isDisplayed())) }
             onView(withText("About Gist")).check(matches(isDisplayed()))
             onView(withText(startsWith("Version "))).check(matches(isDisplayed()))

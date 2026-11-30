@@ -128,7 +128,7 @@ is in `android/app/src/main/java/dev/gist/checkin/`.
 | `HistoryActivity.kt` | one check-in's last 30 days: stats, per-question counts, day grid |
 | `LibraryActivity.kt` | "Add a check-in": the template library, or start blank |
 | `ScanActivity.kt` | registers a code for a scan step |
-| `NavDrawer.kt` | the ☰ menu on every page: profile rail, Home, Connections, This device, Backup, Profile settings, About |
+| `NavDrawer.kt` | the ☰ menu on every page: profile rail, the start page's tabs, Connections, This device, Backup, Profile settings, About |
 | `SettingsActivity.kt` | Profile settings: appearance and pause length |
 | `ProfileActivity.kt` | the profile page (the badge opens it): picture, name, your name for people, every profile |
 | `CommentsActivity.kt` | a thread's comments: reading, writing, editing and deleting yours |

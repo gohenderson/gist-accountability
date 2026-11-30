@@ -4,7 +4,7 @@ import SwiftUI
 
 /// The menu that slides out from the left when you tap ☰ on any page (as on Android): a rail
 /// of profile pictures down its left side (tap one to switch, + for a new profile), and the
-/// places to go: Home, Connections, This device, Backup, Profile settings, About · Donate, and
+/// places to go: the start page's Tasks, Backlog, Check-ins and Notes, Connections, This device, Backup, Profile settings, About · Donate, and
 /// Diagnostics in developer mode. The page behind is
 /// dimmed; tap it or ✕ to close.
 @MainActor
@@ -13,12 +13,15 @@ final class NavMenu {
     static let shared = NavMenu()
 
     enum Item: String, CaseIterable, Identifiable {
-        case home, connections, thisDevice, backup, settings, about, diagnostics
+        case tasks, backlog, checkins, notes, connections, thisDevice, backup, settings, about, diagnostics
         var id: String { rawValue }
 
         var title: String {
             switch self {
-            case .home: return "Home"
+            case .tasks: return "Tasks"
+            case .backlog: return "Backlog"
+            case .checkins: return "Check-ins"
+            case .notes: return "Notes"
             case .connections: return "Connections"
             case .thisDevice: return "This device"
             case .backup: return "Backup"
@@ -30,7 +33,10 @@ final class NavMenu {
 
         var icon: String {
             switch self {
-            case .home: return "house"
+            case .tasks: return "checkmark.circle"
+            case .backlog: return "tray"
+            case .checkins: return "alarm"
+            case .notes: return "doc.text"
             case .connections: return "arrow.left.arrow.right"
             case .thisDevice: return "iphone"
             case .backup: return "arrow.down.doc"
@@ -40,10 +46,21 @@ final class NavMenu {
             }
         }
 
-        /// The page it opens over the start page (Home: none).
+        /// The start page's tab it opens, if it's one.
+        var tab: StartTab? {
+            switch self {
+            case .tasks: return .tasks
+            case .backlog: return .backlog
+            case .checkins: return .checkins
+            case .notes: return .notes
+            default: return nil
+            }
+        }
+
+        /// The page it opens over the start page (a tab: none).
         var route: Route? {
             switch self {
-            case .home: return nil
+            case .tasks, .backlog, .checkins, .notes: return nil
             case .connections: return .connections
             case .thisDevice: return .thisDevice
             case .backup: return .backup
@@ -57,13 +74,17 @@ final class NavMenu {
     /// A page the start page's stack should show (it clears the request once it has).
     struct Request: Equatable {
         let route: Route?
+        /// The start page's tab to show (the menu's Tasks, Backlog, Check-ins and Notes).
+        let tab: StartTab?
         let serial: Int
     }
 
     private(set) var isOpen = false
     var request: Request?
-    /// The menu's page you're on, if any (it's highlighted).
-    private(set) var here: Item? = .home
+    /// The menu's page you're on, if any (it's highlighted); on the start page, its tab.
+    private(set) var here: Item? = nil
+    /// You're on the start page (its tab says which item is highlighted).
+    private(set) var atHome = true
     /// Developer mode is on: Diagnostics is in the menu.
     private(set) var developer = DeveloperMode.isOn
 
@@ -76,17 +97,24 @@ final class NavMenu {
 
     /// Opens [item]'s page; from one of the menu's pages to another, Back goes to the start
     /// page. The page you're on just closes the menu.
-    func go(_ item: Item) {
+    func go(_ item: Item, tab current: StartTab) {
         close()
-        guard item != here else { return }
+        guard !isHere(item, tab: current) else { return }
         serial += 1
-        request = Request(route: item.route, serial: serial)
+        request = Request(route: item.route, tab: item.tab, serial: serial)
+    }
+
+    /// [item] is where you are: its page, or the start page on its tab ([current]).
+    func isHere(_ item: Item, tab current: StartTab) -> Bool {
+        if let t = item.tab { return atHome && t == current }
+        return item == here
     }
 
     /// The start page's stack now shows [path].
     func showing(_ path: [Route]) {
+        atHome = path.isEmpty
         if path.isEmpty {
-            here = .home
+            here = nil
         } else if path.count == 1 {
             here = Item.allCases.first { $0.route == path[0] }
         } else {
@@ -189,7 +217,11 @@ struct MenuDrawer: View {
                     }
                     .padding(.leading, 8)
                     .padding(.bottom, 12)
-                    item(.home)
+                    item(.tasks)
+                    item(.backlog)
+                    item(.checkins)
+                    item(.notes)
+                    Divider().padding(.vertical, 8)
                     item(.connections)
                     item(.thisDevice)
                     item(.backup)
@@ -208,8 +240,9 @@ struct MenuDrawer: View {
     }
 
     private func item(_ i: NavMenu.Item) -> some View {
-        let here = menu.here == i
-        return Button { menu.go(i) } label: {
+        let tab = session.model.tab
+        let here = menu.isHere(i, tab: tab)
+        return Button { menu.go(i, tab: tab) } label: {
             HStack(spacing: 16) {
                 Image(systemName: i.icon).frame(width: 28)
                 Text(i.title).fontWeight(here ? .semibold : .regular)
