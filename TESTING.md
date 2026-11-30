@@ -218,6 +218,11 @@ the phone you rely on for alarms.
 - **Starting My devices over** (`DevicesTest`, `ConnectionsWizardTest`): leftovers cleared
   when nobody else is in; other devices named, with Start over; dot files kept; a device
   whose group was started over elsewhere stops syncing and keeps its data.
+- **Notes** (`NotesTest`, `DbUpgradeTest`, `SharedBackupTest` with `notes.yaml`): the
+  Notes tab last, + making a note whose page is details only, never ringing, the tabs each
+  item belongs on, a task pointing to a note (picked on its page, See: on its card, gone
+  when the note is), JSON and database round trips, and a version 1 database gaining the
+  columns.
 - **Full-screen descriptions** (`EditAndHistoryTest`): editing full screen (Cancel drops,
   Done keeps, the box shows it), and Show all only on a card whose description is cut short.
 - **Diagnostics** (`NavDrawerTest`, unit `DiagnosticsTest`): seven taps on About's header

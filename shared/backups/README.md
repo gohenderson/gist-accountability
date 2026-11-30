@@ -13,4 +13,5 @@ add or update a sample, and the tests on both platforms say what broke.
 | File | What it covers |
 |---|---|
 | `every-feature.yaml` | One of everything: per-time days, a place condition, monthly dates, all step kinds, yes/no, number and text questions (answered, and left empty), place and run triggers, soft and voice check-ins, a caption, history with every status, a soft result |
+| `notes.yaml` | Version 5: a note (`note: true`: never rings, on the Notes tab) and a task that points to it (`seeNote`) |
 | `tasks.yaml` | Version 5: an active task with a time on a specific date and No alarm, a backlog task, a done task, a pick-tasks step, a description and time commitments, and check-in timing (`rangAt`, `took` with and without `start`) |

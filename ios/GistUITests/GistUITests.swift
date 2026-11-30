@@ -100,6 +100,51 @@ final class GistUITests: XCTestCase {
         XCTAssertTrue(app.buttons["menu"].firstMatch.exists, "☰, top left")
     }
 
+    func testNotesAreTheLastTabAndACheckinCanPointToOne() {
+        launch()
+        let notes = tab("Notes")
+        waitFor(notes)
+        XCTAssertLessThan(tab("Check-ins").frame.minX, notes.frame.minX, "Notes is last")
+        notes.tap()
+        waitFor(element("notes-count"))
+        element("add").tap()
+        // A note's page: its details only.
+        let name = element("checkin-name")
+        waitFor(name)
+        XCTAssertEqual(name.value as? String, "New note")
+        XCTAssertFalse(element("section-header:schedule").exists, "never rings")
+        XCTAssertFalse(element("time-commitment").exists)
+        XCTAssertFalse(element("see-note").exists)
+        name.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.5)).tap()
+        name.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 12) + "Laundry rules")
+        back()
+        tab("Notes").tap()
+        waitFor(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'checkin-title:'")).firstMatch)
+        // The Morning check-in points to it.
+        tab("Check-ins").tap()
+        waitFor(element("checkin-title:morning"))
+        element("checkin-title:morning").tap()
+        let edit = element("edit:morning")
+        scrollTo(edit)
+        edit.tap()
+        let pick = element("see-note")
+        waitFor(pick)
+        pick.tap()
+        let choice = app.buttons["Laundry rules"].firstMatch
+        waitFor(choice)
+        choice.tap()
+        back()
+        tab("Check-ins").tap()
+        waitFor(element("checkin-title:morning"))
+        element("checkin-title:morning").tap()
+        let see = element("see-note:morning")
+        scrollTo(see)
+        waitFor(see)
+        see.tap()
+        waitFor(element("description-text"))
+        app.buttons["description-close"].firstMatch.tap()
+    }
+
     func testPlusOnTheBacklogMakesABacklogTaskAndDoingOneCompletesIt() {
         launch("tab:backlog", tasks: true)
         let add = element("add")
