@@ -78,7 +78,15 @@ class NavDrawerTest {
 
     private fun openMenu() {
         onView(tagged("menu")).perform(click())
-        TestEnv.eventually { onView(tagged("drawer")).check(matches(isDisplayed())) }
+        TestEnv.eventually {
+            try {
+                onView(tagged("drawer")).check(matches(isDisplayed()))
+            } catch (e: androidx.test.espresso.NoMatchingViewException) {
+                // The tap landed while the page was being replaced (a re-render): tap again.
+                onView(tagged("menu")).perform(click())
+                throw e
+            }
+        }
     }
 
     private fun closed() = TestEnv.eventually {

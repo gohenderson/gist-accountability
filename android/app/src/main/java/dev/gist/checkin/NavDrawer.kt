@@ -63,6 +63,11 @@ class NavDrawer(private val activity: Activity) {
         val s = scrim
         val p = panel
         if (r == null || s == null || p == null) return
+        // While it slides away, taps go to the page (☰ again straight after closing opens it).
+        s.isClickable = false
+        s.setOnClickListener(null)
+        p.isClickable = false
+        r.isClickable = false
         s.animate().cancel()
         p.animate().cancel()
         s.animate().alpha(0f).setDuration(DURATION).start()
