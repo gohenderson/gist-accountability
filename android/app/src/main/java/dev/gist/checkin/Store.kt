@@ -128,6 +128,13 @@ data class Checkin(
     val timeCommitment: String = "",
     /** A follow-up task: the id of the task it continues ("Sand the patch" → "Replace the liner"). */
     val followsUp: String? = null,
+    /**
+     * A note: a name and a description (with a category, and shared like the rest), on the
+     * Notes tab. It never rings: no triggers, steps or alarm ([Library.note]).
+     */
+    val note: Boolean = false,
+    /** The note a check-in or task points to ("See: Laundry rules"), by id, or null. */
+    val seeNote: String? = null,
     /** Connections (Links) it's shared with, read-only: they see it, you change it. */
     val sharedWith: Set<String> = emptySet(),
     /**
@@ -187,6 +194,9 @@ data class Checkin(
 
     /** Does anything about this check-in need the phone's location? */
     val usesLocation: Boolean get() = times.any { it.usesLocation } || events.any { it.usesLocation }
+
+    /** A note (never rings), not a check-in or task. */
+    val isNote: Boolean get() = note
 
     /** Has no triggers at all (it only rings when tested)? */
     val hasNoTriggers: Boolean get() = times.isEmpty() && events.isEmpty()
@@ -865,7 +875,9 @@ class Store(context: Context) {
                 linkedGone = o.optBoolean("linkedGone", false),
                 linkedDoneAt = if (o.has("linkedDoneAt")) o.optLong("linkedDoneAt") else null,
                 updatedAt = if (o.has("updatedAt")) o.optLong("updatedAt") else null,
-                task = o.optBoolean("task", false),
+                task = o.optBoolean("task", false) && !o.optBoolean("note", false),
+                note = o.optBoolean("note", false),
+                seeNote = o.optString("seeNote", "").ifEmpty { null },
                 doneAt = if (o.has("doneAt")) o.optLong("doneAt") else null,
                 backlogAt = if (o.has("backlogAt")) o.optLong("backlogAt") else null,
             ).let { c ->
@@ -934,6 +946,8 @@ class Store(context: Context) {
                     if (c.task) put("task", true)
                     c.doneAt?.let { put("doneAt", it) }
                     if (c.task) c.backlogAt?.let { put("backlogAt", it) }
+                    if (c.note) put("note", true)
+                    c.seeNote?.let { put("seeNote", it) }
                 }
         }
 
@@ -965,8 +979,17 @@ class Store(context: Context) {
         const val TAB_CHECKINS = "checkins"
         const val TAB_TASKS = "tasks"
         const val TAB_BACKLOG = "backlog"
+        const val TAB_NOTES = "notes"
         /** In the order they're shown; Home opens on the first. */
-        val TABS = listOf(TAB_TASKS, TAB_BACKLOG, TAB_CHECKINS)
+        val TABS = listOf(TAB_TASKS, TAB_BACKLOG, TAB_CHECKINS, TAB_NOTES)
+
+        /** Whether [c] belongs on start page tab [tab] (done tasks have a page of their own). */
+        fun onTab(c: Checkin, tab: String): Boolean = when (tab) {
+            TAB_TASKS -> c.isTask && !c.inBacklog && !c.taskDone
+            TAB_BACKLOG -> c.inBacklog
+            TAB_NOTES -> c.isNote
+            else -> !c.isTask && !c.isNote
+        }
         /** The old Cards / Compact layout setting, read once to carry it over. */
         private const val K_STYLE = "style"
         internal const val K_DELETED = "deleted"

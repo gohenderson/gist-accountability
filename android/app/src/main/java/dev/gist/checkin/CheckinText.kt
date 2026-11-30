@@ -85,7 +85,8 @@ object CheckinText {
     }
 
     fun oneLine(c: Checkin): String =
-        if (c.taskDone) "Done ${doneText(c.doneAt!!)} · ${steps(c)}"
+        if (c.isNote) "Note" + (c.updatedAt?.let { " · edited ${doneText(it)}" } ?: "")
+        else if (c.taskDone) "Done ${doneText(c.doneAt!!)} · ${steps(c)}"
         else if (!c.enabled) "Off · ${steps(c)}" else "${whenText(c).replaceFirstChar { it.uppercase() }} · ${steps(c)}"
 
     /** Every trigger: times first, then events; e.g. "7:00 AM, Mon–Fri; when you arrive at Gym, once a day". */

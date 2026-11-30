@@ -54,6 +54,8 @@ struct CheckinEditView: View {
             header(Card.details, "Details")
             if open == Card.details { details(c) }
 
+            // A note is only its details: it never rings.
+            if !c.wrappedValue.isNote {
             header(Card.schedule, "Schedule")
             if open == Card.schedule {
                 scheduleTop(c)
@@ -73,6 +75,7 @@ struct CheckinEditView: View {
 
             header(Card.tryIt, "Try it")
             if open == Card.tryIt { tryIt(c) }
+            }
 
             SwiftUI.Section {
                 Button("Delete", role: .destructive) { confirmDelete = true }
@@ -152,15 +155,30 @@ struct CheckinEditView: View {
                     DescriptionReader(title: c.wrappedValue.name, text: c.wrappedValue.description)
                 }
             }
-            Picker("Time commitment", selection: c.timeCommitment) {
-                Text("Not set").tag("")
-                ForEach(Checkin.timeCommitments, id: \.key) { Text($0.name).tag($0.key) }
+            if !c.wrappedValue.isNote {
+                Picker("Time commitment", selection: c.timeCommitment) {
+                    Text("Not set").tag("")
+                    ForEach(Checkin.timeCommitments, id: \.key) { Text($0.name).tag($0.key) }
+                }
+                .accessibilityIdentifier("time-commitment")
             }
-            .accessibilityIdentifier("time-commitment")
             LabeledContent("Category") {
                 TextField("None", text: c.category)
                     .multilineTextAlignment(.trailing)
                     .accessibilityIdentifier("checkin-category")
+            }
+            // The note it points to (instructions, say), shown on its card as "See: …".
+            if !c.wrappedValue.isNote {
+                if from == nil {
+                    let notes = model.data.checkins.filter(\.isNote)
+                    Picker("Note", selection: c.seeNote) {
+                        Text("None").tag(String?.none)
+                        ForEach(notes) { Text($0.name).tag(Optional($0.id)) }
+                    }
+                    .accessibilityIdentifier("see-note")
+                } else if let n = model.note(for: c.wrappedValue) {
+                    LabeledContent("Note", value: n.name)
+                }
             }
             if from == nil {
                 NavigationLink {

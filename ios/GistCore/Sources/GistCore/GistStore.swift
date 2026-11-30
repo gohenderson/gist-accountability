@@ -74,15 +74,15 @@ public final class GistStore {
                 commitment, alert, sound_uri, sound_title, snooze_minutes, voice_source, voice_text, voice_headphones_only,
                 repeat_kind, repeat_days, repeat_date, background_kind, background_interval_sec, background_caption,
                 time_commitment, follows_up_id, assignee, done_at, done_by, backlog_at, linked_from, linked_assignee,
-                linked_gone, linked_done_at, updated_at)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                linked_gone, linked_done_at, updated_at, is_note, note_id)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """, [p, .text(c.id), .int(position), .text(c.task ? "task" : "checkin"), .text(c.name), .text(c.description),
                   .text(c.category), .of(c.enabled), .of(c.aboutYesterday), .text(c.commitment), .text(alert), .of(sound),
                   .text(c.soundTitle), .int(c.snoozeMinutes), .text(c.voiceSource), .text(c.voiceText),
                   .of(c.voiceHeadphonesOnly), r.kind, r.days, r.date, .text(c.background.kind),
                   .int(c.background.intervalSec), .text(c.background.caption), .text(c.timeCommitment), .of(c.followsUp),
                   .text(c.assignee), .of(c.doneAt), .of(c.doneBy), .of(c.backlogAt), .of(c.linkedFrom),
-                  .text(c.linkedAssignee), .of(c.linkedGone), .of(c.linkedDoneAt), .of(c.updatedAt)])
+                  .text(c.linkedAssignee), .of(c.linkedGone), .of(c.linkedDoneAt), .of(c.updatedAt), .of(c.note), .of(c.seeNote)])
         var t = 0
         let triggerSQL = """
             INSERT INTO checkin_trigger (profile_id, checkin_id, position, kind, hour, minute, repeat_kind, repeat_days,
@@ -206,6 +206,8 @@ public final class GistStore {
             c.linkedGone = r.bool("linked_gone")
             c.linkedDoneAt = r.intOrNil("linked_done_at")
             c.updatedAt = r.intOrNil("updated_at")
+            c.note = r.bool("is_note")
+            c.seeNote = r.strOrNil("note_id")
             return c
         }
     }

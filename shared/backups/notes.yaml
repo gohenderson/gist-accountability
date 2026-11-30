@@ -1,0 +1,50 @@
+# Gist backup. Import it with Settings → Import backup… (you choose what to bring in).
+# A sample with a note and a task that points to it (version 5), shared by the Android and iOS test suites.
+format: gist-backup
+version: 5
+exportedAt: 2026-11-29T12:00:00Z
+checkins:
+# A note: never rings, on the Notes tab.
+- id: note01
+  name: Laundry rules
+  times: []
+  repeat: {kind: daily, days: []}
+  enabled: false
+  aboutYesterday: false
+  soundUri: quiet
+  soundTitle: ''
+  background: {kind: none, intervalSec: 10, caption: ''}
+  steps: []
+  events: []
+  category: Chores
+  commitment: soft
+  voiceSource: text
+  voiceText: ''
+  voiceHeadphonesOnly: true
+  snoozeMinutes: 10
+  description: |-
+    - Low heat. Never high heat.
+    - One dryer sheet.
+  note: true
+# A task that points to it: "See: Laundry rules" on its card.
+- id: wash01
+  name: Wash Sydney's clothes
+  times: []
+  repeat: {kind: daily, days: []}
+  enabled: true
+  aboutYesterday: false
+  soundUri: quiet
+  soundTitle: ''
+  background: {kind: none, intervalSec: 10, caption: ''}
+  steps: []
+  events: []
+  category: Chores
+  commitment: soft
+  voiceSource: text
+  voiceText: ''
+  voiceHeadphonesOnly: true
+  snoozeMinutes: 10
+  task: true
+  seeNote: note01
+entries: {}
+media: {}

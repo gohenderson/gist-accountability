@@ -114,6 +114,17 @@ class SharedBackupTest {
     @Test
     fun tasksImport() {
         TestEnv.reset(emptyList())
+        val notes = Backup.parse(TestEnv.ctx, sample("notes.yaml"))
+        Backup.import(TestEnv.ctx, notes, notes.checkins.map { Backup.ImportChoice(it.id, Backup.Mode.NEW, true) })
+        val rules = TestEnv.store.checkin("note01")!!
+        assertTrue(rules.isNote)
+        assertFalse(rules.isTask)
+        assertTrue(Store.onTab(rules, Store.TAB_NOTES))
+        assertEquals("- Low heat. Never high heat.\n- One dryer sheet.", rules.description)
+        assertEquals("note01", TestEnv.store.checkin("wash01")!!.seeNote)
+        assertEquals("Laundry rules", Notes.of(TestEnv.ctx, TestEnv.store.checkin("wash01")!!)!!.name)
+        TestEnv.reset(emptyList())
+
         val contents = Backup.parse(TestEnv.ctx, sample("tasks.yaml"))
         Backup.import(TestEnv.ctx, contents, contents.checkins.map { Backup.ImportChoice(it.id, Backup.Mode.NEW, true) })
         val store = TestEnv.store

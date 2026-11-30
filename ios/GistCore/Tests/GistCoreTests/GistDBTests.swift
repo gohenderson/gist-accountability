@@ -33,10 +33,28 @@ final class GistDBTests: XCTestCase {
         XCTAssertEqual(Self.statements(GistDB.schema.joined(separator: ";\n")), Self.statements(shared))
     }
 
+    func testAVersion1DatabaseGetsNotes() throws {
+        // A database from before notes: no is_note or note_id.
+        do {
+            let db = try open()
+            try db.exec("ALTER TABLE checkin DROP COLUMN note_id")
+            try db.exec("ALTER TABLE checkin DROP COLUMN is_note")
+            try db.exec("PRAGMA user_version = 1")
+        }
+        var task = Checkin(id: "t", name: "Wash", times: [])
+        task.seeNote = "n"
+        let data = GistData(checkins: [Checkin.newNote(id: "n", name: "Rules"), task])
+        try GistStore(db: try open()).save(data)
+        let back = GistStore(db: try open()).load()
+        XCTAssertTrue(try XCTUnwrap(back.checkin("n")).isNote)
+        XCTAssertEqual(back.checkin("t")?.seeNote, "n")
+        XCTAssertEqual(try open().query("PRAGMA user_version").first?.int("user_version"), GistDB.version)
+    }
+
     func testANewDatabaseHasTheFirstProfile() throws {
         let db = try open()
         XCTAssertEqual(db.query("SELECT id, name FROM profile").map { [$0.str("id"), $0.str("name")] }, [["", "Personal"]])
-        XCTAssertEqual(db.query("PRAGMA user_version").first?.int("user_version"), 1)
+        XCTAssertEqual(db.query("PRAGMA user_version").first?.int("user_version"), GistDB.version)
         XCTAssertEqual(db.query("PRAGMA foreign_keys").first?.int("foreign_keys"), 1)
         // Opened again: kept as it is.
         db.setState("x", "1")
