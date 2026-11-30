@@ -257,6 +257,9 @@ struct MenuDrawer: View {
         .buttonStyle(.plain)
         .accessibilityLabel(i.title)
         .accessibilityAddTraits(here ? .isSelected : [])
+        .accessibilityRemoveTraits(here ? [] : .isSelected)
+        // What the tests (and VoiceOver) go by: the selected trait alone wasn't reliable.
+        .accessibilityValue(here ? "Current" : "")
         .accessibilityIdentifier("nav:\(i.rawValue)")
     }
 

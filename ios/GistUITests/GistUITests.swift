@@ -58,6 +58,9 @@ final class GistUITests: XCTestCase {
     /// The start page's tab called [title].
     func tab(_ title: String) -> XCUIElement { app.segmentedControls["tabs"].buttons[title] }
 
+    /// A menu item is where you are.
+    func current(_ item: XCUIElement) -> Bool { (item.value as? String) == "Current" }
+
     // MARK: Start page
 
     func testStartPageShowsCheckins() {
@@ -815,8 +818,8 @@ final class GistUITests: XCTestCase {
         app.buttons["menu"].firstMatch.tap()
         let checkins = app.buttons["nav:checkins"].firstMatch
         waitFor(checkins)
-        XCTAssertTrue(checkins.isSelected, "you're on Home's Check-ins tab")
-        XCTAssertFalse(app.buttons["nav:tasks"].firstMatch.isSelected)
+        XCTAssertTrue(current(checkins), "you're on Home's Check-ins tab")
+        XCTAssertFalse(current(app.buttons["nav:tasks"].firstMatch))
         XCTAssertEqual(element("drawer-profile-name").label, "Personal")
         app.buttons["nav:settings"].firstMatch.tap()
         waitFor(element("appearance"))
@@ -824,7 +827,7 @@ final class GistUITests: XCTestCase {
         app.buttons["menu"].firstMatch.tap()
         let settings = app.buttons["nav:settings"].firstMatch
         waitFor(settings)
-        XCTAssertTrue(settings.isSelected)
+        XCTAssertTrue(current(settings))
         app.buttons["nav:thisDevice"].firstMatch.tap()
         waitFor(element("ring-here"))
         app.buttons["menu"].firstMatch.tap()
@@ -846,7 +849,7 @@ final class GistUITests: XCTestCase {
         app.buttons["menu"].firstMatch.tap()
         let notes = app.buttons["nav:notes"].firstMatch
         waitFor(notes)
-        XCTAssertTrue(notes.isSelected)
+        XCTAssertTrue(current(notes))
         app.buttons["nav:checkins"].firstMatch.tap()
         waitFor(element("checkin-title:morning"))
         XCTAssertTrue(tab("Check-ins").isSelected)
@@ -906,7 +909,7 @@ final class GistUITests: XCTestCase {
         app.buttons["menu"].firstMatch.tap()
         let home = app.buttons["nav:tasks"].firstMatch
         waitFor(home)
-        XCTAssertFalse(home.isSelected, "a check-in's page isn't one of the menu's")
+        XCTAssertFalse(current(home), "a check-in's page isn't one of the menu's")
     }
 
     func testANewProfileFromTheMenusRail() {
