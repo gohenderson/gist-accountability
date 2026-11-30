@@ -170,9 +170,8 @@ final class GistUITests: XCTestCase {
         app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'comment-edit:'")).firstMatch.tap()
         let editor = app.textViews["comment-edit-text"].firstMatch
         waitFor(editor)
-        // It opens ready to type (a cold simulator can be slow to give it the keyboard).
-        let focused = NSPredicate(format: "hasKeyboardFocus == true")
-        if XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: focused, object: editor)], timeout: 5) != .completed { editor.tap() }
+        // Below the text: the cursor goes to its end, so the deletes take it all.
+        editor.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.9)).tap()
         editor.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 30) + "Did it after coffee")
         app.buttons["comment-save"].firstMatch.tap()
         XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label == 'Did it after coffee'")).firstMatch
