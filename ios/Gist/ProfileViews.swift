@@ -201,7 +201,10 @@ private struct NewProfileAlert: ViewModifier {
                 .textInputAutocapitalization(.words)
                 .accessibilityIdentifier("profile-name")
             Button("Create") {
-                if let p = ProfileSession.shared.add(name) { ProfileSession.shared.switchTo(p.id) }
+                if let p = ProfileSession.shared.add(name) {
+                    NavMenu.shared.close() // made from the menu's rail: you land on its start page
+                    ProfileSession.shared.switchTo(p.id)
+                }
                 name = ""
             }
             .accessibilityIdentifier("profile-create")
