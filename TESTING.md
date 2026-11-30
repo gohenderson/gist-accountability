@@ -229,7 +229,9 @@ the phone you rely on for alarms.
   someone else's being news); and with a connection played through the protocol: on what
   they share you send only yours, on yours everything goes to everyone it's shared with,
   they can't change yours or comment on what you don't share with them, edits and deletes
-  spread; a version 2 database gaining the table.
+  spread; a version 2 database gaining the table; backups (`SharedBackupTest`: the
+  `notes.yaml` sample's comments, a version 6 round trip, none without history, copies
+  getting new ids and pointing to the note's copy).
 - **Full-screen descriptions** (`EditAndHistoryTest`): editing full screen (Cancel drops,
   Done keeps, the box shows it), and Show all only on a card whose description is cut short.
 - **Diagnostics** (`NavDrawerTest`, unit `DiagnosticsTest`): seven taps on About's header
@@ -324,8 +326,8 @@ The GistCore tests cover:
 - **Results spreadsheet:** the same columns and values as Android's CSV.
 - **Comments:** yours (write, edit, delete, deleting the check-in), your devices (the later
   change wins), two people through one folder (one thread for both, each changing only their
-  own, nothing taken on what isn't shared), the shared `comments.json`, and a version 2
-  database gaining the table.
+  own, nothing taken on what isn't shared), the shared `comments.json`, a version 2
+  database gaining the table, and backups (`SharedBackupTests`, as on Android).
 
 Some things need a real device, so check them by hand:
 

@@ -165,6 +165,46 @@ final class SharedBackupTests: XCTestCase {
         XCTAssertEqual(copy, data)
     }
 
+    func testNotesAndCommentsSurviveARoundTripAsVersion6() throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("backup-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let comments = Comments(db: try GistDB(path: dir.appendingPathComponent("gist.db").path))
+        comments.myName = { "Alex" }
+        let file = try Backup.parse(try sample("notes.yaml"))
+        XCTAssertEqual(file.commentCount("wash01"), 2)
+        var data = GistData(checkins: [])
+        Backup.importing(file, choices: file.checkins.map { Backup.ImportChoice($0.id, mode: .new, withHistory: true) },
+                         into: &data, comments: comments)
+        let thread = comments.on("wash01")
+        XCTAssertEqual(thread.map(\.text), ["Use the gentle cycle", "Will do"])
+        XCTAssertEqual(thread.map(\.mine), [false, true])
+        XCTAssertEqual(thread.map(\.authorName), ["Jess", "Alex"])
+        XCTAssertTrue(thread[1].edited)
+        XCTAssertEqual(comments.unread("wash01"), 0, "brought back, not new")
+
+        let exported = try Backup.export(data, comments: comments)
+        XCTAssertTrue(exported.contains("version: 6"))
+        let again = try Backup.parse(exported)
+        XCTAssertEqual(again.commentCount("wash01"), 2)
+        XCTAssertEqual(again.checkins.first { $0.id == "wash01" }?.seeNote, "note01")
+        // Without history, no comments either.
+        let bare = try Backup.parse(try Backup.export(data, choices: [Backup.ExportChoice("wash01", withHistory: false)], comments: comments))
+        XCTAssertEqual(bare.commentCount("wash01"), 0)
+
+        // As copies: the task points to the note's copy, and its comments come along under new ids.
+        let written = Backup.importing(again, choices: again.checkins.map { Backup.ImportChoice($0.id, mode: .copy, withHistory: true) },
+                                       into: &data, comments: comments)
+        let noteCopy = try XCTUnwrap(written.first { $0.sourceId == "note01" }?.checkin)
+        let taskCopy = try XCTUnwrap(written.first { $0.sourceId == "wash01" }?.checkin)
+        XCTAssertNotEqual(noteCopy.id, "note01")
+        XCTAssertEqual(taskCopy.seeNote, noteCopy.id)
+        XCTAssertEqual(data.checkin(taskCopy.id)?.seeNote, noteCopy.id)
+        XCTAssertEqual(comments.on(taskCopy.id).map(\.text), ["Use the gentle cycle", "Will do"])
+        XCTAssertTrue(Set(comments.on(taskCopy.id).map(\.id)).isDisjoint(with: thread.map(\.id)))
+        XCTAssertEqual(comments.on("wash01").count, 2, "the original's are left alone")
+    }
+
     func testEverySampleParses() throws {
         let files = try FileManager.default.contentsOfDirectory(atPath: Self.samples.path).filter { $0.hasSuffix(".yaml") }
         XCTAssertFalse(files.isEmpty, "no samples found in \(Self.samples.path)")

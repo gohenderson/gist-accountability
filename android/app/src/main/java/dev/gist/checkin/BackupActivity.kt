@@ -31,7 +31,7 @@ class BackupActivity : BaseActivity() {
         backup.add(sectionTitle("Backup"))
         backup.add(
             label("A YAML file with the check-ins you choose, their backgrounds (photos and videos) and, if you " +
-                "like, their history. Keep it somewhere safe (Drive, email to yourself) to move to a new phone " +
+                "like, their history and comments. Keep it somewhere safe (Drive, email to yourself) to move to a new phone " +
                 "or share a check-in.", 15f),
             dp(6)
         )
@@ -78,11 +78,23 @@ class BackupActivity : BaseActivity() {
      * Which check-ins to export, and for each whether to include its history. Calls
      * [onChosen] with the choices (at least one check-in).
      */
+    /** "Include its history (3 days) and comments (2)", or [none]. */
+    private fun historyText(days: Int, comments: Int, none: String, verb: String): String {
+        val parts = listOfNotNull(
+            if (days > 0) "history ($days day${if (days == 1) "" else "s"})" else null,
+            if (comments > 0) "comments ($comments)" else null,
+        )
+        return if (parts.isEmpty()) none else "$verb ${parts.joinToString(" and ")}"
+    }
+
     fun showExportChoices(onChosen: (List<Backup.ExportChoice>) -> Unit) {
         val box = column().apply { setPadding(dp(20), dp(8), dp(20), dp(8)) }
-        box.add(muted("Each check-in is saved with its steps and background. Its history is up to you.", 13f))
+        box.add(muted("Each check-in is saved with its steps and background. Its history and comments are up to you.", 13f))
+        val talk = Comments(this)
         val rows = store.checkins.map { c ->
             val days = store.historyJson(c.id).length()
+            val said = talk.count(talk.threadOf(c))
+            val any = days > 0 || said > 0
             val card = dialogCard()
             val include = CheckBox(this).apply {
                 text = c.name
@@ -91,12 +103,12 @@ class BackupActivity : BaseActivity() {
                 setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 17f)
             }
             val history = CheckBox(this).apply {
-                text = if (days == 0) "No history yet" else "Include its history ($days day${if (days == 1) "" else "s"})"
-                isChecked = days > 0
-                isEnabled = days > 0
+                text = historyText(days, said, "No history or comments yet", "Include its")
+                isChecked = any
+                isEnabled = any
                 tag = "export-history:${c.id}"
             }
-            include.setOnCheckedChangeListener { _, on -> history.isEnabled = on && days > 0 }
+            include.setOnCheckedChangeListener { _, on -> history.isEnabled = on && any }
             card.add(include)
             card.add(muted(CheckinText.oneLine(c), 13f), dp(0))
             card.add(history, dp(4))
@@ -141,6 +153,8 @@ class BackupActivity : BaseActivity() {
         val rows = contents.checkins.map { c ->
             val match = Backup.match(local, c)
             val days = contents.historyDays(c.id)
+            val said = contents.commentCount(c.id)
+            val any = days > 0 || said > 0
             val card = card()
             val include = CheckBox(this).apply {
                 text = c.name
@@ -173,14 +187,14 @@ class BackupActivity : BaseActivity() {
                 card.add(group, dp(2))
             }
             val history = CheckBox(this).apply {
-                text = if (days == 0) "No history in the file" else "Import its history ($days day${if (days == 1) "" else "s"})"
-                isChecked = days > 0
-                isEnabled = days > 0
+                text = historyText(days, said, "No history or comments in the file", "Import its")
+                isChecked = any
+                isEnabled = any
                 tag = "import-history:${c.id}"
             }
             card.add(history, dp(4))
             include.setOnCheckedChangeListener { _, on ->
-                history.isEnabled = on && days > 0
+                history.isEnabled = on && any
                 modes.values.forEach { it.isEnabled = on }
             }
             box.add(card, dp(12))

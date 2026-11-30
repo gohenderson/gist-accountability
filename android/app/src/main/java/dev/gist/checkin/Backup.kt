@@ -24,6 +24,9 @@ import java.time.Instant
  *       photos: [<base64 JPEG>, …]
  *       video: <base64 MP4>
  *       voice: <base64 audio>     # a voice check-in's recorded clip
+ *   comments:                     # only for check-ins exported with their history
+ *     <checkinId>:
+ *     - {id: …, text: …, name: Jess, mine: false, via: <connection id>, at: <ms>, updatedAt: <ms>}
  *
  * Importing is selective too (see [ImportChoice]): pick check-ins, and for one you already
  * have, update it, replace it, or add it as a copy. Alarm sounds are references to sounds
@@ -36,8 +39,12 @@ object Backup {
      * 5: one-time tasks ("task", and "doneAt" when done), "On a specific date" (days kind
      *    "once" with a "date") and the pick-tasks step ("pickTasks"). Written only when the backup uses either, so other files stay
      *    readable by apps that read 4 (one that doesn't know "once" would ring every day).
+     * 6: notes ("note", and "seeNote" on a check-in that points to one) and comments. Written
+     *    only when the backup has either, so an app that reads 5 doesn't show a note as a
+     *    check-in.
      */
-    const val VERSION = 5
+    const val VERSION = 6
+    private const val VERSION_WITH_TASKS = 5
     private const val VERSION_WITHOUT_TASKS = 4
     /** The oldest this version reads (3 has no typed answers, so nothing to convert). */
     const val MIN_VERSION = 3
@@ -48,8 +55,12 @@ object Backup {
         val checkins: List<Checkin>,
         val entries: JSONObject,
         val media: Map<String, Media>,
+        /** Check-in id → its comments (see [Comments.backup]). */
+        val comments: Map<String, JSONArray> = emptyMap(),
     ) {
         val days: Int get() = entries.length()
+
+        fun commentCount(checkinId: String): Int = comments[checkinId]?.length() ?: 0
 
         /** [checkinId]'s history in the file: day → time → result. */
         fun history(checkinId: String): JSONObject {
@@ -61,7 +72,7 @@ object Backup {
         fun historyDays(checkinId: String): Int = history(checkinId).length()
     }
 
-    /** Export [checkinId], with its history or without. */
+    /** Export [checkinId], with its history (and comments) or without. */
     data class ExportChoice(val checkinId: String, val withHistory: Boolean)
 
     /** What to do with a check-in from a backup. */
@@ -76,7 +87,7 @@ object Backup {
         COPY,
     }
 
-    /** Import the file's [checkinId] this way, with its history or without. */
+    /** Import the file's [checkinId] this way, with its history (and comments) or without. */
     data class ImportChoice(val checkinId: String, val mode: Mode, val withHistory: Boolean)
 
     /** Everything, with history. */
@@ -97,6 +108,13 @@ object Backup {
         }
         val arr = JSONArray()
         checkins.forEach { arr.put(store.checkinToJson(it)) }
+        val comments = JSONObject()
+        val talk = Comments(context)
+        for (c in checkins) {
+            if (chosen[c.id]?.withHistory != true) continue
+            val list = talk.backup(talk.threadOf(c))
+            if (list.length() > 0) comments.put(c.id, list)
+        }
         val media = JSONObject()
         for (c in checkins) {
             val m = JSONObject()
@@ -115,11 +133,16 @@ object Backup {
         }
         val root = JSONObject()
             .put("format", FORMAT)
-            .put("version", if (checkins.any { needsVersion5(it) }) VERSION else VERSION_WITHOUT_TASKS)
+            .put("version", when {
+                comments.length() > 0 || checkins.any { it.note || it.seeNote != null } -> VERSION
+                checkins.any { needsVersion5(it) } -> VERSION_WITH_TASKS
+                else -> VERSION_WITHOUT_TASKS
+            })
             .put("exportedAt", Instant.now().toString())
             .put("checkins", arr)
             .put("entries", sortedByDay(entries))
             .put("media", media)
+            .apply { if (comments.length() > 0) put("comments", comments) }
         return Yaml.dump(
             root,
             header = "Gist backup. Import it with Settings → Import backup… (you choose what to bring in).\n" +
@@ -167,7 +190,14 @@ object Backup {
                 val voice = m.optString("voice", "").ifEmpty { null }?.let { unb64(it) }
                 media[id] = Media(photos.orEmpty(), video, voice)
             }
-            return Contents(checkins, entries, media)
+            val comments = mutableMapOf<String, JSONArray>()
+            val cj = root.optJSONObject("comments") ?: JSONObject()
+            cj.keys().forEach { id ->
+                val list = cj.getJSONArray(id)
+                (0 until list.length()).forEach { list.getJSONObject(it) } // each must be a comment
+                comments[id] = list
+            }
+            return Contents(checkins, entries, media, comments)
         } catch (e: JSONException) {
             throw IllegalArgumentException("The backup file is damaged: ${e.message}")
         }
@@ -181,6 +211,7 @@ object Backup {
     fun import(context: Context, contents: Contents, choices: List<ImportChoice>): List<Checkin> {
         val store = Store(context)
         val written = mutableListOf<Checkin>()
+        val ids = mutableMapOf<String, String>() // the file's id → the one it got here
         for (choice in choices) {
             val src = contents.checkins.firstOrNull { it.id == choice.checkinId } ?: continue
             val list = store.checkins
@@ -222,11 +253,22 @@ object Backup {
                 Mode.UPDATE -> if (choice.withHistory) store.putHistory(target.id, history, merge = true)
                 else -> if (choice.withHistory) store.putHistory(target.id, history, merge = false)
             }
+            if (choice.withHistory) contents.comments[src.id]?.let { list ->
+                val talk = Comments(context)
+                val thread = talk.threadOf(final)
+                talk.restore(thread, list, keepIds = thread == talk.threadOf(src))
+            }
             AlarmScheduler.schedule(context, final)
             written += final
+            ids[src.id] = final.id
+        }
+        // A check-in that points to a note imported under another id points to it there.
+        val result = written.map { w ->
+            val to = w.seeNote?.let { ids[it] }
+            if (to == null || to == w.seeNote) w else w.copy(seeNote = to).also { n -> store.updateCheckin(w.id) { n } }
         }
         store.prunePending()
-        return written
+        return result
     }
 
     private fun sortedByDay(entries: JSONObject): JSONObject {

@@ -71,6 +71,8 @@ How Gist is put together, for anyone reading or changing the code. To build it, 
   shared with the sender, and yours (`mine`) never change from outside. "New" goes by when a
   comment reached this device (`got_at`) against when you last opened the thread here (a
   device setting). Items starting with `~` are never check-ins (`Connections.shared`).
+  Backups carry a check-in's comments with its history (`comments:` by check-in id,
+  version 6); importing merges them by id (new ids on a copy) and marks them seen.
 - **Full-screen descriptions** (`DescriptionActivity`; iOS `DescriptionViews.swift`): the
   edit page's box is a few lines that scroll inside a scrolling page, which is hard to drag,
   so a long description is edited (or read) on a page where the text is all there is. A

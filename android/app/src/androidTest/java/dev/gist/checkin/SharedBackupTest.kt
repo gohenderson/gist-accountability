@@ -154,6 +154,43 @@ class SharedBackupTest {
     }
 
     @Test
+    fun notesAndCommentsSurviveARoundTripAsVersion6() {
+        TestEnv.reset(emptyList())
+        Connections(TestEnv.ctx).myName = "Alex"
+        val comments = Comments(TestEnv.ctx)
+        val file = Backup.parse(TestEnv.ctx, sample("notes.yaml"))
+        assertEquals(2, file.commentCount("wash01"))
+        Backup.import(TestEnv.ctx, file, file.checkins.map { Backup.ImportChoice(it.id, Backup.Mode.NEW, true) })
+        val thread = comments.on("wash01")
+        assertEquals(listOf("Use the gentle cycle", "Will do"), thread.map { it.text })
+        assertEquals(listOf(false, true), thread.map { it.mine })
+        assertEquals(listOf("Jess", "Alex"), thread.map { it.authorName })
+        assertTrue(thread[1].updatedAt > thread[1].at)
+        assertEquals("brought back, not new", 0, comments.unread("wash01"))
+
+        val exported = Backup.export(TestEnv.ctx)
+        assertTrue(exported.contains("version: 6"))
+        val again = Backup.parse(TestEnv.ctx, exported)
+        assertEquals(2, again.commentCount("wash01"))
+        assertEquals("note01", again.checkins.first { it.id == "wash01" }.seeNote)
+        // Without history, no comments either.
+        val bare = Backup.parse(TestEnv.ctx, Backup.export(TestEnv.ctx, listOf(Backup.ExportChoice("wash01", false))))
+        assertEquals(0, bare.commentCount("wash01"))
+
+        // As copies: the task points to the note's copy, and its comments come along under new ids.
+        val written = Backup.import(TestEnv.ctx, again, again.checkins.map { Backup.ImportChoice(it.id, Backup.Mode.COPY, true) })
+        val noteCopy = written.first { it.isNote }
+        val taskCopy = written.first { !it.isNote }
+        assertTrue(noteCopy.id != "note01")
+        assertEquals(noteCopy.id, taskCopy.seeNote)
+        assertEquals(noteCopy.id, TestEnv.store.checkin(taskCopy.id)!!.seeNote)
+        assertEquals(listOf("Use the gentle cycle", "Will do"), comments.on(taskCopy.id).map { it.text })
+        assertTrue(comments.on(taskCopy.id).map { it.id }.intersect(thread.map { it.id }.toSet()).isEmpty())
+        assertEquals("the original's are left alone", 2, comments.on("wash01").size)
+        Connections(TestEnv.ctx).myName = ""
+    }
+
+    @Test
     fun tasksSurviveARoundTripAsVersion5() {
         TestEnv.reset(emptyList())
         val first = Backup.parse(TestEnv.ctx, sample("tasks.yaml"))

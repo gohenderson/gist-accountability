@@ -1,7 +1,7 @@
 # Gist backup. Import it with Settings → Import backup… (you choose what to bring in).
-# A sample with a note and a task that points to it (version 5), shared by the Android and iOS test suites.
+# A sample with a note, a task that points to it, and the task's comments (version 6), shared by the Android and iOS test suites.
 format: gist-backup
-version: 5
+version: 6
 exportedAt: 2026-11-29T12:00:00Z
 checkins:
 # A note: never rings, on the Notes tab.
@@ -48,3 +48,8 @@ checkins:
   seeNote: note01
 entries: {}
 media: {}
+# The task's comments: one from Jess (through a connection), one of yours, edited.
+comments:
+  wash01:
+  - {id: cm01, text: Use the gentle cycle, name: Jess, mine: false, via: L1, at: 1764400000000, updatedAt: 1764400000000}
+  - {id: cm02, text: Will do, name: Alex, mine: true, via: '', at: 1764400100000, updatedAt: 1764400200000}

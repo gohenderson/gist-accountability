@@ -123,6 +123,42 @@ class Comments(private val context: Context) {
         deleted = r.bool("deleted"), gotAt = r.long("got_at"),
     )
 
+    // ------------------------------------------------------------ backups
+
+    /** [thread]'s comments for a backup, oldest first: {id, text, name, mine, via, at, updatedAt}. */
+    fun backup(thread: String): org.json.JSONArray {
+        val out = org.json.JSONArray()
+        on(thread).forEach { c ->
+            out.put(JSONObject().put("id", c.id).put("text", c.text).put("name", if (c.mine) myName() else c.authorName)
+                .put("mine", c.mine).put("via", c.via).put("at", c.at).put("updatedAt", c.updatedAt))
+        }
+        return out
+    }
+
+    /**
+     * Brings a backup's comments ([list], from [backup]) onto [thread]: added, or updated where the
+     * file's is newer. [keepIds] false (a copy, on another thread) gives them new ids. They don't
+     * count as new. Returns how many it wrote.
+     */
+    fun restore(thread: String, list: org.json.JSONArray, keepIds: Boolean, now: Long = System.currentTimeMillis()): Int {
+        var n = 0
+        for (i in 0 until list.length()) {
+            val o = list.optJSONObject(i) ?: continue
+            val text = o.optString("text").trim().take(MAX_LENGTH)
+            val fileId = o.optString("id")
+            if (text.isEmpty() || fileId.isEmpty()) continue
+            val at = o.optLong("at", now)
+            val c = Comment(if (keepIds) fileId else Store.newId() + Store.newId(), thread, text, o.optString("name").take(100),
+                mine = o.optBoolean("mine"), via = o.optString("via"), at = at, updatedAt = o.optLong("updatedAt", at), gotAt = at)
+            val cur = get(c.id)
+            if (cur != null && (cur.thread != thread || cur.updatedAt >= c.updatedAt)) continue
+            put(c.copy(gotAt = cur?.gotAt ?: at))
+            n++
+        }
+        if (n > 0) markSeen(thread, maxOf(now, seen.getLong(thread, 0)))
+        return n
+    }
+
     // ------------------------------------------------------------ your devices
 
     /** Every comment, for your other devices: "k:<id>". */
