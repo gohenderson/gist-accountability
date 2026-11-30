@@ -71,6 +71,8 @@ How Gist is put together, for anyone reading or changing the code. To build it, 
   shared with the sender, and yours (`mine`) never change from outside. "New" goes by when a
   comment reached this device (`got_at`) against when you last opened the thread here (a
   device setting). Items starting with `~` are never check-ins (`Connections.shared`).
+  Backups carry a check-in's comments with its history (`comments:` by check-in id,
+  version 6); importing merges them by id (new ids on a copy) and marks them seen.
 - **Full-screen descriptions** (`DescriptionActivity`; iOS `DescriptionViews.swift`): the
   edit page's box is a few lines that scroll inside a scrolling page, which is hard to drag,
   so a long description is edited (or read) on a page where the text is all there is. A
@@ -126,7 +128,7 @@ is in `android/app/src/main/java/dev/gist/checkin/`.
 | `HistoryActivity.kt` | one check-in's last 30 days: stats, per-question counts, day grid |
 | `LibraryActivity.kt` | "Add a check-in": the template library, or start blank |
 | `ScanActivity.kt` | registers a code for a scan step |
-| `NavDrawer.kt` | the ☰ menu on every page: profile rail, Home, Connections, This device, Backup, Profile settings, About |
+| `NavDrawer.kt` | the ☰ menu on every page: profile rail, the start page's tabs, Connections, This device, Backup, Profile settings, About |
 | `SettingsActivity.kt` | Profile settings: appearance and pause length |
 | `ProfileActivity.kt` | the profile page (the badge opens it): picture, name, your name for people, every profile |
 | `CommentsActivity.kt` | a thread's comments: reading, writing, editing and deleting yours |

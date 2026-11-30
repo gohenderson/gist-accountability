@@ -58,6 +58,9 @@ final class GistUITests: XCTestCase {
     /// The start page's tab called [title].
     func tab(_ title: String) -> XCUIElement { app.segmentedControls["tabs"].buttons[title] }
 
+    /// A menu item is where you are.
+    func current(_ item: XCUIElement) -> Bool { (item.value as? String) == "Current" }
+
     // MARK: Start page
 
     func testStartPageShowsCheckins() {
@@ -167,9 +170,8 @@ final class GistUITests: XCTestCase {
         app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'comment-edit:'")).firstMatch.tap()
         let editor = app.textViews["comment-edit-text"].firstMatch
         waitFor(editor)
-        // It opens ready to type (a cold simulator can be slow to give it the keyboard).
-        let focused = NSPredicate(format: "hasKeyboardFocus == true")
-        if XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: focused, object: editor)], timeout: 5) != .completed { editor.tap() }
+        // Below the text: the cursor goes to its end, so the deletes take it all.
+        editor.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.9)).tap()
         editor.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 30) + "Did it after coffee")
         app.buttons["comment-save"].firstMatch.tap()
         XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label == 'Did it after coffee'")).firstMatch
@@ -529,7 +531,9 @@ final class GistUITests: XCTestCase {
         text.typeText("Line one\nLine two")
         app.buttons["description-done"].firstMatch.tap()
         XCTAssertTrue(text.waitForNonExistence(timeout: 5))
-        XCTAssertTrue((element("checkin-description").value as? String ?? "").contains("Line two"))
+        // The page shows it once it's saved (it can take a moment on a slow simulator).
+        let kept = expectation(for: NSPredicate(format: "value CONTAINS 'Line two'"), evaluatedWith: element("checkin-description"))
+        wait(for: [kept], timeout: 10)
     }
 
     func testFinishingATaskOffersAFollowUp() {
@@ -813,9 +817,10 @@ final class GistUITests: XCTestCase {
         launch()
         waitFor(element("checkin-title:morning"))
         app.buttons["menu"].firstMatch.tap()
-        let home = app.buttons["nav:home"].firstMatch
-        waitFor(home)
-        XCTAssertTrue(home.isSelected, "you're on Home")
+        let checkins = app.buttons["nav:checkins"].firstMatch
+        waitFor(checkins)
+        XCTAssertTrue(current(checkins), "you're on Home's Check-ins tab")
+        XCTAssertFalse(current(app.buttons["nav:tasks"].firstMatch))
         XCTAssertEqual(element("drawer-profile-name").label, "Personal")
         app.buttons["nav:settings"].firstMatch.tap()
         waitFor(element("appearance"))
@@ -823,7 +828,7 @@ final class GistUITests: XCTestCase {
         app.buttons["menu"].firstMatch.tap()
         let settings = app.buttons["nav:settings"].firstMatch
         waitFor(settings)
-        XCTAssertTrue(settings.isSelected)
+        XCTAssertTrue(current(settings))
         app.buttons["nav:thisDevice"].firstMatch.tap()
         waitFor(element("ring-here"))
         app.buttons["menu"].firstMatch.tap()
@@ -832,18 +837,23 @@ final class GistUITests: XCTestCase {
         app.buttons["menu"].firstMatch.tap()
         app.buttons["nav:about"].firstMatch.tap()
         waitFor(element("about-version"))
-        // ✕ closes it; Home goes back to the start page.
+        // ✕ closes it; a tab goes back to the start page, on that tab.
         app.buttons["menu"].firstMatch.tap()
         let close = app.buttons["drawer-close"].firstMatch
         waitFor(close)
         close.tap()
-        XCTAssertTrue(app.buttons["nav:home"].firstMatch.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["nav:tasks"].firstMatch.waitForNonExistence(timeout: 5))
         app.buttons["menu"].firstMatch.tap()
-        app.buttons["nav:home"].firstMatch.tap()
-        waitFor(tab("Check-ins"))
-        XCTAssertTrue(tab("Tasks").isSelected, "Home opens on Tasks")
-        tab("Check-ins").tap()
+        app.buttons["nav:notes"].firstMatch.tap()
+        waitFor(tab("Notes"))
+        XCTAssertTrue(tab("Notes").isSelected, "the menu's Notes opens the Notes tab")
+        app.buttons["menu"].firstMatch.tap()
+        let notes = app.buttons["nav:notes"].firstMatch
+        waitFor(notes)
+        XCTAssertTrue(current(notes))
+        app.buttons["nav:checkins"].firstMatch.tap()
         waitFor(element("checkin-title:morning"))
+        XCTAssertTrue(tab("Check-ins").isSelected)
     }
 
     func testSevenTapsOnAboutsTitlePutDiagnosticsInTheMenu() {
@@ -869,7 +879,7 @@ final class GistUITests: XCTestCase {
         off.tap()
         XCTAssertTrue(off.waitForNonExistence(timeout: 5))
         app.buttons["menu"].firstMatch.tap()
-        waitFor(app.buttons["nav:home"].firstMatch)
+        waitFor(app.buttons["nav:tasks"].firstMatch)
         XCTAssertFalse(app.buttons["nav:diagnostics"].exists)
     }
 
@@ -886,7 +896,7 @@ final class GistUITests: XCTestCase {
         app.buttons["nav:connections"].firstMatch.tap()
         waitFor(element("new-connection"))
         app.buttons["menu"].firstMatch.tap()
-        app.buttons["nav:home"].firstMatch.tap()
+        app.buttons["nav:tasks"].firstMatch.tap()
         waitFor(element("tasks-done-count"))
         XCTAssertTrue(tabs["Tasks"].isSelected)
         tab("Check-ins").tap()
@@ -898,9 +908,9 @@ final class GistUITests: XCTestCase {
         launch("edit:morning")
         waitFor(app.buttons["menu"].firstMatch)
         app.buttons["menu"].firstMatch.tap()
-        let home = app.buttons["nav:home"].firstMatch
+        let home = app.buttons["nav:tasks"].firstMatch
         waitFor(home)
-        XCTAssertFalse(home.isSelected, "a check-in's page isn't one of the menu's")
+        XCTAssertFalse(current(home), "a check-in's page isn't one of the menu's")
     }
 
     func testANewProfileFromTheMenusRail() {

@@ -954,7 +954,7 @@ final class AppModel {
     /// The chosen check-ins (everything, with history, by default) as a backup file, in the
     /// same format as the Android app's.
     func backupText(_ choices: [Backup.ExportChoice]? = nil) throws -> String {
-        try Backup.export(data, choices: choices, media: MediaStore.media)
+        try Backup.export(data, choices: choices, media: MediaStore.media, comments: sync.comments)
     }
 
     /// The file name for a backup: named after the check-in when there's only one.
@@ -971,9 +971,17 @@ final class AppModel {
     /// The check-in of yours that the file's [c] would update or replace, if any.
     func match(_ c: Checkin) -> Checkin? { Backup.match(data.checkins, c) }
 
+    /// "history (3 days) and comments (2)", or nil when there's neither.
+    static func historyText(days: Int, comments: Int) -> String? {
+        let parts = [days > 0 ? "history (\(days == 1 ? "1 day" : "\(days) days"))" : nil,
+                     comments > 0 ? "comments (\(comments))" : nil].compactMap { $0 }
+        return parts.isEmpty ? nil : parts.joined(separator: " and ")
+    }
+
     /// Imports a backup's chosen check-ins. Returns how many.
     func importBackup(_ contents: Backup.Contents, choices: [Backup.ImportChoice]) -> Int {
-        let written = Backup.importing(contents, choices: choices, into: &data)
+        let written = Backup.importing(contents, choices: choices, into: &data, comments: sync.comments)
+        commentsRevision += 1
         for w in written {
             if let m = contents.media[w.sourceId] { MediaStore.store(m, for: w.checkin.id) }
             MediaStore.keepOnly(w.checkin)

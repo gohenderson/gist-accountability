@@ -111,8 +111,10 @@ Then tap a check-in's **Test** button (it rings in 10 seconds) and lock the phon
   turned off), even if you've picked them since.
 - **The menu** (☰) is at the top left of every page, before the title. It slides out from the left with
   your profiles down its side (tap one to switch to it, **+** for a new one) and
-  **Home**, **Connections**, **This device**, **Backup**, **Profile settings** and
-  **About · Donate** (and **Diagnostics**, in developer mode). Tap **✕**,
+  the start page's tabs (**Tasks**, **Backlog**, **Check-ins** and **Notes**: each opens
+  the start page on it), then **Connections**, **This device**, **Backup**, **Profile
+  settings** and **About · Donate** (and **Diagnostics**, in developer mode). Where you are
+  is highlighted. Tap **✕**,
   the dimmed page beside it or Back to close it.
 - **Developer mode:** tap the title on the About page (**About Gist**) 7 times. It's for this
   device, every profile, and adds **Diagnostics** to the menu: the app's CPU use (of all the
@@ -386,7 +388,8 @@ every half hour is one tap each time. Adding one clears the check-in's one-off t
 have already passed.
 
 Backups with a task, a time on a specific date or a pick-tasks step are version 5 (both
-apps read them); backups without them stay version 4.
+apps read them); backups without them stay version 4. Backups with notes or comments are
+version 6.
 
 ## Notes
 
@@ -423,7 +426,8 @@ with you. They're for talking something over, say who's picking up the dry clean
   "New" counts on each of your devices separately, from when you last opened them there.
 - **Deleting** a comment removes it for everyone. Deleting a check-in, task or note deletes
   its comments too.
-- Comments aren't in backups.
+- **Backups** include a check-in's comments along with its history (see
+  [Settings, backups and export](#settings-backups-and-export)).
 
 ## History, scores and logging
 
@@ -475,16 +479,19 @@ settings are on **This device**.
 
 - **Export backup…**
   - **Choosing what to include:** it asks which check-ins to include (all are ticked) and,
-    for each, whether to **include its history**.
+    for each, whether to **include its history and comments**.
   - **What's in the file:** one `.yaml` file with their settings, backgrounds and voice
-    clips (as base64), and the history you chose.
+    clips (as base64), and the history and comments you chose. Notes are check-ins
+    here, so they're on the list too.
   - **Editing it by hand:** it's readable, and you can edit it (times are `"HH:mm"`; a
     comment at the top says how to import it).
   - **Naming:** with one check-in, the file is named after it, which is handy for sharing
     a check-in.
 - **Import backup…** lists the check-ins in the file. For each, choose whether to import
-  it and whether to **import its history**. If you already have it (same check-in, or same
-  name), choose:
+  it and whether to **import its history and comments**. Comments are added to the ones
+  you have (never deleted), and don't count as new. A check-in that points to a note in
+  the same file points to it however it comes in (even as a copy). If you already have it
+  (same check-in, or same name), choose:
   - **Update it:** settings and background from the file, and your history kept. The
     file's history is added too, if you import it; the file wins for the same time on the
     same day.

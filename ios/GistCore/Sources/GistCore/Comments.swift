@@ -168,6 +168,43 @@ public final class Comments {
                 gotAt: r.int("got_at"))
     }
 
+    // MARK: - Backups
+
+    /// [thread]'s comments for a backup, oldest first: {id, text, name, mine, via, at, updatedAt}.
+    public func backup(_ thread: String) -> [JSONObject] {
+        on(thread).map { c in
+            JSONObject([("id", .string(c.id)), ("text", .string(c.text)), ("name", .string(c.mine ? myName() : c.authorName)),
+                        ("mine", .bool(c.mine)), ("via", .string(c.via)), ("at", .int(c.at)), ("updatedAt", .int(c.updatedAt))])
+        }
+    }
+
+    /// Brings a backup's comments ([list], from [backup]) onto [thread]: added, or updated where
+    /// the file's is newer. [keepIds] false (a copy, on another thread) gives them new ids. They
+    /// don't count as new. Returns how many it wrote.
+    @discardableResult
+    public func restore(_ thread: String, _ list: [JSONObject], keepIds: Bool, now: Int = GistData.nowMs) -> Int {
+        var n = 0
+        for o in list {
+            let text = String(o.string("text").trimmingCharacters(in: .whitespacesAndNewlines).prefix(Self.maxLength))
+            let fileId = o.string("id")
+            guard !text.isEmpty, !fileId.isEmpty else { continue }
+            let at = o.int("at", now)
+            var c = Comment(id: keepIds ? fileId : Ids.new() + Ids.new(), thread: thread, text: text,
+                            authorName: String(o.string("name").prefix(100)), mine: o.bool("mine", false), via: o.string("via"),
+                            at: at, updatedAt: o.int("updatedAt", at), gotAt: at)
+            let cur = get(c.id)
+            if let cur, cur.thread != thread || cur.updatedAt >= c.updatedAt { continue }
+            c.gotAt = cur?.gotAt ?? at
+            put(c)
+            n += 1
+        }
+        if n > 0 {
+            let seen = Int(db.setting(profile, Self.seenNS, thread)?.value ?? "") ?? 0
+            markSeen(thread, now: max(now, seen))
+        }
+        return n
+    }
+
     // MARK: - Your devices
 
     /// Every comment, for your other devices: "k:<id>".

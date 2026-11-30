@@ -21,10 +21,13 @@ struct ExportChoicesView: View {
                             Toggle(c.name, isOn: member(c.id, $included))
                                 .accessibilityIdentifier("export-include:\(c.id)")
                             if included.contains(c.id) {
-                                Toggle("Include its history (\(days(c)))", isOn: member(c.id, $withHistory))
-                                    .font(.footnote)
-                                    .padding(.leading, 16)
-                                    .accessibilityIdentifier("export-history:\(c.id)")
+                                if let what = AppModel.historyText(days: model.history(c).count,
+                                                                   comments: model.comments(on: Comments.thread(of: c)).count) {
+                                    Toggle("Include its \(what)", isOn: member(c.id, $withHistory))
+                                        .font(.footnote)
+                                        .padding(.leading, 16)
+                                        .accessibilityIdentifier("export-history:\(c.id)")
+                                }
                             }
                         }
                     }
@@ -39,7 +42,7 @@ struct ExportChoicesView: View {
                         .accessibilityIdentifier("export-all")
                     }
                 } footer: {
-                    Text("Settings and history, as one .yaml file you can read and edit. It's the same format as Gist for Android, so it moves between phones either way. With one check-in, the file is named after it: handy for sharing a check-in.")
+                    Text("Settings, history and comments, as one .yaml file you can read and edit. It's the same format as Gist for Android, so it moves between phones either way. With one check-in, the file is named after it: handy for sharing a check-in.")
                 }
             }
             .navigationTitle("Export backup")
@@ -65,11 +68,6 @@ struct ExportChoicesView: View {
             }
         }
     }
-
-    private func days(_ c: Checkin) -> String {
-        let n = model.history(c).count
-        return n == 1 ? "1 day" : "\(n) days"
-    }
 }
 
 /// Import backup: what's in the file, and for each check-in whether to bring it in, with
@@ -93,11 +91,11 @@ struct ImportChoicesView: View {
                             Toggle(c.name, isOn: member(c.id, $included))
                                 .accessibilityIdentifier("import-include:\(c.id)")
                             if included.contains(c.id) {
-                                let n = contents.historyDays(c.id)
-                                if n > 0 {
-                                    Toggle("Import its history (\(n == 1 ? "1 day" : "\(n) days"))", isOn: member(c.id, $withHistory))
+                                if let what = AppModel.historyText(days: contents.historyDays(c.id), comments: contents.commentCount(c.id)) {
+                                    Toggle("Import its \(what)", isOn: member(c.id, $withHistory))
                                         .font(.footnote)
                                         .padding(.leading, 16)
+                                        .accessibilityIdentifier("import-history:\(c.id)")
                                 }
                                 if let mine = model.match(c) {
                                     Picker("You have \(mine.name)", selection: modeBinding(c.id)) {

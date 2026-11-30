@@ -3,6 +3,7 @@ package dev.gist.checkin
 import android.Manifest
 import android.app.NotificationManager
 import android.content.ActivityNotFoundException
+import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
@@ -30,11 +31,30 @@ class MainActivity : BaseActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         store = Store(this)
+        intent.getStringExtra(EXTRA_TAB)?.takeIf { it in Store.TABS }?.let {
+            store.startTab = it
+            store.expandedCheckin = null
+        }
         Notif.ensureChannels(this)
         Profiles.scheduleAll(this) // every profile's alarms ring, whichever you're on
         if (Build.VERSION.SDK_INT >= 33 && !hasNotificationPermission()) {
             requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), REQ_NOTIF)
         }
+    }
+
+    /** Opened on a tab (the menu's Tasks, Backlog, Check-ins and Notes). */
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        intent.getStringExtra(EXTRA_TAB)?.let { showTab(it) }
+    }
+
+    /** Shows [tab], its cards folded. */
+    fun showTab(tab: String) {
+        if (tab !in Store.TABS) return
+        if (store.startTab != tab) store.expandedCheckin = null
+        store.startTab = tab
+        render()
+        scroll?.post { scroll?.scrollTo(0, 0) }
     }
 
     override fun onResume() {
@@ -812,6 +832,14 @@ class MainActivity : BaseActivity() {
     private fun toast(msg: String) = Toast.makeText(this, msg, Toast.LENGTH_LONG).show()
 
     companion object {
+        /** The tab to open on (one of [Store.TABS]). */
+        const val EXTRA_TAB = "tab"
+
+        /** The start page on [tab], closing the pages over it. */
+        fun tabIntent(context: Context, tab: String): Intent = Intent(context, MainActivity::class.java)
+            .putExtra(EXTRA_TAB, tab)
+            .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+
         /** How much of a description an open card shows. */
         const val DESCRIPTION_LINES = 4
         /** Check-in cards, folded or not: the name's size. */

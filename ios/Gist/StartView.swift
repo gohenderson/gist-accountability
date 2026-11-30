@@ -85,11 +85,12 @@ struct StartView: View {
                 DescriptionReader(title: r.title, text: r.text, edit: r.editId.map { id in { path.append(Route.edit(id)) } })
             }
         }
-        // The menu: one of its pages, over the start page (Home: just the start page).
+        // The menu: one of its pages, over the start page, or the start page on a tab.
         .onChange(of: NavMenu.shared.request) { _, request in
             guard let request else { return }
             NavMenu.shared.request = nil
             path = request.route.map { [$0] } ?? []
+            if let tab = request.tab { model.setTab(tab) }
         }
         .onChange(of: path, initial: true) { old, now in
             NavMenu.shared.showing(now)

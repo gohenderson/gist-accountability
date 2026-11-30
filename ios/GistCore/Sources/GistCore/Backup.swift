@@ -4,7 +4,7 @@ import Foundation
 /// imports on the other (shared/backups holds samples both apps' tests import):
 ///
 ///   format: gist-backup
-///   version: 5                    # 4 when nothing needs 5 (see version)
+///   version: 6                    # 5 or 4 when nothing needs more (see version)
 ///   exportedAt: '2026-11-08T…'
 ///   checkins: [ … ]
 ///   entries:                      # history, only for check-ins exported with it
@@ -13,6 +13,8 @@ import Foundation
 ///         '21:30': {s: answered, a: {soda: false}, early: false}
 ///   media:
 ///     <checkinId>: {photos: [<base64>, …], video: <base64>, voice: <base64>}
+///   comments:                     # only for check-ins exported with their history
+///     <checkinId>: [{id, text, name, mine, via, at, updatedAt}, …]
 public enum Backup {
     public static let format = "gist-backup"
     /// 4: questions can take a typed answer (number or text), saved under "v".
@@ -20,7 +22,11 @@ public enum Backup {
     ///    "once" with a "date") and the pick-tasks step ("pickTasks"). Written only when a
     ///    check-in uses one, so other files stay readable by apps that read 4 (one that
     ///    doesn't know "once" would ring every day).
-    public static let version = 5
+    /// 6: notes ("note", and "seeNote" on a check-in that points to one) and comments. Written
+    ///    only when the backup has either, so an app that reads 5 doesn't show a note as a
+    ///    check-in.
+    public static let version = 6
+    static let versionWithTasks = 5
     static let versionWithoutTasks = 4
     /// The oldest this version reads (3 has no typed answers, so nothing to convert).
     public static let minVersion = 3
@@ -47,6 +53,8 @@ public enum Backup {
         /// day → check-in id → time → result
         public let entries: [String: [String: DayResults]]
         public let media: [String: Media]
+        /// Check-in id → its comments (see [Comments.backup]).
+        public var comments: [String: [JSONObject]] = [:]
 
         /// How many days of history the file has.
         public var days: Int { entries.count }
@@ -61,6 +69,8 @@ public enum Backup {
         }
 
         public func historyDays(_ checkinId: String) -> Int { history(checkinId).count }
+
+        public func commentCount(_ checkinId: String) -> Int { comments[checkinId]?.count ?? 0 }
     }
 
     /// Export [checkinId], with its history or without.
@@ -109,7 +119,7 @@ public enum Backup {
     /// [data]'s chosen check-ins (everything, with history, by default) as a backup file.
     /// [media] supplies a check-in's photos, video and voice clip.
     public static func export(_ data: GistData, choices: [ExportChoice]? = nil,
-                              media: (Checkin) -> Media? = { _ in nil }, now: Date = Date()) throws -> String {
+                              media: (Checkin) -> Media? = { _ in nil }, comments: Comments? = nil, now: Date = Date()) throws -> String {
         let chosen = Dictionary((choices ?? data.checkins.map { ExportChoice($0.id, withHistory: true) })
             .map { ($0.checkinId, $0) }, uniquingKeysWith: { a, _ in a })
         let checkins = data.checkins.filter { chosen[$0.id] != nil }
@@ -126,16 +136,26 @@ public enum Backup {
             if let v = m.voice { o["voice"] = .string(v.base64EncodedString()) }
             mediaJSON[c.id] = .object(o)
         }
+        var commentsJSON = JSONObject()
+        if let comments {
+            for c in checkins where chosen[c.id]?.withHistory == true {
+                let list = comments.backup(Comments.thread(of: c))
+                if !list.isEmpty { commentsJSON[c.id] = .array(list.map { .object($0) }) }
+            }
+        }
+        let v = !commentsJSON.pairs.isEmpty || checkins.contains { $0.note || $0.seeNote != nil } ? version
+            : checkins.contains { needsVersion5($0) } ? versionWithTasks : versionWithoutTasks
         let iso = ISO8601DateFormatter()
         iso.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-        let root = JSONObject([
+        var root = JSONObject([
             ("format", .string(format)),
-            ("version", .int(checkins.contains { needsVersion5($0) } ? version : versionWithoutTasks)),
+            ("version", .int(v)),
             ("exportedAt", .string(iso.string(from: now))),
             ("checkins", .array(checkins.map { c -> JSON in c.json })),
             ("entries", .object(GistData.entriesJSON(entries))),
             ("media", .object(mediaJSON)),
         ])
+        if !commentsJSON.pairs.isEmpty { root["comments"] = .object(commentsJSON) }
         return try YAMLCodec.dump(.object(root), header: header)
     }
 
@@ -176,7 +196,17 @@ public enum Backup {
             let voice = m.string("voice").isEmpty ? nil : try unb64(m.string("voice"))
             media[id] = Media(photos: photos, video: video, voice: voice)
         }
-        return Contents(checkins: checkins, entries: GistData.entries(from: entriesObject), media: media)
+        var comments: [String: [JSONObject]] = [:]
+        for (id, list) in (root.object("comments") ?? JSONObject()).pairs {
+            guard let items = list.arrayValue else { throw BackupError("The backup file is damaged: comments aren't readable.") }
+            comments[id] = try items.map { item -> JSONObject in
+                guard let o = item.objectValue else { throw BackupError("The backup file is damaged: a comment isn't readable.") }
+                return o
+            }
+        }
+        var contents = Contents(checkins: checkins, entries: GistData.entries(from: entriesObject), media: media)
+        contents.comments = comments
+        return contents
     }
 
     /// Your check-in that the file's [c] would update or replace: same id, else same name.
@@ -190,8 +220,9 @@ public enum Backup {
     /// re-arm alarms. Check-ins not chosen, and yours not in the file, are left alone.
     @discardableResult
     public static func importing(_ contents: Contents, choices: [ImportChoice], into data: inout GistData,
-                                 newId: () -> String = Ids.new) -> [Imported] {
+                                 comments: Comments? = nil, newId: () -> String = Ids.new) -> [Imported] {
         var written: [Imported] = []
+        var ids: [String: String] = [:] // the file's id → the one it got here
         for choice in choices {
             guard let src = contents.checkins.first(where: { $0.id == choice.checkinId }) else { continue }
             let list = data.checkins
@@ -218,9 +249,21 @@ public enum Backup {
             case .update: if choice.withHistory { data.putHistory(target.id, history, merge: true) }
             default: if choice.withHistory { data.putHistory(target.id, history, merge: false) }
             }
+            if choice.withHistory, let comments, let list = contents.comments[src.id] {
+                let thread = Comments.thread(of: target)
+                comments.restore(thread, list, keepIds: thread == Comments.thread(of: src))
+            }
             written.append(Imported(checkin: target, sourceId: src.id))
+            ids[src.id] = target.id
         }
-        return written
+        // A check-in that points to a note imported under another id points to it there.
+        return written.map { w in
+            guard let note = w.checkin.seeNote, let to = ids[note], to != note else { return w }
+            var c = w.checkin
+            c.seeNote = to
+            data.update(c.id) { $0 = c }
+            return Imported(checkin: c, sourceId: w.sourceId)
+        }
     }
 
     static func unb64(_ s: String) throws -> Data {
