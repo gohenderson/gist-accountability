@@ -153,16 +153,33 @@ class CheckinEditActivity : BaseActivity() {
             gravity = android.view.Gravity.END or android.view.Gravity.CENTER_VERTICAL
             contentDescription = if (from == null) "Edit the description full screen" else "Read the description full screen"
         }, dp(2))
-        col.add(button("Time commitment: ${Checkin.timeCommitmentName(c.timeCommitment) ?: "not set"}") {
-            pickTimeCommitment(c)
-        }.apply { tag = "time-commitment" }, dp(8))
+        if (!c.isNote) {
+            col.add(button("Time commitment: ${Checkin.timeCommitmentName(c.timeCommitment) ?: "not set"}") {
+                pickTimeCommitment(c)
+            }.apply { tag = "time-commitment" }, dp(8))
+        }
         col.add(button("Category: ${c.category.ifBlank { "none" }}") { pickCategory(c) }.apply { tag = "category" }, dp(8))
+        // The note it points to (instructions, say), shown on its card as "See: …".
+        if (!c.isNote) {
+            val n = Notes.of(this, c)
+            col.add(button("Note: ${n?.name ?: "none"}") { pickNote(c) }.apply { tag = "see-note" }, dp(8))
+        }
         if (from == null) {
             col.add(button(shareText(c)) { pickShares(c) }.apply { tag = "share-with" }, dp(8))
             // A shared task: who may do it.
             if (c.isTask && c.sharedWith.isNotEmpty()) {
                 col.add(button("Who can do it: ${assigneeText(c)}") { pickAssignee(c) }.apply { tag = "assignee" }, dp(8))
             }
+        }
+
+        // A note is only its details: it never rings.
+        if (c.isNote) {
+            page.add(dangerButton("Delete") { confirmDelete(c) }.apply { tag = "delete-checkin" }, dp(24))
+            val sv = screen(page)
+            setContentView(sv)
+            scroll = sv
+            sv.restoreScroll(oldY)
+            return
         }
 
         // Schedule
@@ -938,6 +955,27 @@ class CheckinEditActivity : BaseActivity() {
     // ---------------------------------------------------------------- category
 
     /** Categories group check-ins on the start page (View → Grouped by category). */
+    /** Which note [c] points to: none, one of yours, or a new one (opened to write it). */
+    private fun pickNote(c: Checkin) {
+        if (c.isLinked) return toast("Its note is ${Connections(this).get(c.linkId!!)?.peerName?.ifEmpty { null } ?: "the connection"}'s.")
+        val notes = Notes.all(store)
+        val options = listOf(DialogOption("None")) + notes.map { DialogOption(it.name, null, "note:${it.id}") } +
+            DialogOption("New note…", null, "note:new")
+        val current = c.seeNote?.let { id -> notes.indexOfFirst { it.id == id } + 1 }?.takeIf { it > 0 } ?: 0
+        pickDialog("Note", options, current) { i ->
+            when {
+                i == 0 -> change { it.copy(seeNote = null) }
+                i <= notes.size -> { val id = notes[i - 1].id; change { it.copy(seeNote = id) } }
+                else -> {
+                    val n = Library.note(Store.newId()).copy(name = "Note for ${c.name}", category = c.category)
+                    store.checkins = store.checkins + n
+                    change { it.copy(seeNote = n.id) }
+                    startActivity(intent(this, n.id))
+                }
+            }
+        }
+    }
+
     private fun pickCategory(c: Checkin) {
         val existing = Grouping.categories(store.checkins)
         val options = listOf(DialogOption("None", "Listed under \"${Grouping.OTHER}\" when grouped")) +

@@ -43,9 +43,7 @@ class Db private constructor(private val context: Context) :
         imported = LegacyImport.run(context, db)
     }
 
-    override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
-        // Version 1 is the first; later versions add their steps here.
-    }
+    override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) = upgrade(db, oldVersion)
 
     /**
      * Runs [block] in a transaction; nested calls join the outer one. Writes hold this object's
@@ -114,7 +112,16 @@ class Db private constructor(private val context: Context) :
 
     companion object {
         const val NAME = "gist.db"
-        const val VERSION = 1
+        const val VERSION = 2
+
+        /** Brings a database from [oldVersion] up to [VERSION] (shared/db/README.md). */
+        fun upgrade(db: SQLiteDatabase, oldVersion: Int) {
+            // Version 2: notes ("is_note") and a check-in's note ("note_id").
+            if (oldVersion < 2) {
+                db.execSQL("ALTER TABLE checkin ADD COLUMN is_note INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("ALTER TABLE checkin ADD COLUMN note_id TEXT")
+            }
+        }
 
         @Volatile
         private var instance: Db? = null
@@ -181,6 +188,8 @@ class Db private constructor(private val context: Context) :
                 linked_gone INTEGER NOT NULL DEFAULT 0,
                 linked_done_at INTEGER,
                 updated_at INTEGER,
+                is_note INTEGER NOT NULL DEFAULT 0,
+                note_id TEXT,
                 PRIMARY KEY (profile_id, id))""",
             """CREATE TABLE checkin_trigger (
                 profile_id TEXT NOT NULL,

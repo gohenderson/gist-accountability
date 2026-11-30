@@ -81,13 +81,7 @@ class MainActivity : BaseActivity() {
         val open = all.filter { !it.taskDone } // done tasks have their own page
         // Tabs: Check-ins, Tasks (active) or Backlog (tasks that are off).
         val tab = store.startTab
-        val checkins = open.filter {
-            when (tab) {
-                Store.TAB_TASKS -> it.isTask && !it.inBacklog
-                Store.TAB_BACKLOG -> it.inBacklog
-                else -> !it.isTask
-            }
-        }
+        val checkins = open.filter { Store.onTab(it, tab) }
         val doneTasks = if (tab == Store.TAB_TASKS) all.count { it.taskDone } else 0
 
         // ☰ (the menu), the title, and the profile's picture at the top right, as on every page.
@@ -113,6 +107,9 @@ class MainActivity : BaseActivity() {
             Store.TAB_BACKLOG -> store.tasksBackloggedSince(days).let { n ->
                 summary("$n", colorPrimary, "backlog-added-count",
                     "${if (n == 1) "task" else "tasks"} added to the backlog in the last $days days")
+            }
+            Store.TAB_NOTES -> checkins.size.let { n ->
+                summary("$n", colorPrimary, "notes-count", "${if (n == 1) "note" else "notes"}: what you keep to read, never ringing")
             }
             else -> when (val overall = rollUp(checkins)) {
                 null -> summary("–", colorMuted, "overall-score-none",
@@ -195,6 +192,8 @@ class MainActivity : BaseActivity() {
                 open.isEmpty() -> "No check-ins yet. Add one to get started."
                 tab == Store.TAB_TASKS -> "No active tasks. Tap + for a new one, or pick some from the Backlog."
                 tab == Store.TAB_BACKLOG -> "The backlog is empty. Tap + to add a task to it."
+                tab == Store.TAB_NOTES -> "No notes yet. Tap + for one: instructions, lists, anything to keep. A task " +
+                    "or check-in can point to one."
                 else -> "No check-ins here: they're all tasks. Tap + to add one."
             }
             col.add(card().apply { add(muted(empty, 15f)) }, dp(12))
@@ -204,13 +203,7 @@ class MainActivity : BaseActivity() {
         val connections = Connections(this)
         for (l in connections.all.filter { it.connected && it.shown }) {
             val added = connections.added(l)
-            val theirs = connections.shared(l).filter { it.id !in added }.filter { // what you added is in your list
-                when (tab) {
-                    Store.TAB_TASKS -> it.isTask && !it.inBacklog && !it.taskDone
-                    Store.TAB_BACKLOG -> it.inBacklog
-                    else -> !it.isTask
-                }
-            }
+            val theirs = connections.shared(l).filter { it.id !in added }.filter { Store.onTab(it, tab) } // what you added is in your list
             if (theirs.isEmpty()) continue
             col.add(label("From ${l.peerName.ifEmpty { "someone" }}", 20f, bold = true).apply { tag = "from:${l.id}" }, dp(24))
             col.add(muted("Shared with you · read-only", 13f), dp(2))
@@ -233,8 +226,8 @@ class MainActivity : BaseActivity() {
      * "Show all" under a description that doesn't fit in [text]'s few lines: the whole of it,
      * full screen. Hidden until the text is laid out and found cut short.
      */
-    private fun showAll(text: TextView, title: String, description: String, key: String): View =
-        textButton("Show all") { startActivity(DescriptionActivity.read(this, title, description)) }.apply {
+    private fun showAll(text: TextView, title: String, description: String, key: String, editId: String? = null): View =
+        textButton("Show all") { startActivity(DescriptionActivity.read(this, title, description, editId)) }.apply {
             tag = key
             gravity = android.view.Gravity.START or android.view.Gravity.CENTER_VERTICAL
             visibility = View.GONE
@@ -244,6 +237,22 @@ class MainActivity : BaseActivity() {
                 if (cut) visibility = View.VISIBLE
             }
         }
+
+    /**
+     * "See: Laundry rules": the note [c] points to (one of yours, or one its connection shares),
+     * opened full screen; null when it has none (or it's gone).
+     */
+    private fun seeNote(c: Checkin, link: Link? = null): View? {
+        val n = Notes.of(this, c, link) ?: return null
+        val mine = n.linkedFrom == null && store.checkin(n.id) != null
+        return textButton("📄 See: ${n.name}") {
+            startActivity(DescriptionActivity.read(this, n.name, n.description, n.id.takeIf { mine }))
+        }.apply {
+            tag = "see-note:${link?.let { "${it.id}:" } ?: ""}${c.id}"
+            gravity = android.view.Gravity.START or android.view.Gravity.CENTER_VERTICAL
+            contentDescription = "See the note ${n.name}"
+        }
+    }
 
     /** Something a connection shares with you: its name, description and when it's set for. Read-only. */
     private fun sharedCard(l: Link, c: Checkin) = card().apply {
@@ -258,6 +267,7 @@ class MainActivity : BaseActivity() {
             add(text, dp(8))
             add(showAll(text, c.name, c.description, "show-all:${l.id}:${c.id}"))
         }
+        seeNote(c, l)?.let { add(it, dp(4)) }
         val who = l.peerName.ifEmpty { "someone" }
         add(muted("From $who" + (if (c.category.isNotBlank()) " · ${c.category}" else ""), 13f), dp(6))
         if (c.isTask) add(muted(CheckinText.assigned(c, who), 13f).apply { tag = "assigned:${l.id}:${c.id}" }, dp(2))
@@ -365,7 +375,8 @@ class MainActivity : BaseActivity() {
      */
     private fun tabs(current: String): LinearLayout {
         val r = row().apply { gravity = Gravity.CENTER_VERTICAL }
-        val labels = mapOf(Store.TAB_TASKS to "Tasks", Store.TAB_BACKLOG to "Backlog", Store.TAB_CHECKINS to "Check-ins")
+        val labels = mapOf(Store.TAB_TASKS to "Tasks", Store.TAB_BACKLOG to "Backlog", Store.TAB_CHECKINS to "Check-ins",
+            Store.TAB_NOTES to "Notes")
         for (key in Store.TABS) {
             val label = labels.getValue(key)
             val on = key == current
@@ -389,6 +400,7 @@ class MainActivity : BaseActivity() {
             contentDescription = when (current) {
                 Store.TAB_TASKS -> "New task"
                 Store.TAB_BACKLOG -> "New backlog task"
+                Store.TAB_NOTES -> "New note"
                 else -> "Add check-in"
             }
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 22f)
@@ -451,14 +463,14 @@ class MainActivity : BaseActivity() {
         }
         val line = firstLineHeight(size)
         handle?.let { addView(onFirstLine(it, line), LinearLayout.LayoutParams(WRAP, line)) }
-        if (!c.isTask) {
+        if (!c.isTask && !c.isNote) {
             val m = marker(score).apply { tag = "marker:${c.id}" }
             addView(onFirstLine(m, line), LinearLayout.LayoutParams(WRAP, line).apply { marginEnd = dp(10) })
         }
         addWeighted(title)
         val chevron = label(if (folded) "▸" else "▾", 18f, color = colorMuted).apply { tag = "checkin-chevron:${c.id}" }
         addView(onFirstLine(chevron, line), LinearLayout.LayoutParams(WRAP, line).apply { marginStart = dp(6) })
-        addView(onFirstLine(alarmSwitch(c), line), LinearLayout.LayoutParams(WRAP, line).apply { marginStart = dp(8) })
+        if (!c.isNote) addView(onFirstLine(alarmSwitch(c), line), LinearLayout.LayoutParams(WRAP, line).apply { marginStart = dp(8) })
     }
 
     /** How tall a title's first line is (at [size] sp), or the switch beside it, whichever is taller. */
@@ -486,6 +498,7 @@ class MainActivity : BaseActivity() {
         // A "no alarm" check-in that came due says so even folded.
         val waiting = if (c.quiet || !store.ringHere) store.pending.firstOrNull { it.checkinId == c.id && !it.practice } else null
         val sub = when {
+            c.isNote -> c.description.lineSequence().firstOrNull { it.isNotBlank() }?.trim() ?: "Empty note"
             waiting != null -> "Waiting · ${Days.timeOf(waiting.time).ifEmpty { "now" }} · tap to open"
             c.enabled -> "Next: ${CheckinText.next(c)}"
             else -> "Off"
@@ -520,7 +533,14 @@ class MainActivity : BaseActivity() {
                 tag = "description:${c.id}"
             }
             card.add(text, dp(8))
-            card.add(showAll(text, c.name, c.description, "show-all:${c.id}"))
+            card.add(showAll(text, c.name, c.description, "show-all:${c.id}", editId = c.id.takeIf { c.isNote && !c.isLinked }))
+        }
+        seeNote(c)?.let { card.add(it, dp(4)) }
+        if (c.isNote) {
+            val actions = row().apply { gravity = Gravity.END or Gravity.CENTER_VERTICAL }
+            actions.addWrapped(textButton("Edit") { startActivity(CheckinEditActivity.intent(this, c.id)) }.apply { tag = "edit:${c.id}" })
+            card.add(actions, dp(6))
+            return card
         }
 
         if (c.soft) {
@@ -749,6 +769,12 @@ class MainActivity : BaseActivity() {
     private fun add(tab: String) {
         if (tab == Store.TAB_CHECKINS) {
             startActivity(LibraryActivity.intent(this))
+            return
+        }
+        if (tab == Store.TAB_NOTES) {
+            val n = Library.note(Store.newId())
+            store.checkins = store.checkins + n
+            startActivity(CheckinEditActivity.intent(this, n.id))
             return
         }
         val c = Library.task(Store.newId()).let { if (tab == Store.TAB_TASKS) it.copy(enabled = true) else it }

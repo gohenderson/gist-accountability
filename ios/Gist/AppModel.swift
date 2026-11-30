@@ -820,6 +820,28 @@ final class AppModel {
     }
 
     /// A new task (from + on the Tasks or Backlog tab): active, or in the backlog.
+    /// What's open to read full screen on the start page (Show all, See: a note).
+    var reading: Reading?
+
+    /// A new note (never rings).
+    func addNote() -> Checkin {
+        let n = Checkin.newNote()
+        save(n)
+        return n
+    }
+
+    /// The note [c] points to as it's seen here: one of yours, or, for one from a connection
+    /// ([link], or the one it was added from), the note that connection shares (or your copy of
+    /// it). Nil when it points to none, or the note's gone.
+    func note(for c: Checkin, link: Connection? = nil) -> Checkin? {
+        guard let id = c.seeNote else { return nil }
+        let from = link ?? c.linkId.flatMap { sync.connections.get($0) }
+        if from == nil && c.linkId == nil { return checkin(id).flatMap { $0.isNote ? $0 : nil } }
+        guard let from else { return nil }
+        if let mine = sync.connections.added(from, data)[id], mine.isNote { return mine }
+        return sync.connections.shared(from).first { $0.id == id && $0.isNote }
+    }
+
     func addTask(active: Bool) -> Checkin {
         var t = Library.task()
         t.enabled = active

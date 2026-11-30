@@ -225,6 +225,17 @@ object Library {
      * A one-time task, in the backlog: no triggers (it waits on the start page until you do it),
      * soft, its alarm off, and set to No alarm, so even a time added later only reminds quietly.
      */
+    /** A new note: no triggers or steps, never rings. */
+    fun note(newId: String) = Checkin(
+        id = newId,
+        name = "New note",
+        times = emptyList(),
+        note = true,
+        enabled = false,
+        commitment = Checkin.SOFT,
+        soundUri = Checkin.QUIET,
+    )
+
     fun task(newId: String) = Checkin(
         id = newId,
         name = "New task",
