@@ -61,6 +61,12 @@ Gist is designed to have as little to protect as possible:
   inside the same encrypted changes as everything else synced (a small JPEG). A picture
   from someone else is only shown if it's a small image (at most 256 KB and 1024 pixels a
   side); anything else is ignored.
+- **Comments** go only where the thing they're on goes: to your devices, and to the people
+  it's shared with, inside the same encrypted changes. A person's comment is only taken if
+  it's on something shared with them or something of theirs, and only they can change or
+  delete it (each comment is tied to the connection it came through); yours can't be changed
+  from outside. Comments are plain text, shown as text (never as links or markup), and
+  capped at 4,000 characters.
 - **Before connecting** (manual codes), the side showing the code puts a short preview in
   the connection's folder (names only), encrypted with a key derived from the code, so only
   whoever has the code can read it; "Not this one" leaves a mark only the code could make,

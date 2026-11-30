@@ -112,7 +112,7 @@ class Db private constructor(private val context: Context) :
 
     companion object {
         const val NAME = "gist.db"
-        const val VERSION = 2
+        const val VERSION = 3
 
         /** Brings a database from [oldVersion] up to [VERSION] (shared/db/README.md). */
         fun upgrade(db: SQLiteDatabase, oldVersion: Int) {
@@ -121,6 +121,8 @@ class Db private constructor(private val context: Context) :
                 db.execSQL("ALTER TABLE checkin ADD COLUMN is_note INTEGER NOT NULL DEFAULT 0")
                 db.execSQL("ALTER TABLE checkin ADD COLUMN note_id TEXT")
             }
+            // Version 3: comments.
+            if (oldVersion < 3) COMMENTS.forEach { db.execSQL(it) }
         }
 
         @Volatile
@@ -135,7 +137,25 @@ class Db private constructor(private val context: Context) :
         }
 
         /** The tables with a profile_id column (child rows go with their parents). */
-        val PROFILE_TABLES = listOf("checkin", "slot_result", "pending", "deleted_item", "setting")
+        val PROFILE_TABLES = listOf("checkin", "slot_result", "pending", "deleted_item", "setting", "comment")
+
+        /** Comments on check-ins, tasks and notes (Comments.kt): not tied to them, like results. */
+        val COMMENTS = listOf(
+            """CREATE TABLE comment (
+                profile_id TEXT NOT NULL,
+                id TEXT NOT NULL,
+                thread TEXT NOT NULL,
+                text TEXT NOT NULL,
+                author_name TEXT NOT NULL DEFAULT '',
+                mine INTEGER NOT NULL,
+                via TEXT NOT NULL DEFAULT '',
+                created_at INTEGER NOT NULL,
+                updated_at INTEGER NOT NULL,
+                deleted INTEGER NOT NULL DEFAULT 0,
+                got_at INTEGER NOT NULL,
+                PRIMARY KEY (profile_id, id))""",
+            "CREATE INDEX comment_thread ON comment (profile_id, thread)",
+        )
 
         val SCHEMA = listOf(
             """CREATE TABLE profile (
@@ -282,7 +302,8 @@ class Db private constructor(private val context: Context) :
                 item_id TEXT NOT NULL,
                 deleted_at INTEGER NOT NULL,
                 PRIMARY KEY (profile_id, item_id))""",
-        )
+        ) + COMMENTS
+
     }
 }
 

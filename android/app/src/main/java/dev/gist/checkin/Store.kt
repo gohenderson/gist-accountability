@@ -355,6 +355,8 @@ class Store(context: Context) {
             db.checkinCache.remove(profile)
             db.tx { w ->
                 CheckinRows.write(w, profile, list)
+                // Deleted: its comments go too.
+                gone.forEach { w.delete("comment", "profile_id = ? AND thread = ?", arrayOf(profile, it)) }
                 if (!saved) prefs.edit().putBoolean(K_CHECKINS_SAVED, true).commit()
                 if (reordered) prefs.edit().putLong(K_ORDER_AT, now).commit()
             }
@@ -788,7 +790,7 @@ class Store(context: Context) {
 
     /** Deletes this profile's check-ins, results, waiting list, deletions and settings (for tests). */
     internal fun wipe() = synchronized(db) {
-        db.tx { w -> listOf("checkin", "slot_result", "pending", "deleted_item").forEach { w.delete(it, "profile_id = ?", arrayOf(profile)) } }
+        db.tx { w -> listOf("checkin", "slot_result", "pending", "deleted_item", "comment").forEach { w.delete(it, "profile_id = ?", arrayOf(profile)) } }
         prefs.edit().clear().commit()
         db.checkinCache.remove(profile)
     }

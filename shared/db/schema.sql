@@ -154,3 +154,23 @@ CREATE TABLE deleted_item (
     item_id TEXT NOT NULL,
     deleted_at INTEGER NOT NULL,
     PRIMARY KEY (profile_id, item_id));
+
+-- Comments on check-ins, tasks and notes. thread: a check-in's id, or "<connection id>/<their
+-- id>" for something a connection shares. mine: written by you (any of your devices); via: the
+-- connection it came through ('' for yours). got_at: when it reached this device (what "new"
+-- goes by). A deleted comment stays as a blank tombstone so the delete spreads.
+CREATE TABLE comment (
+    profile_id TEXT NOT NULL,
+    id TEXT NOT NULL,
+    thread TEXT NOT NULL,
+    text TEXT NOT NULL,
+    author_name TEXT NOT NULL DEFAULT '',
+    mine INTEGER NOT NULL,
+    via TEXT NOT NULL DEFAULT '',
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL,
+    deleted INTEGER NOT NULL DEFAULT 0,
+    got_at INTEGER NOT NULL,
+    PRIMARY KEY (profile_id, id));
+
+CREATE INDEX comment_thread ON comment (profile_id, thread);

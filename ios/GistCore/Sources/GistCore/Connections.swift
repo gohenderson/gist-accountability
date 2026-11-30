@@ -101,7 +101,7 @@ public struct Connection: Equatable {
 public final class Connections {
     /// Among the items a side publishes: the tasks of the other side's it has done (id → when).
     public static let doneKey = "~done"
-    /// Their profile's picture: {"jpg": base64 JPEG}.
+    /// Their profile's picture: {"jpg": base64 JPEG}. Items starting with "~" aren't check-ins.
     public static let pictureKey = "~picture"
     /// The most a picture from elsewhere may be.
     public static let maxPictureBytes = 256 * 1024
@@ -121,6 +121,8 @@ public final class Connections {
     public var sharedName: (() -> String)?
     /// The profile's picture, which goes to everyone you're connected with.
     public weak var picture: SharedPicture?
+    /// Comments, on what's shared both ways ("~c:<id>" items; see [Comments]).
+    public var comments: Comments?
     public var myName: String {
         get {
             let shared = sharedName?() ?? ""
@@ -317,6 +319,7 @@ public final class Connections {
             update(l.id) { $0.gotSeq = gotSeq }
         }
         apply(l, got, &data)
+        if let news = comments?.takeLinkItems(l.id, got, data.checkins), !news.isEmpty { comments?.onNew?(news) }
         // Publish what you share with them now (and the tasks of theirs you've done).
         var now: [String: String] = [:]
         for c in data.checkins where c.sharedWith.contains(l.id) && !c.isLinked { now[c.id] = shareJSON(c, l) }
@@ -324,6 +327,7 @@ public final class Connections {
         if !done.isEmpty {
             now[Self.doneKey] = JSONText.string(JSONObject(done.keys.sorted().map { ($0, .int(done[$0]!)) }))
         }
+        for (k, v) in comments?.linkItems(l.id, data.checkins) ?? [:] { now[k] = v }
         // Your profile's picture, for their card of you.
         if let jpeg = picture?.jpeg() {
             now[Self.pictureKey] = JSONText.string(JSONObject([("jpg", .string(jpeg.base64EncodedString()))]))
@@ -347,7 +351,7 @@ public final class Connections {
     /// they may), and what you added from them (name, description, who may do it, done, gone).
     func apply(_ l: Connection, _ got: [String: String], _ data: inout GistData) {
         var theirs: [String: Checkin] = [:]
-        for (id, json) in got where id != Self.doneKey && id != Self.pictureKey {
+        for (id, json) in got where !id.hasPrefix("~") {
             if let o = (try? JSONText.parse(json))?.objectValue, let c = try? Checkin.from(o) { theirs[id] = c }
         }
         var done: [String: Int] = [:]
@@ -445,7 +449,7 @@ public final class Connections {
     }
 
     public func shared(_ l: Connection) -> [Checkin] {
-        received(l.id).filter { $0.key != Self.doneKey && $0.key != Self.pictureKey }.sorted { $0.key < $1.key }.compactMap { _, json in
+        received(l.id).filter { !$0.key.hasPrefix("~") }.sorted { $0.key < $1.key }.compactMap { _, json in
             (try? JSONText.parse(json))?.objectValue.flatMap { try? Checkin.from($0) }
         }
     }

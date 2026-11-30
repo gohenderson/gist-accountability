@@ -143,6 +143,11 @@
             android:windowSoftInputMode="adjustResize" />
 
         <activity
+            android:name=".CommentsActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+
+        <activity
             android:name=".DiagnosticsActivity"
             android:exported="false" />
 

@@ -39,6 +39,7 @@ final class GistDBTests: XCTestCase {
             let db = try open()
             try db.exec("ALTER TABLE checkin DROP COLUMN note_id")
             try db.exec("ALTER TABLE checkin DROP COLUMN is_note")
+            try db.exec("DROP TABLE comment")
             try db.exec("PRAGMA user_version = 1")
         }
         var task = Checkin(id: "t", name: "Wash", times: [])
@@ -49,6 +50,21 @@ final class GistDBTests: XCTestCase {
         XCTAssertTrue(try XCTUnwrap(back.checkin("n")).isNote)
         XCTAssertEqual(back.checkin("t")?.seeNote, "n")
         XCTAssertEqual(try open().query("PRAGMA user_version").first?.int("user_version"), GistDB.version)
+    }
+
+    func testAVersion2DatabaseGetsComments() throws {
+        do {
+            let db = try open()
+            try db.exec("DROP TABLE comment")
+            try db.exec("PRAGMA user_version = 2")
+        }
+        let db = try open()
+        XCTAssertEqual(db.query("PRAGMA user_version").first?.int("user_version"), GistDB.version)
+        let names = Set(db.query("SELECT name FROM sqlite_master WHERE type IN ('table', 'index')").map { $0.str("name") })
+        XCTAssertTrue(names.isSuperset(of: ["comment", "comment_thread"]))
+        let comments = Comments(db: db)
+        let c = try XCTUnwrap(comments.add("c", "Nice"))
+        XCTAssertEqual(comments.get(c.id)?.text, "Nice")
     }
 
     func testANewDatabaseHasTheFirstProfile() throws {

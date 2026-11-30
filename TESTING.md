@@ -223,6 +223,13 @@ the phone you rely on for alarms.
   item belongs on, a task pointing to a note (picked on its page, See: on its card, gone
   when the note is), JSON and database round trips, and a version 1 database gaining the
   columns.
+- **Comments** (`CommentsTest`, `DbUpgradeTest`, the shared `comments.json`): writing,
+  editing and deleting yours from a card (and the card's count, new ones, and none new once
+  opened); deleting a check-in taking its comments; your devices (the later change wins,
+  someone else's being news); and with a connection played through the protocol: on what
+  they share you send only yours, on yours everything goes to everyone it's shared with,
+  they can't change yours or comment on what you don't share with them, edits and deletes
+  spread; a version 2 database gaining the table.
 - **Full-screen descriptions** (`EditAndHistoryTest`): editing full screen (Cancel drops,
   Done keeps, the box shows it), and Show all only on a card whose description is cut short.
 - **Diagnostics** (`NavDrawerTest`, unit `DiagnosticsTest`): seven taps on About's header
@@ -263,7 +270,8 @@ The **Build: iOS** workflow runs on macOS runners for pull requests that touch `
   (the badge opening the profile page, a new empty profile and switching back, one from the
   menu's rail); the ☰ menu (its pages, This device among them, what's highlighted, on pages
   over the start page); the tabs' order and Home folding everything when you leave it; the
-  setup link on Connections until both names are set; seven taps on About's title for
+  setup link on Connections until both names are set; comments on a card (write, edit,
+  delete; the count and new ones); seven taps on About's title for
   Diagnostics, and turning it off; Ring in and Ring
   again; About and the results spreadsheet; connections, manual (a code for your device or
   a person, cancelling it, waiting for its folder, confirming with the other side's
@@ -314,6 +322,10 @@ The GistCore tests cover:
   the scanning side's reach, preview and answer; folder paths after the app's container
   moves).
 - **Results spreadsheet:** the same columns and values as Android's CSV.
+- **Comments:** yours (write, edit, delete, deleting the check-in), your devices (the later
+  change wins), two people through one folder (one thread for both, each changing only their
+  own, nothing taken on what isn't shared), the shared `comments.json`, and a version 2
+  database gaining the table.
 
 Some things need a real device, so check them by hand:
 

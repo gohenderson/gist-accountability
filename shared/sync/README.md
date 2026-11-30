@@ -14,6 +14,10 @@ the same sync files:
   folder ids, an answer file's name) and `preview` (a preview as the side showing a code sends
   it, sealed with the code, and the "not this one" mark).
 
+- `files/comments.json` (written by hand): comments as a connection sends them ("~c:" items, on
+  the sender's things and on the receiver's), what the receiver ends up with, and comments from
+  your other devices ("k:" items). Checked by both apps' comments tests.
+
 `files/` is what the tests read (the Android tests get it as assets). Checked by `android/app/src/androidTest/.../SyncVectorsTest.kt` and
 `ios/GistCore/Tests/GistCoreTests/SyncVectorsTests.swift`.
 

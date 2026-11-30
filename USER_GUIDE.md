@@ -14,6 +14,8 @@ Everything Gist does, in detail. For what Gist is and why it exists, see the
 - [When it rings](#when-it-rings)
 - [Testing a check-in](#testing-a-check-in)
 - [One-time tasks](#one-time-tasks)
+- [Notes](#notes)
+- [Comments](#comments)
 - [History, scores and logging](#history-scores-and-logging)
 - [Settings, backups and export](#settings-backups-and-export)
 - [Connections](#connections)
@@ -402,6 +404,26 @@ never rings.
 - **Shared:** notes go to your devices and to the people you share them with, like
   everything else. A note someone shares with you is on your Notes tab, under their name;
   a task they share that points to a note they share shows its **See:** too.
+
+## Comments
+
+Anything can have comments: check-ins, tasks (done ones too), notes, and what people share
+with you. They're for talking something over, say who's picking up the dry cleaning.
+
+- **On a card:** **💬 Comment** opens its comments; once there are some it says how many,
+  and how many are new to you (**💬 3 · 1 new**). Done tasks have it too.
+- **Writing:** type in the box at the bottom and tap **Send**. Your own comments have
+  **Edit** and **Delete**; nobody else's can be changed from your phone, and nobody can
+  change yours.
+- **Who sees them:** comments go to your devices and to everyone the thing is shared with.
+  On something you share with several people, they all see the same comments (yours and
+  each other's). On something shared with you, your comments go to its owner, who passes
+  them on.
+- **New ones:** a notification says who commented on what; tap it to open the comments.
+  "New" counts on each of your devices separately, from when you last opened them there.
+- **Deleting** a comment removes it for everyone. Deleting a check-in, task or note deletes
+  its comments too.
+- Comments aren't in backups.
 
 ## History, scores and logging
 

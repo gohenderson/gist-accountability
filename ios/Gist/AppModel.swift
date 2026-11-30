@@ -38,6 +38,10 @@ final class AppModel {
     var ringAgain: Checkin?
     /// A check-in's page to open on the start page's stack (a new follow-up).
     var openEdit: String?
+    /// Comments to open on the start page's stack (a comment's notification was tapped).
+    var openComments: String?
+    /// Bumped when comments change (here or by a sync): views showing them read them again.
+    private(set) var commentsRevision = 0
     var alarmsAllowed = false
     var alarmsAsked = false
     /// A short message to show (e.g. after an import).
@@ -128,6 +132,13 @@ final class AppModel {
         theme = defaults.int(forKey: "theme") ?? AppModel.themeSystem
         data.tracking = sync.devices.folder != nil
         sync.settings.onTake = { [weak self] in self?.reloadViewSettings() }
+        sync.comments.onNew = { [weak self] news in
+            guard let self else { return }
+            self.commentsRevision += 1
+            let titles = Dictionary(news.map { ($0.thread, self.commentTitle($0.thread)) }, uniquingKeysWith: { a, _ in a })
+            let profileName = Profiles.all(AppDB.shared).count > 1 ? Profiles.name(AppDB.shared, self.profile) : nil
+            Task { await CommentNotifier.show(news, titles: titles, profile: self.profile, profileName: profileName) }
+        }
     }
 
     /// Each tab's view and sort, group order and folded groups, as saved (one may have come
@@ -824,6 +835,70 @@ final class AppModel {
     var reading: Reading?
 
     /// A new note (never rings).
+    // MARK: - Comments
+
+    /// The comments on [thread], oldest first.
+    func comments(on thread: String) -> [Comment] {
+        _ = commentsRevision
+        _ = syncRevision
+        return sync.comments.on(thread)
+    }
+
+    /// "💬 Comment", "💬 3" or "💬 3 · 1 new".
+    func commentsLabel(_ thread: String) -> (text: String, new: Bool) {
+        _ = commentsRevision
+        _ = syncRevision
+        let n = sync.comments.count(thread), new = sync.comments.unread(thread)
+        if n == 0 { return ("💬 Comment", false) }
+        return (new > 0 ? "💬 \(n) · \(new) new" : "💬 \(n)", new > 0)
+    }
+
+    @discardableResult
+    func addComment(_ thread: String, _ text: String) -> Comment? {
+        guard let c = sync.comments.add(thread, text) else { return nil }
+        commentsChanged()
+        return c
+    }
+
+    func editComment(_ id: String, _ text: String) {
+        if sync.comments.edit(id, text) { commentsChanged() }
+    }
+
+    func deleteComment(_ id: String) {
+        if sync.comments.delete(id) { commentsChanged() }
+    }
+
+    /// You're looking at [thread]'s comments: they're not new any more, and their notification goes.
+    func sawComments(_ thread: String) {
+        sync.comments.markSeen(thread)
+        commentsRevision += 1
+        Task { await CommentNotifier.clear(thread, profile: profile) }
+    }
+
+    private func commentsChanged() {
+        commentsRevision += 1
+        syncSoon(after: 0.5) // to your devices and the people it's shared with
+    }
+
+    /// What [thread]'s comments are on, by name.
+    func commentTitle(_ thread: String) -> String {
+        if let c = checkin(thread) { return c.name }
+        if let c = data.checkins.first(where: { $0.linkedFrom == thread }) { return c.name }
+        let parts = thread.split(separator: "/", maxSplits: 1).map(String.init)
+        if parts.count == 2, let l = sync.connections.get(parts[0]),
+           let c = sync.connections.shared(l).first(where: { $0.id == parts[1] }) { return c.name }
+        return "Comments"
+    }
+
+    #if DEBUG
+    /// UI tests: a comment from Jess on the Morning check-in, as if your other device brought it.
+    func debugPlantComment() {
+        let c = Comment(id: "jess1", thread: "morning", text: "Nice and early", authorName: "Jess", mine: false, via: "l1", at: 1_000)
+        sync.comments.takeDeviceItems(["k:jess1": JSONText.string(c.json)])
+        commentsRevision += 1
+    }
+    #endif
+
     func addNote() -> Checkin {
         let n = Checkin.newNote()
         save(n)
@@ -914,6 +989,9 @@ final class AppModel {
     /// Demo history for screenshots: the last 10 days of the default check-ins, mostly on track.
     func loadDemo() {
         data = GistData()
+        try? AppDB.shared.exec("DELETE FROM comment WHERE profile_id = ?", [.text(profile)])
+        AppDB.shared.clearSettings(profile, "comments-seen")
+        commentsRevision += 1
         // Default view settings too, so screenshots and UI tests start the same every time.
         for t in StartTab.allCases {
             setTab(t)

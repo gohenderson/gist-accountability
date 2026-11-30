@@ -14,6 +14,7 @@ enum Route: Hashable {
     case thisDevice
     case profile
     case diagnostics
+    case comments(String)
 }
 
 /// The start page (laid out like the Android app's): a summary for the tab, setup and
@@ -71,6 +72,7 @@ struct StartView: View {
                 case .thisDevice: ThisDeviceView()
                 case .profile: ProfileView()
                 case .diagnostics: DiagnosticsView()
+                case .comments(let thread): CommentsView(thread: thread)
                 case .library:
                     LibraryView { c in
                         path.removeLast()
@@ -99,6 +101,11 @@ struct StartView: View {
             model.openEdit = nil
             path.append(Route.edit(id))
         }
+        .onChange(of: model.openComments, initial: true) { _, thread in
+            guard let thread else { return }
+            model.openComments = nil
+            if path.last != Route.comments(thread) { path.append(Route.comments(thread)) }
+        }
         .onChange(of: model.debugRoute) { _, route in
             guard let route else { return }
             model.debugRoute = nil
@@ -116,6 +123,7 @@ struct StartView: View {
             case "this-device": path.append(Route.thisDevice)
             case "profile": path.append(Route.profile)
             case "diagnostics": path.append(Route.diagnostics)
+            case "comments": if parts.count == 2 { path.append(Route.comments(parts[1])) }
             case "tab": if parts.count == 2, let t = StartTab(rawValue: parts[1]) { model.setTab(t) }
             case "again":
                 #if DEBUG
@@ -445,6 +453,7 @@ struct CheckinCard: View {
                 }
                 HStack {
                     Spacer()
+                    CommentsButton(thread: Comments.thread(of: c), key: c.id)
                     Button("Edit") { path.append(Route.edit(c.id)) }
                         .accessibilityIdentifier("edit:\(c.id)")
                 }
@@ -486,6 +495,7 @@ struct CheckinCard: View {
                             .accessibilityIdentifier("history:\(c.id)")
                     }
                     Spacer()
+                    CommentsButton(thread: Comments.thread(of: c), key: c.id)
                     Button("Edit") { path.append(Route.edit(c.id)) }
                         .accessibilityIdentifier("edit:\(c.id)")
                 }
@@ -605,6 +615,10 @@ struct DoneTasksView: View {
                     }
                     .buttonStyle(.borderless)
                     .padding(.top, 4)
+                    HStack {
+                        Spacer()
+                        CommentsButton(thread: Comments.thread(of: c), key: c.id)
+                    }
                 }
                 .accessibilityElement(children: .contain)
                 .accessibilityIdentifier("done-task:\(c.id)")
@@ -723,6 +737,10 @@ struct SharedCard: View {
             if c.isTask {
                 Text(CheckinSummary.assigned(c, who)).font(.footnote).foregroundStyle(Theme.muted)
                     .accessibilityIdentifier("assigned:\(link.id):\(c.id)")
+            }
+            HStack {
+                Spacer()
+                CommentsButton(thread: Comments.thread(link.id, c), key: "\(link.id):\(c.id)")
             }
             if c.youCanDo {
                 Button("Add to my list") {

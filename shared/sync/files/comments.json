@@ -1,0 +1,23 @@
+{
+  "about": "Comments as each app sends them. linkId is the connection; mine is the receiver's check-ins (walk is shared with the connection, private isn't). Taking link.items in gives expect.",
+  "linkId": "L1",
+  "mine": [
+    {"id": "walk", "sharedWith": ["L1"]},
+    {"id": "private", "sharedWith": []}
+  ],
+  "link": {
+    "~c:j1": {"on": "t", "item": "sender", "name": "Jess", "text": "Call before 5", "at": 1000, "updatedAt": 1000},
+    "~c:j2": {"on": "walk", "item": "you", "name": "Jess", "text": "Nice walk", "at": 1100, "updatedAt": 1200},
+    "~c:j3": {"on": "t", "item": "sender", "name": "Jess", "text": "", "at": 900, "updatedAt": 1300, "deleted": true},
+    "~c:j4": {"on": "private", "item": "you", "name": "Jess", "text": "Peeking", "at": 1000, "updatedAt": 1000}
+  },
+  "expect": {
+    "L1/t": ["Call before 5"],
+    "walk": ["Nice walk"],
+    "private": []
+  },
+  "device": {
+    "k:k1": {"id": "k1", "thread": "walk", "text": "From my tablet", "name": "Alex", "mine": true, "via": "", "at": 1000, "updatedAt": 1500},
+    "k:j2": {"id": "j2", "thread": "walk", "text": "Nice walk", "name": "Jess", "mine": false, "via": "L1", "at": 1100, "updatedAt": 1200}
+  }
+}
