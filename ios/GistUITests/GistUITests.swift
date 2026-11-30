@@ -531,7 +531,9 @@ final class GistUITests: XCTestCase {
         text.typeText("Line one\nLine two")
         app.buttons["description-done"].firstMatch.tap()
         XCTAssertTrue(text.waitForNonExistence(timeout: 5))
-        XCTAssertTrue((element("checkin-description").value as? String ?? "").contains("Line two"))
+        // The page shows it once it's saved (it can take a moment on a slow simulator).
+        let kept = expectation(for: NSPredicate(format: "value CONTAINS 'Line two'"), evaluatedWith: element("checkin-description"))
+        wait(for: [kept], timeout: 10)
     }
 
     func testFinishingATaskOffersAFollowUp() {
