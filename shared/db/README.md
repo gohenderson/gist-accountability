@@ -5,3 +5,14 @@
 (`ios/GistCore/Sources/GistCore/GistDB.swift`). Both apps' tests check their schema against
 this file (`SchemaTest.kt`, `GistDBTests.swift`), so a table changed on one has to change on
 the other, and here.
+
+## Versions
+
+The database's version is SQLite's `user_version`. A new install makes the latest schema
+at once; an older one is brought up to date step by step:
+
+- **1:** the first.
+- **2:** notes. `checkin.is_note` (1 for a note: a check-in that never rings, on the Notes
+  tab; its `kind` stays `checkin`) and `checkin.note_id` (the note a check-in or task points
+  to). Both are added with `ALTER TABLE … ADD COLUMN`, so nothing has to be copied.
+

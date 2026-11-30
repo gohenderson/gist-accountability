@@ -164,6 +164,25 @@ final class TaskTests: XCTestCase {
         XCTAssertEqual(StartTab.checkins.items(list).map { $0.id }, ["c"])
         XCTAssertEqual(StartTab.tasks.items(list).map { $0.id }, ["active"])
         XCTAssertEqual(StartTab.backlog.items(list).map { $0.id }, ["back"])
+        // Notes: their own tab, last.
+        let note = Checkin.newNote(id: "n")
+        XCTAssertEqual(StartTab.notes.items(list + [note]).map { $0.id }, ["n"])
+        XCTAssertEqual(StartTab.checkins.items(list + [note]).map { $0.id }, ["c"])
+        XCTAssertEqual(StartTab.allCases.last, .notes)
+        XCTAssertFalse(note.enabled, "never rings")
+        XCTAssertTrue(note.times.isEmpty)
+    }
+
+    func testNotesAndTheirLinksGoInJSON() throws {
+        var task = Checkin(id: "t", name: "Wash", times: [])
+        task.seeNote = "n"
+        let note = Checkin.newNote(id: "n", name: "Laundry rules")
+        let n = try Checkin.from(try XCTUnwrap(note.json.objectValue))
+        XCTAssertTrue(n.isNote)
+        XCTAssertEqual(try Checkin.from(try XCTUnwrap(task.json.objectValue)).seeNote, "n")
+        let plain = try XCTUnwrap(Checkin(id: "c", name: "C").json.objectValue)
+        XCTAssertNil(plain["note"])
+        XCTAssertNil(plain["seeNote"])
     }
 
     func testAFollowUpCopiesTheTaskButNotItsTimes() {

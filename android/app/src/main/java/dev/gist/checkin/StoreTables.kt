@@ -57,6 +57,8 @@ internal object CheckinRows {
             putBool("linked_gone", c.linkedGone)
             put("linked_done_at", c.linkedDoneAt)
             put("updated_at", c.updatedAt)
+            putBool("is_note", c.note)
+            put("note_id", c.seeNote)
         })
         var t = 0
         c.times.forEach { time ->
@@ -236,6 +238,8 @@ internal object CheckinRows {
                 linkedGone = c.bool("linked_gone"),
                 linkedDoneAt = c.longOrNull("linked_done_at"),
                 updatedAt = c.longOrNull("updated_at"),
+                note = c.bool("is_note"),
+                seeNote = c.strOrNull("note_id"),
             )
         }
     }

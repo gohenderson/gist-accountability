@@ -79,6 +79,9 @@ struct StartView: View {
                 }
             }
             .sheet(isPresented: $reordering) { ReorderView() }
+            .sheet(item: Binding(get: { model.reading }, set: { model.reading = $0 })) { r in
+                DescriptionReader(title: r.title, text: r.text, edit: r.editId.map { id in { path.append(Route.edit(id)) } })
+            }
         }
         // The menu: one of its pages, over the start page (Home: just the start page).
         .onChange(of: NavMenu.shared.request) { _, request in
@@ -156,6 +159,9 @@ struct StartView: View {
             let n = model.data.tasksBacklogged(inLast: days)
             return ("\(n)", Theme.primaryColor, "\(n == 1 ? "task" : "tasks") added to the backlog in the last \(days) days",
                     "backlog-added-count")
+        case .notes:
+            let n = items.count
+            return ("\(n)", Theme.primaryColor, "\(n == 1 ? "note" : "notes"): what you keep to read, never ringing", "notes-count")
         case .checkins:
             if let score = Score.average(items.map { model.score($0) }) {
                 return (Score.percent(score), Theme.scoreColor(score), "on track over the last \(days) days", "overall-score")
@@ -277,6 +283,7 @@ struct StartView: View {
         case .checkins: path.append(Route.library)
         case .tasks: path.append(Route.edit(model.addTask(active: true).id))
         case .backlog: path.append(Route.edit(model.addTask(active: false).id))
+        case .notes: path.append(Route.edit(model.addNote().id))
         }
     }
 
@@ -352,13 +359,7 @@ struct StartView: View {
         let links = model.sync.connections.all.filter { $0.connected && $0.shown }
         ForEach(links, id: \.id) { l in
             let added = model.sync.connections.added(l, model.data)
-            let theirs = model.sync.connections.shared(l).filter { added[$0.id] == nil }.filter { c in
-                switch model.tab {
-                case .tasks: return c.isTask && !c.inBacklog && !c.taskDone
-                case .backlog: return c.inBacklog
-                case .checkins: return !c.isTask
-                }
-            }
+            let theirs = model.tab.items(model.sync.connections.shared(l).filter { added[$0.id] == nil })
             if !theirs.isEmpty {
                 let who = l.peerName.isEmpty ? "someone" : l.peerName
                 VStack(alignment: .leading, spacing: 2) {
@@ -395,7 +396,7 @@ struct CheckinCard: View {
         let waiting = c.isQuiet || !model.ringHere ? model.waiting.first { $0.checkinId == c.id && !$0.practice } : nil
         VStack(alignment: .leading, spacing: 8) {
             HStack(alignment: .top, spacing: 10) {
-                if !c.isTask {
+                if !c.isTask && !c.isNote {
                     // A check-in's dot, filled with its score's color (an empty ring until it has one).
                     Group {
                         if let score {
@@ -424,12 +425,30 @@ struct CheckinCard: View {
                     .font(.caption).foregroundStyle(Theme.muted)
                     .frame(height: line)
                     .accessibilityIdentifier("checkin-chevron:\(c.id)")
-                Toggle("On", isOn: Binding(get: { c.enabled }, set: { model.setEnabled(c.id, $0) }))
-                    .labelsHidden()
-                    .frame(height: line)
-                    .accessibilityIdentifier("toggle:\(c.id)")
+                if !c.isNote {
+                    Toggle("On", isOn: Binding(get: { c.enabled }, set: { model.setEnabled(c.id, $0) }))
+                        .labelsHidden()
+                        .frame(height: line)
+                        .accessibilityIdentifier("toggle:\(c.id)")
+                }
             }
-            if folded {
+            if folded && c.isNote {
+                Text(c.description.split(separator: "\n").first { !$0.trimmingCharacters(in: .whitespaces).isEmpty }
+                        .map { $0.trimmingCharacters(in: .whitespaces) } ?? "Empty note")
+                    .font(.subheadline).foregroundStyle(Theme.muted).lineLimit(1)
+                    .accessibilityIdentifier("next-line:\(c.id)")
+            } else if c.isNote {
+                Text(CheckinSummary.oneLine(c)).font(.subheadline).foregroundStyle(Theme.muted)
+                    .accessibilityIdentifier("summary:\(c.id)")
+                if !c.description.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                    CardDescription(title: c.name, text: c.description, id: c.id, editId: c.isLinked ? nil : c.id)
+                }
+                HStack {
+                    Spacer()
+                    Button("Edit") { path.append(Route.edit(c.id)) }
+                        .accessibilityIdentifier("edit:\(c.id)")
+                }
+            } else if folded {
                 Text(nextText(c, waiting)).font(.subheadline).foregroundStyle(Theme.muted).lineLimit(1)
                     .accessibilityIdentifier("next-line:\(c.id)")
             } else {
@@ -445,6 +464,9 @@ struct CheckinCard: View {
                 // Its description: the first few lines, and Show all when it doesn't fit.
                 if !c.description.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                     CardDescription(title: c.name, text: c.description, id: c.id)
+                }
+                if let n = model.note(for: c) {
+                    NoteLink(note: n, id: c.id, editId: n.isLinked || model.checkin(n.id) == nil ? nil : n.id)
                 }
                 if let waiting {
                     waitingBox(c, waiting)
@@ -635,6 +657,9 @@ enum CheckinSummary {
 
     /// e.g. "7:00 AM, 9:30 PM · Mon–Fri · 3 × Medium, 2 questions"
     static func oneLine(_ c: Checkin) -> String {
+        if c.isNote {
+            return "Note" + (c.updatedAt.map { " · edited \(TimeText.done($0))" } ?? "")
+        }
         var parts: [String] = []
         if c.times.isEmpty && c.events.isEmpty {
             parts.append("No triggers")
@@ -690,6 +715,9 @@ struct SharedCard: View {
             Text(CheckinSummary.oneLine(c)).font(.subheadline).foregroundStyle(Theme.muted)
             if !c.description.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                 CardDescription(title: c.name, text: c.description, id: "\(link.id):\(c.id)")
+            }
+            if let n = model.note(for: c, link: link) {
+                NoteLink(note: n, id: "\(link.id):\(c.id)", editId: nil)
             }
             Text("From \(who)" + (c.category.isEmpty ? "" : " · \(c.category)")).font(.footnote).foregroundStyle(Theme.muted)
             if c.isTask {
