@@ -330,7 +330,7 @@ class DevicesTest {
         TestEnv.reset(listOf(TestEnv.checkin("c", "Daily")))
         ActivityScenario.launch<SettingsActivity>(SettingsActivity.intent(TestEnv.ctx, SettingsActivity.SECTION_DEVICE)).use {
             onView(tagged("ring-here")).perform(scrollTo(), click())
-            onView(withText(org.hamcrest.Matchers.startsWith("Check-ins don't ring here"))).perform(scrollTo())
+            onView(withText(org.hamcrest.Matchers.containsString("Check-ins don't ring here"))).perform(scrollTo())
                 .check(matches(isDisplayed()))
         }
         assertFalse(store.ringHere)

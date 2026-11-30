@@ -148,7 +148,10 @@ class ProfilesTest {
             TestEnv.eventually(10_000) { assertEquals(Profiles.DEFAULT, Profiles.current(ctx)) }
         }
         assertEquals("only the first one left", listOf(Profiles.DEFAULT), Profiles.all(ctx).map { it.id })
-        assertTrue(Store(workCtx).checkins.isEmpty())
+        Db.get(ctx).read.rawQuery("SELECT COUNT(*) FROM checkin WHERE profile_id = ?", arrayOf(work.id)).use { c ->
+            c.moveToFirst()
+            assertEquals("its check-ins are gone", 0, c.getInt(0))
+        }
         // The first profile can't be.
         ActivityScenario.launch<android.app.Activity>(ProfileActivity.intent(ctx)).use {
             onView(tagged("delete-profile-none")).perform(scrollTo()).check(matches(isDisplayed()))
