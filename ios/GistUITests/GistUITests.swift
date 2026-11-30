@@ -165,9 +165,11 @@ final class GistUITests: XCTestCase {
         XCTAssertFalse(element("no-comments").exists)
         // Edit it.
         app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'comment-edit:'")).firstMatch.tap()
-        let editor = element("comment-edit-text")
+        let editor = app.textViews["comment-edit-text"].firstMatch
         waitFor(editor)
-        editor.tap()
+        // It opens ready to type (a cold simulator can be slow to give it the keyboard).
+        let focused = NSPredicate(format: "hasKeyboardFocus == true")
+        if XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: focused, object: editor)], timeout: 5) != .completed { editor.tap() }
         editor.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 30) + "Did it after coffee")
         app.buttons["comment-save"].firstMatch.tap()
         XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label == 'Did it after coffee'")).firstMatch
@@ -195,8 +197,9 @@ final class GistUITests: XCTestCase {
         XCTAssertTrue(element("comment-by:jess1").label.hasPrefix("Jess · "))
         XCTAssertFalse(app.buttons["comment-edit:jess1"].exists, "only yours can be edited")
         back()
-        waitFor(title)
-        title.tap() // home opens folded
+        // Home opens folded, at the top.
+        for _ in 0..<12 where !(title.exists && title.isHittable) { app.swipeDown() }
+        title.tap()
         let seen = element("comments:morning")
         scrollTo(seen)
         XCTAssertEqual(seen.label, "💬 1")

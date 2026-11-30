@@ -12,6 +12,7 @@ struct CommentsView: View {
     @State private var editText = ""
     @State private var deleting: Comment?
     @FocusState private var writing: Bool
+    @FocusState private var editorFocused: Bool
 
     var body: some View {
         let list = model.comments(on: thread)
@@ -43,6 +44,8 @@ struct CommentsView: View {
             NavigationStack {
                 TextEditor(text: $editText)
                     .padding(.horizontal)
+                    .focused($editorFocused)
+                    .onAppear { editorFocused = true } // ready to type
                     .accessibilityIdentifier("comment-edit-text")
                     .navigationTitle("Edit comment")
                     .navigationBarTitleDisplayMode(.inline)
