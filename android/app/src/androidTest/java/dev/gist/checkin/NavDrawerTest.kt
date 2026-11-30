@@ -78,7 +78,15 @@ class NavDrawerTest {
 
     private fun openMenu() {
         onView(tagged("menu")).perform(click())
-        TestEnv.eventually { onView(tagged("drawer")).check(matches(isDisplayed())) }
+        TestEnv.eventually {
+            try {
+                onView(tagged("drawer")).check(matches(isDisplayed()))
+            } catch (e: androidx.test.espresso.NoMatchingViewException) {
+                // The tap landed while the page was being replaced (a re-render): tap again.
+                onView(tagged("menu")).perform(click())
+                throw e
+            }
+        }
     }
 
     private fun closed() = TestEnv.eventually {
@@ -134,8 +142,7 @@ class NavDrawerTest {
             }
         }
         goes("connections", "Connections")
-        goes("this-device", "This device")
-        goes("settings", "Profile settings")
+        goes("settings", "Settings")
         goes("about", "About Gist")
         main().use {
             openMenu()
@@ -158,7 +165,6 @@ class NavDrawerTest {
         }
         has(android.content.Intent(ctx, SettingsActivity::class.java))
         has(ConnectionsActivity.intent(ctx))
-        has(ThisDeviceActivity.intent(ctx))
         has(ProfileActivity.intent(ctx))
         has(BackupActivity.intent(ctx))
         has(AboutActivity.intent(ctx))
@@ -233,10 +239,18 @@ class NavDrawerTest {
     }
 
     @Test
-    fun profileSettingsKeepAppearanceAndTheAlarmOnly() {
-        ActivityScenario.launch<SettingsActivity>(android.content.Intent(ctx, SettingsActivity::class.java)).use {
-            onView(withText("Profile settings")).check(matches(isDisplayed()))
-            onView(withText("Dark")).check(matches(isDisplayed()))
+    fun settingsHaveThisProfileThenThisDevice() {
+        ActivityScenario.launch<SettingsActivity>(SettingsActivity.intent(ctx)).use {
+            onView(withText("Settings")).check(matches(isDisplayed()))
+            onView(tagged("settings-profile-name")).check(matches(withText(Profiles.name(ctx, Profiles.DEFAULT))))
+            onView(withText("Dark")).perform(scrollTo()).check(matches(isDisplayed()))
+            onView(tagged("settings-device")).perform(scrollTo()).check(matches(isDisplayed()))
+            onView(tagged("device-name")).perform(scrollTo()).check(matches(isDisplayed()))
+            onView(tagged("ring-here")).perform(scrollTo()).check(matches(isDisplayed()))
+            // The profile opens its page.
+            onView(tagged("settings-profile")).perform(scrollTo(), click())
+            TestEnv.eventually { onView(tagged("this-profile-name")).check(matches(isDisplayed())) }
+            androidx.test.espresso.Espresso.pressBack()
             androidx.test.espresso.Espresso.onView(tagged("profiles"))
                 .check(androidx.test.espresso.assertion.ViewAssertions.doesNotExist())
             androidx.test.espresso.Espresso.onView(tagged("connections"))
@@ -308,7 +322,7 @@ class NavDrawerTest {
         }
         // The profile page can take it away again.
         ActivityScenario.launch<ProfileActivity>(ProfileActivity.intent(ctx)).use {
-            onView(tagged("profile-picture:default")).perform(scrollTo(), click())
+            onView(tagged("this-profile-picture")).perform(scrollTo(), click())
             onView(tagged("picture-remove")).inRoot(isDialog()).perform(click())
             TestEnv.eventually { assertFalse(ProfilePicture.has(ctx, Profiles.DEFAULT)) }
         }

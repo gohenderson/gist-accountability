@@ -51,15 +51,22 @@ object ProfileUi {
             .show()
     }
 
-    fun delete(activity: Activity, id: String, then: () -> Unit) {
+    /**
+     * Deletes profile [id] once you say so, then opens your first profile (which can't be
+     * deleted). Its check-ins, tasks, answers and settings go from this phone, and its alarms
+     * stop; what it synced to its Gist folder stays there.
+     */
+    fun delete(activity: Activity, id: String) {
+        if (id == Profiles.DEFAULT) return
         val name = Profiles.name(activity, id)
         AlertDialog.Builder(activity)
             .setTitle("Delete $name?")
-            .setMessage("Its check-ins, tasks, answers and settings are deleted from this phone, and its alarms stop. " +
-                "What it synced to its Gist folder stays there.")
+            .setMessage("Its check-ins, tasks, notes, comments, answers and settings are deleted from this phone, and its " +
+                "alarms stop. What it synced to its Gist folder stays there.")
             .setPositiveButton("Delete") { _, _ ->
+                if (Profiles.current(activity) == id) Profiles.setCurrent(activity, Profiles.DEFAULT)
                 Profiles.remove(activity, id)
-                then()
+                switchTo(activity, Profiles.DEFAULT)
             }
             .setNegativeButton("Cancel", null)
             .show()

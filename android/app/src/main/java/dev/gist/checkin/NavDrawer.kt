@@ -19,7 +19,7 @@ import android.window.OnBackInvokedDispatcher
 /**
  * The menu that slides out from the left when you tap ☰ on any page (like Outlook's):
  * a rail of profile pictures down its left side (tap one to switch to it, + for a new profile),
- * and the places to go: the start page's Tasks, Backlog, Check-ins and Notes, Connections, This device, Backup, Profile settings, About · Donate,
+ * and the places to go: the start page's Tasks, Backlog, Check-ins and Notes, Connections, Backup, Settings, About · Donate,
  * and Diagnostics in developer mode. The page
  * behind is dimmed; tap it, ✕ or Back to close.
  *
@@ -63,6 +63,11 @@ class NavDrawer(private val activity: Activity) {
         val s = scrim
         val p = panel
         if (r == null || s == null || p == null) return
+        // While it slides away, taps go to the page (☰ again straight after closing opens it).
+        s.isClickable = false
+        s.setOnClickListener(null)
+        p.isClickable = false
+        r.isClickable = false
         s.animate().cancel()
         p.animate().cancel()
         s.animate().alpha(0f).setDuration(DURATION).start()
@@ -249,10 +254,9 @@ class NavDrawer(private val activity: Activity) {
         }
         divider()
         item("⇄", "Connections", "connections", ConnectionsActivity::class.java) { ConnectionsActivity.intent(a) }
-        item("📱", "This device", "this-device", ThisDeviceActivity::class.java) { ThisDeviceActivity.intent(a) }
         item("⤓", "Backup", "backup", BackupActivity::class.java) { BackupActivity.intent(a) }
         divider()
-        item("⚙", "Profile settings", "settings", SettingsActivity::class.java) { Intent(a, SettingsActivity::class.java) }
+        item("⚙", "Settings", "settings", SettingsActivity::class.java) { SettingsActivity.intent(a) }
         item("ⓘ", "About · Donate", "about", AboutActivity::class.java) { AboutActivity.intent(a) }
         if (DeveloperMode.isOn(a)) item("⚡", "Diagnostics", "diagnostics", DiagnosticsActivity::class.java) { DiagnosticsActivity.intent(a) }
 
@@ -276,6 +280,6 @@ class NavDrawer(private val activity: Activity) {
         private const val DURATION = 200L
         /** The pages the menu opens. */
         private val TOP = setOf<Class<*>>(MainActivity::class.java, ConnectionsActivity::class.java,
-            ThisDeviceActivity::class.java, BackupActivity::class.java, SettingsActivity::class.java, AboutActivity::class.java, DiagnosticsActivity::class.java)
+            BackupActivity::class.java, SettingsActivity::class.java, AboutActivity::class.java, DiagnosticsActivity::class.java)
     }
 }

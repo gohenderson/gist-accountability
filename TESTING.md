@@ -241,7 +241,8 @@ the phone you rely on for alarms.
   wins, removing too, anything not an image ignored), to people and back, on their card,
   and too big ignored.
 - **Pages** (`NavDrawerTest`, `ProfilesTest`, `ConnectionsTest`, `GroupingTest`): the badge opens
-  the profile page, This device in the menu, the setup link on Connections until both names
+  the profile page (deleting a profile from it; not the first), Settings with This profile
+  then This device, the setup link on Connections until both names
   are set, the tabs in the order Tasks, Backlog, Check-ins, and leaving Home folding
   everything and going back to Tasks.
 - **How your devices are doing** (`DevicesTest`): a device's card and details say how many
@@ -269,8 +270,9 @@ The **Build: iOS** workflow runs on macOS runners for pull requests that touch `
   problem's answer to the tests), a wrong answer, ending a test, adding an arrive trigger
   and a time that only rings at a place (by coordinates), a caption, the opening screen with
   a background, a run trigger, a voice check-in, and choosing what to export; profiles
-  (the badge opening the profile page, a new empty profile and switching back, one from the
-  menu's rail); the ☰ menu (its pages, This device among them, what's highlighted, on pages
+  (the badge opening the profile page, a new empty profile from the menu's rail, switching
+  back, deleting it from its page); Settings (This profile, then This device); the ☰ menu
+  (its pages, what's highlighted, on pages
   over the start page); the tabs' order and Home folding everything when you leave it; the
   setup link on Connections until both names are set; comments on a card (write, edit,
   delete; the count and new ones); seven taps on About's title for

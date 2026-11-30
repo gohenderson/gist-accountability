@@ -139,6 +139,27 @@ class ProfilesTest {
     }
 
     @Test
+    fun aProfileIsDeletedFromItsPage() {
+        Store(workCtx).checkins = listOf(TestEnv.checkin("job", "Job one"))
+        Profiles.setCurrent(ctx, work.id)
+        ActivityScenario.launch<android.app.Activity>(ProfileActivity.intent(ctx).putExtra(Profiles.EXTRA, work.id)).use {
+            onView(tagged("delete-profile")).perform(scrollTo(), click())
+            onView(withText("Delete")).inRoot(androidx.test.espresso.matcher.RootMatchers.isDialog()).perform(click())
+            TestEnv.eventually(10_000) { assertEquals(Profiles.DEFAULT, Profiles.current(ctx)) }
+        }
+        assertEquals("only the first one left", listOf(Profiles.DEFAULT), Profiles.all(ctx).map { it.id })
+        Db.get(ctx).read.rawQuery("SELECT COUNT(*) FROM checkin WHERE profile_id = ?", arrayOf(work.id)).use { c ->
+            c.moveToFirst()
+            assertEquals("its check-ins are gone", 0, c.getInt(0))
+        }
+        // The first profile can't be.
+        ActivityScenario.launch<android.app.Activity>(ProfileActivity.intent(ctx)).use {
+            onView(tagged("delete-profile-none")).perform(scrollTo()).check(matches(isDisplayed()))
+            onView(tagged("delete-profile")).check(doesNotExist())
+        }
+    }
+
+    @Test
     fun everyPageSaysWhichProfileItIsAtTheTopRight() {
         Store(workCtx).checkins = listOf(TestEnv.checkin("job", "Job one"))
         Profiles.setCurrent(ctx, work.id)
@@ -157,7 +178,6 @@ class ProfilesTest {
         shows(Intent(ctx, MainActivity::class.java))
         shows(Intent(ctx, SettingsActivity::class.java))
         shows(Intent(ctx, ConnectionsActivity::class.java))
-        shows(ThisDeviceActivity.intent(ctx))
         shows(ProfileActivity.intent(ctx))
         shows(BackupActivity.intent(ctx))
         shows(Intent(ctx, AboutActivity::class.java))
@@ -167,7 +187,8 @@ class ProfilesTest {
         ActivityScenario.launch<android.app.Activity>(Intent(ctx, SettingsActivity::class.java).putExtra(Profiles.EXTRA, work.id)).use {
             onView(tagged("profile")).perform(click())
             TestEnv.eventually { onView(tagged("this-profile-name")).check(matches(withText("Work"))) }
-            onView(tagged("profile-row:default")).perform(scrollTo()).check(matches(isDisplayed()))
+            onView(tagged("delete-profile")).perform(scrollTo()).check(matches(isDisplayed()))
+            onView(tagged("profiles")).check(doesNotExist()) // profiles are switched and made in the menu
         }
         Profiles.setCurrent(ctx, Profiles.DEFAULT)
     }

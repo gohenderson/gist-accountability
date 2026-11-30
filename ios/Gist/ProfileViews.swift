@@ -78,8 +78,9 @@ struct ProfileBadge: View {
     }
 }
 
-/// The profile you're on (the badge opens it): its picture, its name, and your name as the
-/// people you connect with see it; then every profile, to switch, rename or delete.
+/// The profile you're on (the badge and Settings open it): its picture, its name, and your name
+/// as the people you connect with see it; at the bottom, deleting it. Profiles are switched and
+/// made in the ☰ menu's rail.
 struct ProfileView: View {
     @Environment(AppModel.self) private var model
     private var session: ProfileSession { .shared }
@@ -88,6 +89,7 @@ struct ProfileView: View {
     @State private var newName = ""
     @State private var choosingPicture = false
     @State private var picked: PhotosPickerItem?
+    @State private var deleting = false
 
     var body: some View {
         let _ = session.pictureRevision
@@ -123,7 +125,16 @@ struct ProfileView: View {
             } footer: {
                 Text("People you connect with see it, with this profile's picture.")
             }
-            ProfilesSection()
+            Section {
+                if p.id != Profiles.defaultId {
+                    Button("Delete profile", role: .destructive) { deleting = true }
+                        .accessibilityIdentifier("delete-profile")
+                } else {
+                    Text("This is your first profile. It can't be deleted.")
+                        .font(.footnote).foregroundStyle(Theme.muted)
+                        .accessibilityIdentifier("delete-profile-none")
+                }
+            }
         }
         .navigationTitle("Profile")
         .toolbar {
@@ -139,6 +150,13 @@ struct ProfileView: View {
             Button("Rename") { session.rename(p.id, newName) }
                 .accessibilityIdentifier("profile-rename-ok")
             Button("Cancel", role: .cancel) {}
+        }
+        .confirmationDialog("Delete \(p.name)?", isPresented: $deleting, titleVisibility: .visible) {
+            Button("Delete", role: .destructive) { session.delete(p.id) }
+                .accessibilityIdentifier("delete-profile-ok")
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("Its check-ins, tasks, notes, comments, answers and settings are deleted from this phone, and its alarms stop. What it synced to its folders stays there.")
         }
         .photosPicker(isPresented: $choosingPicture, selection: $picked, matching: .images)
         .onChange(of: picked) { _, item in
@@ -183,7 +201,10 @@ private struct NewProfileAlert: ViewModifier {
                 .textInputAutocapitalization(.words)
                 .accessibilityIdentifier("profile-name")
             Button("Create") {
-                if let p = ProfileSession.shared.add(name) { ProfileSession.shared.switchTo(p.id) }
+                if let p = ProfileSession.shared.add(name) {
+                    NavMenu.shared.close() // made from the menu's rail: you land on its start page
+                    ProfileSession.shared.switchTo(p.id)
+                }
                 name = ""
             }
             .accessibilityIdentifier("profile-create")
@@ -215,96 +236,3 @@ struct OtherProfilesWaiting: View {
     }
 }
 
-/// The profile page's list of every profile: each with its picture, and switching, renaming,
-/// deleting and adding.
-struct ProfilesSection: View {
-    private var session: ProfileSession { .shared }
-    @State private var adding = false
-    @State private var renaming: Profile?
-    @State private var newName = ""
-    @State private var deleting: Profile?
-    @State private var pictureFor: Profile?
-    @State private var choosingPicture = false
-    @State private var picked: PhotosPickerItem?
-
-    var body: some View {
-        Section {
-            ForEach(session.profiles) { p in
-                HStack(spacing: 12) {
-                    ProfileAvatar(profile: p, size: 40)
-                    Text(p.id == session.current ? "\(p.name) (this one)" : p.name)
-                        .fontWeight(p.id == session.current ? .semibold : .regular)
-                        .accessibilityIdentifier("profile-row:\(p.key)")
-                    Spacer(minLength: 0)
-                    Menu {
-                        if p.id != session.current {
-                            Button("Switch to it") { session.switchTo(p.id) }
-                                .accessibilityIdentifier("profile-switch:\(p.key)")
-                        }
-                        Button("Rename…") {
-                            newName = p.name
-                            renaming = p
-                        }
-                        .accessibilityIdentifier("profile-rename:\(p.key)")
-                        Button("Choose a picture…") {
-                            pictureFor = p
-                            choosingPicture = true
-                        }
-                        .accessibilityIdentifier("picture-choose:\(p.key)")
-                        if ProfilePictures.has(p.id) {
-                            Button("Remove the picture") { session.removePicture(p.id) }
-                                .accessibilityIdentifier("picture-remove:\(p.key)")
-                        }
-                        if Profiles.canRemove(AppDB.shared, p.id) {
-                            Button("Delete…", role: .destructive) { deleting = p }
-                                .accessibilityIdentifier("profile-delete:\(p.key)")
-                        }
-                    } label: {
-                        Image(systemName: "ellipsis.circle").imageScale(.large)
-                    }
-                    .accessibilityLabel("\(p.name): more")
-                    .accessibilityIdentifier("profile-menu:\(p.key)")
-                }
-            }
-            Button("New profile…") { adding = true }
-                .accessibilityIdentifier("new-profile")
-        } header: {
-            Text("All profiles")
-        } footer: {
-            Text("Separate setups, say Personal and Work. Every profile's alarms ring, whichever one you're on.")
-        }
-        .newProfileAlert(isPresented: $adding)
-        .alert("Rename profile", isPresented: Binding(get: { renaming != nil }, set: { if !$0 { renaming = nil } })) {
-            TextField("e.g. Work", text: $newName)
-                .textInputAutocapitalization(.words)
-                .accessibilityIdentifier("profile-name")
-            Button("Rename") {
-                if let p = renaming { session.rename(p.id, newName) }
-                renaming = nil
-            }
-            .accessibilityIdentifier("profile-rename-ok")
-            Button("Cancel", role: .cancel) { renaming = nil }
-        }
-        .confirmationDialog(deleting.map { "Delete \($0.name)?" } ?? "",
-                            isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }),
-                            titleVisibility: .visible) {
-            Button("Delete", role: .destructive) {
-                if let p = deleting { session.remove(p.id) }
-                deleting = nil
-            }
-            .accessibilityIdentifier("profile-delete-ok")
-            Button("Cancel", role: .cancel) { deleting = nil }
-        } message: {
-            Text("Its check-ins, tasks, answers and settings are deleted from this phone, and its alarms stop. What it synced to its folders stays there.")
-        }
-        .photosPicker(isPresented: $choosingPicture, selection: $picked, matching: .images)
-        .onChange(of: picked) { _, item in
-            guard let item, let p = pictureFor else { return }
-            picked = nil
-            Task {
-                if let data = try? await item.loadTransferable(type: Data.self), session.setPicture(p.id, data) { return }
-                session.model.notice = "That picture couldn't be used."
-            }
-        }
-    }
-}

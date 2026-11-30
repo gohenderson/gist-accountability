@@ -217,7 +217,7 @@ class ConnectionsActivity : BaseActivity() {
     private fun setupLink(): android.view.View? {
         val (text, page) = when {
             links.myName.isBlank() -> "Set your name ›" to ProfileActivity.intent(this)
-            !Devices(this).named -> "Name this device ›" to ThisDeviceActivity.intent(this)
+            !Devices(this).named -> "Name this device ›" to SettingsActivity.intent(this, SettingsActivity.SECTION_DEVICE)
             else -> return null
         }
         return card(colorOf(R.color.primary_container)).apply {

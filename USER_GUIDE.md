@@ -112,8 +112,8 @@ Then tap a check-in's **Test** button (it rings in 10 seconds) and lock the phon
 - **The menu** (☰) is at the top left of every page, before the title. It slides out from the left with
   your profiles down its side (tap one to switch to it, **+** for a new one) and
   the start page's tabs (**Tasks**, **Backlog**, **Check-ins** and **Notes**: each opens
-  the start page on it), then **Connections**, **This device**, **Backup**, **Profile
-  settings** and **About · Donate** (and **Diagnostics**, in developer mode). Where you are
+  the start page on it), then **Connections**, **Backup**, **Settings** and **About ·
+  Donate** (and **Diagnostics**, in developer mode). Where you are
   is highlighted. Tap **✕**,
   the dimmed page beside it or Back to close it.
 - **Developer mode:** tap the title on the About page (**About Gist**) 7 times. It's for this
@@ -125,11 +125,12 @@ Then tap a check-in's **Test** button (it rings in 10 seconds) and lock the phon
 - **Your profile's picture** is at the top right of every page, or the first letter of its
   name if it has no picture. Tap it for the profile's page (see [Profiles](#profiles));
   switch profile from the menu.
-- **This device** (in the menu) has this device's name (as your other devices list it),
-  **Ring on this device**, its Gist folder, whether automatic connections are on (and
-  **Turn off automatic connections**), and **Stop syncing with your devices**. Until you've
-  set your name and this device's name, the top of the Connections page has a link to set
-  the one that's missing.
+- **Settings** (in the menu) has two parts. **This profile**: the profile (tap it for its
+  page), its appearance and pause length. **This device**: this device's name (as your other
+  devices list it), **Ring on this device**, its Gist folder, whether automatic connections
+  are on (and **Turn off automatic connections**), and **Stop syncing with your devices**.
+  Until you've set your name and this device's name, the top of the Connections page has a
+  link to set the one that's missing.
 
 ## A check-in's page
 
@@ -465,15 +466,15 @@ with you. They're for talking something over, say who's picking up the dry clean
 
 ## Settings, backups and export
 
-Both are in the menu (☰ at the top left of every page). **Profile settings** are the
-profile you're on's (and go to your other devices):
+Both are in the menu (☰ at the top left of every page). **Settings → This profile** are
+the profile you're on's (and go to your other devices):
 
 - **Appearance:** same as the phone, Light or Dark.
 - **While you check in:** the pause length (15, 30, 45 or 60 seconds). Android only: on
   the iPhone, iOS stops its own alarm when you open the check-in.
 
-Profiles themselves are on the profile page (see [Profiles](#profiles)); this device's own
-settings are on **This device**.
+The profile row at the top opens its page (see [Profiles](#profiles)); this device's own
+settings are under **This device**, below.
 
 **Backup** has:
 
@@ -599,7 +600,7 @@ Each pair then shows the same code.
 - **Answer once.** Answering (or dismissing or skipping) on one counts on all: once the
   others hear, they stop waiting and ringing for it. An alarm screen checks every 20
   seconds; other times, devices catch up when Gist is opened.
-- **Ring on this device** (on the This device page) turns ringing off for one device: check-ins
+- **Ring on this device** (Settings → This device) turns ringing off for one device: check-ins
   then remind quietly there and wait on the start page, where you can still **Check in**
   or **Dismiss** them.
 - **Your list and settings.** Dragging check-ins or groups into a new order, folding a
@@ -660,7 +661,7 @@ scans the code as usual.
 - **While it's on**, Syncthing runs in the background (a notification says so; on the
   iPhone, while Gist is open: see [On iPhone and iPad](#on-iphone-and-ipad)) and keeps
   the folders in step whenever both phones can reach each other, on the same Wi-Fi or over
-  the internet. **Turn off automatic connections** (on the This device page) stops it.
+  the internet. **Turn off automatic connections** (Settings → This device) stops it.
 - **What goes where:** only the folders you connect, only to the devices you connect them
   with, encrypted on the way. When the phones aren't on the same network, Syncthing finds
   them through its public discovery servers (which see your device's ID and address) and,
@@ -681,12 +682,11 @@ Nothing is shared between them.
 - **The profile page.** Every page shows the profile you're in at its top right: its
   picture, or the first letter of its name. Tap it for the profile's page: its picture
   (tap to change or remove it), its name (**Rename**), **Your name** (what the people you
-  connect with see), and **All profiles**, to switch to, rename, delete or picture any of
-  them, or make a new one.
-- **Making one.** **+** in the menu's profile rail, or **New profile…** on the profile
-  page. It starts empty, and Gist switches to it. Your first profile is called Personal.
-- **Switching.** Tap a profile in the menu's rail, or **Switch** on the profile page.
-- **Pictures.** Tap a profile's picture (or letter) on the profile page to choose a
+  connect with see), and **Delete profile** at the bottom. **Settings** opens it too.
+- **Making one.** **+** in the menu's profile rail. It starts empty, and Gist switches to
+  it. Your first profile is called Personal.
+- **Switching.** Tap a profile in the menu's rail.
+- **Pictures.** Tap the profile's picture (or letter) on its page to choose a
   photo; the middle square of it is used. A profile's picture goes to your other devices
   (the later change wins, removing it too) and to the people you're connected with, who
   see it on their card for you on the Connections page. It isn't in backups.
@@ -697,9 +697,10 @@ Nothing is shared between them.
   profile's name.
 - **Waiting elsewhere.** If another profile has check-ins waiting, the start page shows
   it, with **Switch** to go there.
-- **Deleting one.** On the profile page, **Delete**, on any profile but your first and
-  the one you're on. Its alarms stop and everything it kept on this phone is deleted;
-  what it already synced to its Gist folder stays there.
+- **Deleting one.** Switch to it, then **Delete profile** at the bottom of its page (any
+  profile but your first). Gist goes back to your first profile. Its alarms stop and
+  everything it kept on this phone is deleted; what it already synced to its Gist folder
+  stays there.
 
 ## About
 
@@ -768,7 +769,7 @@ different:
   background** below). The Gist folder is in Gist's own
   storage: in Files, **On My iPhone → Gist → Personal - 7xq2** (say), with **My devices**
   and **People** in it. Point your sync app at the folder you're sharing. If your sync app
-  keeps its folders somewhere else, **This device → Use a folder from another app…** (before
+  keeps its folders somewhere else, **Settings → This device → Use a folder from another app…** (before
   you connect), or **It's in another folder: pick it…** on a connection waiting for its
   folder. Before connecting, you see who and what it is, as on Android, and **Not this one**
   cancels their code.
