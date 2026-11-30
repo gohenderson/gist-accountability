@@ -68,6 +68,7 @@ class DescriptionActivity : BaseActivity() {
             editor = this
         } else TextView(this).apply {
             text = original
+            hint = "Nothing written yet."
             setTextIsSelectable(true)
             setTextColor(colorOf(R.color.on_surface))
             gravity = Gravity.TOP or Gravity.START

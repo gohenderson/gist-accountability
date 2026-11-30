@@ -68,8 +68,10 @@ struct DescriptionReader: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                Text(text)
+                let blank = text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                Text(blank ? "Nothing written yet." : text)
                     .font(.body)
+                    .foregroundStyle(blank ? Theme.muted : Color.primary)
                     .textSelection(.enabled)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding()
