@@ -20,3 +20,7 @@ updates:
     schedule:
       interval: weekly
       day: monday
+    groups:
+      # init and analyze must move together: one PR for both.
+      codeql:
+        patterns: ["github/codeql-action*"]
