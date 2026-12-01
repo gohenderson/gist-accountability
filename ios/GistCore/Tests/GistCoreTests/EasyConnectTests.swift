@@ -5,7 +5,7 @@ import XCTest
 /// steps Android's EasyConnectTest checks, with the same names and files.
 final class EasyConnectTests: XCTestCase {
     /// Syncthing's configuration, in memory, behind the bridge's calls (as gistsync answers them).
-    final class FakeSyncthing: SyncthingBridge, @unchecked Sendable {
+    final class FakeSyncthing: @unchecked Sendable {
         let me: String
         var name = ""
         var devices: [String: String] = [:]
@@ -18,52 +18,60 @@ final class EasyConnectTests: XCTestCase {
 
         init(_ me: String) { self.me = me }
 
-        var api: SyncthingAPI { SyncthingAPI(bridge: self) }
+        var api: SyncthingAPI { SyncthingAPI(bridge: Bridge(self)) }
+    }
+
+    /// The bridge's calls, answered from a [FakeSyncthing].
+    final class Bridge: SyncthingBridge {
+        let st: FakeSyncthing
+
+        init(_ st: FakeSyncthing) { self.st = st }
 
         private func text(_ j: JSON) -> String { JSONText.string(j) }
         private func list(_ s: String) -> [String] { ((try? JSONText.parse(s))?.arrayValue ?? []).compactMap { $0.stringValue } }
 
-        func deviceID() throws -> String { me }
+        func deviceID() throws -> String { st.me }
         func version() -> String { "v2.1.7" }
         func status() throws -> String { #"{"sys":1,"alloc":1,"goroutines":1,"uptime":1}"# }
         func setOptions(_ changes: String) throws {}
-        func setName(_ name: String) throws { self.name = name }
+        func setName(_ name: String) throws { st.name = name }
         func devices() throws -> String {
-            text(.object(JSONObject(devices.keys.sorted().map { ($0, .string(devices[$0]!)) })))
+            text(.object(JSONObject(st.devices.keys.sorted().map { ($0, .string(st.devices[$0]!)) })))
         }
         func addDevice(_ id: String, name: String, addresses: String) throws {
-            devices[id] = name
-            pending[id] = nil
+            st.devices[id] = name
+            st.pending[id] = nil
         }
-        func removeDevice(_ id: String) throws { devices[id] = nil }
+        func removeDevice(_ id: String) throws { st.devices[id] = nil }
         func folders() throws -> String {
-            text(.object(JSONObject(folders.keys.sorted().map { id in
-                (id, .object(JSONObject([("label", .string("")), ("path", .string(folders[id]!.path)),
-                                         ("devices", .array(folders[id]!.devices.map { .string($0) }))])))
+            text(.object(JSONObject(st.folders.keys.sorted().map { id in
+                (id, .object(JSONObject([("label", .string("")), ("path", .string(st.folders[id]!.path)),
+                                         ("devices", .array(st.folders[id]!.devices.map { .string($0) }))])))
             })))
         }
         func shareFolder(_ id: String, label: String, path: String, devices: String) throws {
             let add = list(devices)
-            if var f = folders[id] {
+            if var f = st.folders[id] {
                 for d in add where !f.devices.contains(d) { f.devices.append(d) }
-                folders[id] = f
+                st.folders[id] = f
             } else {
                 var all: [String] = []
                 for d in add where !all.contains(d) { all.append(d) }
-                folders[id] = (path, all)
+                st.folders[id] = (path, all)
             }
-            pendingFolders[id] = pendingFolders[id]?.filter { !(folders[id]?.devices.contains($0) ?? false) }
+            let sharing = st.folders[id]?.devices ?? []
+            st.pendingFolders[id] = st.pendingFolders[id]?.filter { !sharing.contains($0) }
         }
-        func setFolderPath(_ id: String, path: String) throws { folders[id]?.path = path }
-        func removeFolder(_ id: String) throws { folders[id] = nil }
+        func setFolderPath(_ id: String, path: String) throws { st.folders[id]?.path = path }
+        func removeFolder(_ id: String) throws { st.folders[id] = nil }
         func pendingDevices() throws -> String {
-            text(.object(JSONObject(pending.keys.sorted().map { ($0, .string(pending[$0]!)) })))
+            text(.object(JSONObject(st.pending.keys.sorted().map { ($0, .string(st.pending[$0]!)) })))
         }
         func pendingFolders() throws -> String {
-            text(.object(JSONObject(pendingFolders.keys.sorted().map { ($0, .array(pendingFolders[$0]!.map { .string($0) })) })))
+            text(.object(JSONObject(st.pendingFolders.keys.sorted().map { ($0, .array(st.pendingFolders[$0]!.map { .string($0) })) })))
         }
-        func connected() throws -> String { text(.array(connected.sorted().map { .string($0) })) }
-        func completion(_ folder: String, device: String) throws -> String { text(.double(completion)) }
+        func connected() throws -> String { text(.array(st.connected.sorted().map { .string($0) })) }
+        func completion(_ folder: String, device: String) throws -> String { text(.double(st.completion)) }
         func scan(_ folder: String) throws {}
     }
 
