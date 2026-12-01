@@ -37,6 +37,44 @@ class DatabaseTest {
         return Store(c)
     }
 
+    private val home = Place("Home", 40.7128, -74.006, 200)
+
+    private fun everything() = Checkin(
+        id = "all", name = "Everything", enabled = false, aboutYesterday = true,
+        times = listOf(
+            AlarmTime(6, 45),
+            AlarmTime(9, 15, days = Repeat.once(LocalDate.of(2026, 12, 24))),
+            AlarmTime(18, 0, days = Repeat.weekly(setOf(1, 3, 5)), where = Trigger.AT, place = home),
+        ),
+        repeat = Repeat.monthly(setOf(1, 15, 31, Repeat.LAST_DAY)),
+        steps = listOf(
+            StepConfig("m1", Steps.MATH, mathCount = 3, mathLevel = 4),
+            StepConfig("s1", Steps.SCAN, scanCode = "ABC-123", scanLabel = "Sink"),
+            StepConfig("q1", Steps.QUESTIONS, questions = listOf(
+                Question("a", "A?", yesIsGood = true),
+                Question("w", "Weight?", type = Question.NUMBER),
+                Question("n", "Notes?", type = Question.TEXT),
+            )),
+            StepConfig("p1", Steps.PICK_TASKS, pickCount = 5),
+            StepConfig("q2", Steps.QUESTIONS, questions = listOf(Question("a", "Same id, another step?"))),
+        ),
+        soundUri = "content://media/alarm/7", soundTitle = "Bells",
+        background = Background(Background.SLIDESHOW, 5, "Keep going"),
+        events = listOf(
+            Trigger(Trigger.ARRIVE, place = home, windowStart = AlarmTime(7, 0), windowEnd = AlarmTime(22, 30),
+                oncePerDay = false, days = Repeat.weekly(setOf(6, 7))),
+            Trigger(Trigger.RUN_FOR, minRunMinutes = 30),
+            Trigger(Trigger.LEAVE, place = Place("Gym", -33.9, 151.2, 1000)),
+        ),
+        category = "Health", commitment = Checkin.VOICE, snoozeMinutes = 20,
+        voiceSource = Checkin.VOICE_CLIP, voiceText = "Halfway!", voiceHeadphonesOnly = false,
+        task = true, doneAt = 1_700_000_000_000, backlogAt = 1_690_000_000_000,
+        description = "Line one\nLine two", timeCommitment = "hours", followsUp = "earlier",
+        sharedWith = setOf("link1", "link2"), assignee = "link1", doneBy = "Jess",
+        linkedFrom = "link9/theirs", linkedAssignee = Store.LINK_YOU, linkedGone = true, linkedDoneAt = 1_695_000_000_000,
+        updatedAt = 1_700_000_000_123,
+    )
+
     @Test
     fun anUpdateFromThePreferencesFilesKeepsEverything() {
         TestEnv.reset(emptyList())
