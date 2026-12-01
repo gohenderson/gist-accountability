@@ -50,6 +50,7 @@ var (
 	cfg      config.Wrapper
 	observed *db.ObservedDB
 	cancel   context.CancelFunc
+	early    <-chan error // the early services (config, events), done once they've stopped
 	myID     string
 	homeDir  string
 	started  time.Time
@@ -126,17 +127,17 @@ func Start(home, tmp string) error {
 	}
 
 	ctx, stop := context.WithCancel(context.Background())
-	early := suture.New("early", svcutil.SpecWithDebugLogger())
-	early.ServeBackground(ctx)
+	sup := suture.New("early", svcutil.SpecWithDebugLogger())
+	earlyDone := sup.ServeBackground(ctx)
 	evLogger := events.NewLogger()
-	early.Add(evLogger)
+	sup.Add(evLogger)
 
 	w, err := syncthing.LoadConfigAtStartup(locations.Get(locations.ConfigFile), cert, evLogger, false, false)
 	if err != nil {
 		stop()
 		return fmt.Errorf("gistsync: config: %w", err)
 	}
-	early.Add(w)
+	sup.Add(w)
 
 	// No GUI or REST API, and nothing reported about you: usage reports declined (so it doesn't
 	// ask), no crash reports, no release checks.
@@ -182,6 +183,7 @@ func Start(home, tmp string) error {
 	cfg = w
 	observed = db.NewObservedDB(sdb)
 	cancel = stop
+	early = earlyDone
 	myID = protocol.NewDeviceID(cert.Certificate[0]).String()
 	homeDir = home
 	started = time.Now()
@@ -198,7 +200,10 @@ func Stop() {
 	app.Stop(svcutil.ExitSuccess)
 	app.Wait()
 	cancel()
-	app, cfg, observed, cancel = nil, nil, nil, nil
+	// The configuration saves itself once more as it stops: wait, so nothing is written to
+	// home after Stop.
+	<-early
+	app, cfg, observed, cancel, early = nil, nil, nil, nil, nil
 	myID, homeDir = "", ""
 }
 
