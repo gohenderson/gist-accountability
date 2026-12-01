@@ -23,7 +23,7 @@ object CheckinText {
     /** e.g. "tomorrow 7:00 AM"; for event-only check-ins, what they wait for. */
     fun next(c: Checkin): String {
         if (c.times.isEmpty()) return if (c.events.isEmpty()) "never (no triggers)" else events(c)
-        val millis = AlarmScheduler.nextTriggerMillis(c) ?: return "not scheduled"
+        val millis = AlarmPlan.nextTriggerMillis(c) ?: return "not scheduled"
         return at(millis)
     }
 
@@ -78,9 +78,9 @@ object CheckinText {
 
     /** Who may do a task shared with you ([who]: the person who shared it). */
     fun assigned(c: Checkin, who: String): String = when (c.linkedAssignee) {
-        Store.LINK_YOU -> "assigned to you"
-        Store.LINK_OWNER -> "only $who can do it"
-        Store.LINK_OTHER -> "assigned to someone else"
+        Assign.YOU -> "assigned to you"
+        Assign.OWNER -> "only $who can do it"
+        Assign.OTHER -> "assigned to someone else"
         else -> "anyone can do it"
     }
 
@@ -99,4 +99,7 @@ object CheckinText {
 
     private fun repeatSuffix(c: Checkin): String =
         if (c.repeat.kind == Repeat.DAILY || c.perTimeDays || c.times.any { it.usesLocation }) "" else ", ${c.repeat.describe()}"
+
+    /** What a voice check-in says: its words, or its name. */
+    fun spoken(c: Checkin): String = c.voiceText.trim().ifEmpty { c.name }
 }

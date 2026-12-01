@@ -14,7 +14,7 @@ From Android Studio, or:
 From the repository root:
 
 ```
-gradle -p android testDebugUnitTest            # unit tests, no device needed (seconds)
+gradle -p android :core:test testDebugUnitTest # unit tests, no device needed (seconds)
 gradle -p android connectedDebugAndroidTest    # UI tests, with a phone or emulator connected (minutes)
 ```
 
@@ -30,7 +30,9 @@ the phone you rely on for alarms.
 
 ## Unit tests
 
-`android/app/src/test`, on the plain JVM. They cover:
+On the plain JVM: `android/core/src/test` for the core (the app's logic, plain Kotlin), and
+`android/app/src/test` for what's still in the app (the database schema, Quick time, Easy
+Connect codes, the Gist folder, diagnostics). They cover:
 
 - **Next alarm:** with several times, the next alarm is the soonest one ahead and wraps to
   tomorrow's first. Daylight-saving changes are handled.

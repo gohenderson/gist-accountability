@@ -82,26 +82,26 @@ class NextTriggerTest {
 
     @Test
     fun ringsLaterTodayIfTheTimeHasNotPassed() {
-        assertEquals(millis(at(2026, 11, 7, 7, 0)), AlarmScheduler.nextTriggerMillis(7, 0, at(2026, 11, 7, 6, 59)))
+        assertEquals(millis(at(2026, 11, 7, 7, 0)), AlarmPlan.nextTriggerMillis(7, 0, at(2026, 11, 7, 6, 59)))
     }
 
     @Test
     fun ringsTomorrowIfTheTimeIsNowOrPassed() {
-        assertEquals(millis(at(2026, 11, 8, 7, 0)), AlarmScheduler.nextTriggerMillis(7, 0, at(2026, 11, 7, 7, 0)))
-        assertEquals(millis(at(2026, 11, 8, 7, 0)), AlarmScheduler.nextTriggerMillis(7, 0, at(2026, 11, 7, 22, 0)))
+        assertEquals(millis(at(2026, 11, 8, 7, 0)), AlarmPlan.nextTriggerMillis(7, 0, at(2026, 11, 7, 7, 0)))
+        assertEquals(millis(at(2026, 11, 8, 7, 0)), AlarmPlan.nextTriggerMillis(7, 0, at(2026, 11, 7, 22, 0)))
     }
 
     @Test
     fun keepsLocalTimeAcrossDaylightSavingChanges() {
         // US clocks spring forward on 2026-03-08 and fall back on 2026-11-01.
-        assertEquals(millis(at(2026, 3, 8, 7, 0)), AlarmScheduler.nextTriggerMillis(7, 0, at(2026, 3, 7, 23, 0)))
-        assertEquals(millis(at(2026, 11, 1, 7, 0)), AlarmScheduler.nextTriggerMillis(7, 0, at(2026, 10, 31, 23, 0)))
+        assertEquals(millis(at(2026, 3, 8, 7, 0)), AlarmPlan.nextTriggerMillis(7, 0, at(2026, 3, 7, 23, 0)))
+        assertEquals(millis(at(2026, 11, 1, 7, 0)), AlarmPlan.nextTriggerMillis(7, 0, at(2026, 10, 31, 23, 0)))
     }
 
     @Test
     fun aTimeInsideTheSkippedHourStillRingsSoonAfter() {
         val now = at(2026, 3, 8, 0, 0)
-        val next = AlarmScheduler.nextTriggerMillis(2, 30, now) // 2:30 doesn't exist that night
+        val next = AlarmPlan.nextTriggerMillis(2, 30, now) // 2:30 doesn't exist that night
         assertTrue(next > millis(now))
         assertTrue(next <= millis(at(2026, 3, 8, 4, 0)))
     }
@@ -117,14 +117,14 @@ class MultipleTimesTest {
 
     @Test
     fun nextIsTheSoonestTimeStillAheadToday() {
-        assertEquals(at(8, 7, 30).toInstant().toEpochMilli(), AlarmScheduler.nextTriggerMillis(c, at(8, 6, 0)))
-        assertEquals(at(8, 13, 0).toInstant().toEpochMilli(), AlarmScheduler.nextTriggerMillis(c, at(8, 7, 30)))
-        assertEquals(at(8, 22, 15).toInstant().toEpochMilli(), AlarmScheduler.nextTriggerMillis(c, at(8, 13, 0)))
+        assertEquals(at(8, 7, 30).toInstant().toEpochMilli(), AlarmPlan.nextTriggerMillis(c, at(8, 6, 0)))
+        assertEquals(at(8, 13, 0).toInstant().toEpochMilli(), AlarmPlan.nextTriggerMillis(c, at(8, 7, 30)))
+        assertEquals(at(8, 22, 15).toInstant().toEpochMilli(), AlarmPlan.nextTriggerMillis(c, at(8, 13, 0)))
     }
 
     @Test
     fun afterTheLastTimeItWrapsToTomorrowsFirst() {
-        assertEquals(at(9, 7, 30).toInstant().toEpochMilli(), AlarmScheduler.nextTriggerMillis(c, at(8, 22, 15)))
+        assertEquals(at(9, 7, 30).toInstant().toEpochMilli(), AlarmPlan.nextTriggerMillis(c, at(8, 22, 15)))
     }
 
     @Test
@@ -205,7 +205,7 @@ class OccurrenceTest {
     @Test
     fun aClosedRingIsPassedOverForTheNextOne() {
         val now = at(8, 6, 0)
-        val next = AlarmScheduler.nextOccurrence(teeth, now) { it.timeKey == "07:30" && it.day == "2026-11-08" }!!
+        val next = AlarmPlan.nextOccurrence(teeth, now) { it.timeKey == "07:30" && it.day == "2026-11-08" }!!
         assertEquals("22:15", next.timeKey)
         assertEquals("2026-11-08", next.day)
         assertEquals(at(8, 22, 15).toInstant().toEpochMilli(), next.at)
@@ -214,14 +214,14 @@ class OccurrenceTest {
     @Test
     fun aboutYesterdayCheckinsCountForThePreviousDay() {
         val morning = Checkin(id = "m", name = "Morning", times = listOf(AlarmTime(7, 0)), aboutYesterday = true)
-        val next = AlarmScheduler.nextOccurrence(morning, at(8, 6, 0))!!
+        val next = AlarmPlan.nextOccurrence(morning, at(8, 6, 0))!!
         assertEquals("2026-11-07", next.day)
     }
 
     @Test
     fun occurrencesAreSoonestFirstAndAllInTheFuture() {
         val now = at(8, 12, 0)
-        val list = AlarmScheduler.occurrences(teeth, now)
+        val list = AlarmPlan.occurrences(teeth, now)
         assertEquals("22:15", list.first().timeKey)
         assertTrue(list.zipWithNext().all { (a, b) -> a.at < b.at })
         assertTrue(list.all { it.at > now.toInstant().toEpochMilli() })
@@ -283,12 +283,12 @@ class RepeatTest {
     fun nextRingFollowsTheRule() {
         val weekdays = Checkin(id = "w", name = "Work", times = listOf(AlarmTime(7, 0)), repeat = Repeat.weekly(Repeat.WEEKDAYS))
         // Friday evening → Monday morning
-        assertEquals(at(2026, 11, 9, 7, 0).toInstant().toEpochMilli(), AlarmScheduler.nextTriggerMillis(weekdays, at(2026, 11, 6, 20, 0)))
+        assertEquals(at(2026, 11, 9, 7, 0).toInstant().toEpochMilli(), AlarmPlan.nextTriggerMillis(weekdays, at(2026, 11, 6, 20, 0)))
 
         val monthly = Checkin(id = "m", name = "Bills", times = listOf(AlarmTime(9, 0)), repeat = Repeat.monthly(setOf(1)))
-        assertEquals(at(2026, 12, 1, 9, 0).toInstant().toEpochMilli(), AlarmScheduler.nextTriggerMillis(monthly, at(2026, 11, 8, 12, 0)))
+        assertEquals(at(2026, 12, 1, 9, 0).toInstant().toEpochMilli(), AlarmPlan.nextTriggerMillis(monthly, at(2026, 11, 8, 12, 0)))
 
-        val list = AlarmScheduler.occurrences(monthly, at(2026, 11, 8, 12, 0), count = 3)
+        val list = AlarmPlan.occurrences(monthly, at(2026, 11, 8, 12, 0), count = 3)
         assertEquals(listOf("2026-12-01", "2027-01-01", "2027-02-01"), list.map { it.day })
     }
 
@@ -500,7 +500,7 @@ class TriggerTest {
         assertTrue(m, m.startsWith("5:00 AM Tue, only when away from Home; when you arrive at Gym"))
         assertEquals("when you leave Work", Trigger.describe(Trigger(Trigger.LEAVE, Place("Work", 1.0, 2.0))))
         assertEquals("only when away from Home", Trigger.describe(Trigger(where = Trigger.AWAY, place = home)))
-        assertTrue("no set times for place triggers", AlarmScheduler.occurrences(c).isEmpty())
+        assertTrue("no set times for place triggers", AlarmPlan.occurrences(c).isEmpty())
     }
 }
 
@@ -582,7 +582,7 @@ class RunDetectorTest {
         assertTrue(Trigger.runEventRings(c, end, 10, now, false))
         assertFalse("Monday", Trigger.runEventRings(c, end.copy(days = Repeat.weekly(Repeat.WEEKENDS)), 30, now, false))
         assertEquals("when you finish a run of 10+ min", Trigger.describe(end))
-        assertTrue("no set times", AlarmScheduler.occurrences(c.copy(events = listOf(end))).isEmpty())
+        assertTrue("no set times", AlarmPlan.occurrences(c.copy(events = listOf(end))).isEmpty())
     }
 
     @Test
@@ -662,8 +662,8 @@ class CommitmentTest {
     @Test
     fun aVoiceSaysItsLineOrItsName() {
         val c = Checkin(id = "a", name = "30 minutes in", commitment = Checkin.VOICE)
-        assertEquals("30 minutes in", VoiceService.spokenText(c))
-        assertEquals("Is that Forrest Gump?", VoiceService.spokenText(c.copy(voiceText = "  Is that Forrest Gump? ")))
+        assertEquals("30 minutes in", CheckinText.spoken(c))
+        assertEquals("Is that Forrest Gump?", CheckinText.spoken(c.copy(voiceText = "  Is that Forrest Gump? ")))
         assertEquals("speaks a line", CheckinText.steps(c))
         assertEquals("plays your clip", CheckinText.steps(c.copy(voiceSource = Checkin.VOICE_CLIP)))
     }
@@ -772,7 +772,7 @@ class PerTimeDaysTest {
 
     @Test
     fun eachTimeRingsOnItsOwnDays() {
-        val next = AlarmScheduler.occurrences(track, at(9, 20, 0), count = 4).map {
+        val next = AlarmPlan.occurrences(track, at(9, 20, 0), count = 4).map {
             java.time.Instant.ofEpochMilli(it.at).atZone(ny).let { z -> "${z.dayOfWeek.name.take(3)} ${it.timeKey}" }
         }
         assertEquals(listOf("TUE 04:00", "WED 04:45", "THU 04:45", "FRI 04:45"), next)
@@ -782,7 +782,7 @@ class PerTimeDaysTest {
     fun timesWithoutTheirOwnDaysFollowTheCheckin() {
         val c = Checkin(id = "c", name = "C", repeat = Repeat.weekly(Repeat.WEEKDAYS),
             times = listOf(AlarmTime(7, 0), AlarmTime(9, 0, days = Repeat.weekly(Repeat.WEEKENDS))))
-        val days = AlarmScheduler.occurrences(c, at(13, 12, 0), count = 3).map { it.timeKey } // Friday noon
+        val days = AlarmPlan.occurrences(c, at(13, 12, 0), count = 3).map { it.timeKey } // Friday noon
         assertEquals(listOf("09:00", "09:00", "07:00"), days) // Sat 9, Sun 9, Mon 7
         assertEquals(Repeat.weekly(Repeat.WEEKDAYS), c.daysFor(c.times[0]))
     }
@@ -881,16 +881,16 @@ class TaskTest {
             id = "t", name = "Call John", task = true,
             times = listOf(AlarmTime(15, 0, days = Repeat.once(date)), AlarmTime(9, 0, days = Repeat.once(date.plusDays(1)))),
         )
-        val rings = AlarmScheduler.occurrences(c, at(2026, 11, 21, 8, 0), count = 10)
+        val rings = AlarmPlan.occurrences(c, at(2026, 11, 21, 8, 0), count = 10)
         assertEquals(listOf("2026-11-23 15:00", "2026-11-24 09:00"), rings.map { "${it.day} ${it.time}" })
-        assertTrue("after its dates: nothing", AlarmScheduler.occurrences(c, at(2026, 11, 24, 10, 0)).isEmpty())
+        assertTrue("after its dates: nothing", AlarmPlan.occurrences(c, at(2026, 11, 24, 10, 0)).isEmpty())
     }
 
     @Test
     fun aRegularCheckinCanHaveAOneOffTime() {
         val c = Checkin(id = "d", name = "Daily", times = listOf(AlarmTime(7, 0), AlarmTime(20, 0, days = Repeat.once(date))))
         assertFalse(c.isTask)
-        val rings = AlarmScheduler.occurrences(c, at(2026, 11, 22, 8, 0), count = 4)
+        val rings = AlarmPlan.occurrences(c, at(2026, 11, 22, 8, 0), count = 4)
         assertEquals(listOf("2026-11-23 07:00", "2026-11-23 20:00", "2026-11-24 07:00", "2026-11-25 07:00"),
             rings.map { "${it.day} ${it.time}" })
     }
@@ -899,7 +899,7 @@ class TaskTest {
     fun aTaskWithoutTriggersIsABacklogItem() {
         val c = Checkin(id = "b", name = "Fix the fence", task = true, times = emptyList())
         assertTrue(c.isTask)
-        assertTrue(AlarmScheduler.occurrences(c, at(2026, 11, 21, 8, 0)).isEmpty())
+        assertTrue(AlarmPlan.occurrences(c, at(2026, 11, 21, 8, 0)).isEmpty())
         assertEquals("no set time", CheckinText.whenText(c))
         assertEquals("no triggers", CheckinText.whenText(c.copy(task = false)))
     }

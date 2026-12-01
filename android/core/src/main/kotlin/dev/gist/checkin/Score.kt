@@ -43,7 +43,7 @@ object Score {
 
     // Plain-Kotlin HSV (android.graphics.Color's isn't available in JVM unit tests).
 
-    internal fun hsv(color: Int): FloatArray {
+    fun hsv(color: Int): FloatArray {
         val r = (color shr 16 and 0xFF) / 255f
         val g = (color shr 8 and 0xFF) / 255f
         val b = (color and 0xFF) / 255f
@@ -60,7 +60,7 @@ object Score {
         return floatArrayOf(h, s, max)
     }
 
-    internal fun fromHsv(h: Float, s: Float, v: Float): Int {
+    fun fromHsv(h: Float, s: Float, v: Float): Int {
         val c = v * s
         val x = c * (1 - abs((h / 60f) % 2f - 1))
         val m = v - c

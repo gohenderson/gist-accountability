@@ -218,12 +218,15 @@ jobs:
           min="$(grep -oP 'minSdk\s*=\s*\K\d+' android/app/build.gradle.kts)"
           python3 .github/scripts/check-library-apis.py android/app/build/outputs/apk/debug/app-debug.apk "$min"
 
+      # The core's tests (plain JVM, ../core) and the app's.
       - name: Unit tests
-        run: bash .github/scripts/run-gradle.sh testDebugUnitTest
+        run: bash .github/scripts/run-gradle.sh :core:test testDebugUnitTest
 
       - name: Unit test summary
         if: always()
-        run: python3 .github/scripts/test-summary.py "Unit tests" android/app/build/test-results
+        run: |
+          python3 .github/scripts/test-summary.py "Unit tests: core" android/core/build/test-results
+          python3 .github/scripts/test-summary.py "Unit tests: app" android/app/build/test-results
 
       - name: Lint (report only)
         run: bash .github/scripts/run-gradle.sh lintDebug
@@ -273,6 +276,8 @@ jobs:
             build-logs/
             android/app/build/reports/
             android/app/build/test-results/
+            android/core/build/reports/
+            android/core/build/test-results/
             android/build/reports/
           if-no-files-found: ignore
           retention-days: 14
