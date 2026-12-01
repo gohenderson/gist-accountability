@@ -166,7 +166,7 @@ class PeerSyncthing(context: Context, val home: File) : Syncthing {
         LocalSocket().use { s ->
             s.connect(LocalSocketAddress(socket.path, LocalSocketAddress.Namespace.FILESYSTEM))
             s.soTimeout = 10_000
-            val bytes = body?.toByteArray().orEmpty()
+            val bytes = body?.toByteArray() ?: ByteArray(0)
             val head = buildString {
                 append("$method $path HTTP/1.1\r\n")
                 append("Host: localhost\r\n")
