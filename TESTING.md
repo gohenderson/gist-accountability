@@ -251,20 +251,15 @@ the phone you rely on for alarms.
 
 ## iPhone app
 
-The **Build: iOS** workflow runs on macOS runners for pull requests that touch `ios/` or `shared/`
-(or the Syncthing build):
+The **Build: iOS** workflow runs on macOS runners for every pull request that touches `ios/`,
+`shared/`, `.github/` or `android/syncthing.version` (the same way Build: Android checks
+what changed first):
 
 - **Syncthing for iOS:** builds `Gistsync.xcframework` from Syncthing's source with
   gomobile (cached by version), for the jobs below.
-
-- **App (simulator build):** generates the Xcode project, builds the app for the
-  simulator, then opens each screen with demo data (debug builds only) and takes
-  screenshots: the start page (light and dark), a check-in's page, a test ring, History,
-  Settings and the Add check-in library, and the start page and a test ring on an iPad. They're attached to the run
-  and published to the `ios-screenshots` branch. It also builds the unsigned **Gist.ipa**
-  for real devices (the Gist-ipa artifact).
-- **GistCore (swift test):** the logic's tests, in `ios/GistCore/Tests`.
-- **App UI tests (simulator):** `ios/GistUITests`, the app driven like a person would,
+- **Build, unit tests (iOS):** generates the Xcode project, builds the app for the
+  simulator with CodeQL watching, then runs GistCore's tests (`ios/GistCore/Tests`).
+- **UI tests (simulator):** `ios/GistUITests`, the app driven like a person would,
   starting from the demo data each time: the start page, folding a check-in, adding one
   from the library or blank, answering questions, solving math (debug builds expose each
   problem's answer to the tests), a wrong answer, ending a test, adding an arrive trigger

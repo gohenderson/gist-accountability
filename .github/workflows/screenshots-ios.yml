@@ -1,0 +1,189 @@
+name: "Screenshots: iOS"
+
+# Runs the iPhone app on simulators (an iPhone, then an iPad) and captures screenshots with
+# demo data, like Screenshots: Android.
+# - Called by Release: iOS after publishing: PNGs are attached to the release and shown in
+#   its notes, and published to the ios-screenshots branch.
+# - Or run it by hand (Actions → Screenshots: iOS → Run workflow). Leave "tag" empty to get
+#   the PNGs as a run artifact (and, on main, on the ios-screenshots branch).
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag to attach screenshots to (leave empty for artifact only)"
+        required: false
+        default: ""
+  workflow_call:
+    inputs:
+      tag:
+        type: string
+        required: false
+        default: ""
+
+permissions:
+  contents: write   # to attach screenshots to a release, and the ios-screenshots branch
+
+env:
+  TAG: ${{ inputs.tag }}
+
+jobs:
+  screenshots:
+    name: Simulator screenshots
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - name: Checkout app (the release tag, or this branch)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ inputs.tag != '' && format('refs/tags/{0}', inputs.tag) || github.ref }}
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      # Without Syncthing: the pages look the same, and it builds without it.
+      - name: Generate the Xcode project
+        working-directory: ios
+        run: xcodegen generate
+
+      - name: Build for the simulator
+        working-directory: ios
+        run: |
+          set -o pipefail
+          mkdir -p "$GITHUB_WORKSPACE/build-logs"
+          xcodebuild -project Gist.xcodeproj -scheme Gist -configuration Debug \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO build 2>&1 | tee "$GITHUB_WORKSPACE/build-logs/xcodebuild.log" \
+            | grep -E "error:|\*\* BUILD" || true
+          grep -q "\*\* BUILD SUCCEEDED \*\*" "$GITHUB_WORKSPACE/build-logs/xcodebuild.log"
+
+      - name: Screenshot on a simulator
+        working-directory: ios
+        run: |
+          set -euo pipefail
+          udid="$(xcrun simctl list devices available -j | python3 -c "
+          import json, sys
+          d = json.load(sys.stdin)['devices']
+          ios = sorted((k for k in d if 'iOS' in k), reverse=True)
+          print(next(x['udid'] for k in ios for x in d[k] if x['name'].startswith('iPhone')))")"
+          echo "Simulator: $udid"
+          xcrun simctl boot "$udid" || true
+          xcrun simctl bootstatus "$udid" -b
+          xcrun simctl install "$udid" build/Build/Products/Debug-iphonesimulator/Gist.app
+          mkdir -p "$GITHUB_WORKSPACE/screenshots"
+          # Each screen, opened by a debug-only launch argument, with demo data.
+          shot() {
+            local name="$1"; shift
+            xcrun simctl terminate "$udid" dev.gist.checkin 2>/dev/null || true
+            xcrun simctl launch "$udid" dev.gist.checkin -gist-demo "$@"
+            sleep 6
+            xcrun simctl io "$udid" screenshot "$GITHUB_WORKSPACE/screenshots/$name.png"
+          }
+          xcrun simctl ui "$udid" appearance light
+          shot 01-start
+          shot 02-checkin -gist-route edit:wake
+          shot 03-run -gist-route run:evening
+          shot 04-history -gist-route history:evening
+          shot 05-settings -gist-route settings
+          shot 09-library -gist-route library
+          shot 10-opening -gist-route run:stretch
+          xcrun simctl ui "$udid" appearance dark
+          shot 06-start-dark
+          # And on an iPad.
+          ipad="$(xcrun simctl list devices available -j | python3 -c "
+          import json, sys
+          d = json.load(sys.stdin)['devices']
+          ios = sorted((k for k in d if 'iOS' in k), reverse=True)
+          print(next((x['udid'] for k in ios for x in d[k] if x['name'].startswith('iPad')), ''))")"
+          if [[ -n "$ipad" ]]; then
+            xcrun simctl shutdown "$udid" || true
+            udid="$ipad"
+            xcrun simctl boot "$udid" || true
+            xcrun simctl bootstatus "$udid" -b
+            xcrun simctl install "$udid" build/Build/Products/Debug-iphonesimulator/Gist.app
+            xcrun simctl ui "$udid" appearance light
+            shot 07-ipad-start
+            shot 08-ipad-run -gist-route run:evening
+          fi
+          echo "### 📱 $(ls "$GITHUB_WORKSPACE/screenshots" | wc -l | tr -d ' ') screenshots (the ios-screenshots artifact)" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload screenshots
+        continue-on-error: true   # a storage hiccup shouldn't fail the run
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: ios-screenshots
+          path: screenshots/*.png
+          if-no-files-found: warn
+          retention-days: 30
+
+      - name: Attach to release
+        if: env.TAG != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          files=(screenshots/*.png)
+          if (( ${#files[@]} == 0 )); then
+            echo "::error title=No screenshots::Nothing to attach to $TAG."
+            exit 1
+          fi
+          gh release upload "$TAG" "${files[@]}" --clobber
+          body="$(gh release view "$TAG" --json body -q .body)"
+          if grep -q '^## Screenshots' <<< "$body"; then
+            echo "Release notes already have a Screenshots section; images were replaced in place."
+          else
+            base="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/releases/download/${TAG}"
+            {
+              printf '%s\n\n## Screenshots\n\n' "$body"
+              for f in "${files[@]}"; do
+                n="$(basename "$f")"
+                printf '<img src="%s/%s" width="240" alt="%s"> ' "$base" "$n" "${n%.png}"
+              done
+              printf '\n'
+            } > notes.md
+            gh release edit "$TAG" --notes-file notes.md
+          fi
+          echo "### 📎 Attached ${#files[@]} screenshots to [$TAG](${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/releases/tag/${TAG})" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Publish to the ios-screenshots branch
+        if: env.TAG != '' || github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          files=(screenshots/*.png)
+          (( ${#files[@]} )) || { echo "No screenshots to publish."; exit 0; }
+          label="${TAG:-main @ ${GITHUB_SHA::7}}"
+          tmp="$(mktemp -d)"
+          cp "${files[@]}" "$tmp/"
+          cd "$tmp"
+          printf '# iPhone screenshots\n\nLatest: %s\n' "$label" > README.md
+          git init -q -b ios-screenshots
+          git add .
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit -q -m "iPhone screenshots: $label"
+          git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" ios-screenshots
+          echo "Published ${#files[@]} screenshots to the ios-screenshots branch."
+
+      - name: Upload logs
+        continue-on-error: true   # a storage hiccup shouldn't fail the run
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: ios-screenshots-logs
+          path: build-logs/
+          if-no-files-found: ignore
+          retention-days: 14
+
+      - name: Report failure
+        if: failure()
+        run: |
+          {
+            echo "### Screenshots failed"
+            echo
+            echo "The release itself is unaffected. Logs: the **ios-screenshots-logs** artifact."
+          } >> "$GITHUB_STEP_SUMMARY"
+          echo "::error title=Screenshots failed::See the job summary and the ios-screenshots-logs artifact."

@@ -1,38 +1,29 @@
 name: "Build: iOS"
 
-# The iPhone app (ios/):
-#  - GistCore, the app's logic as a Swift package: `swift test` (including importing the
-#    sample backups in shared/backups that the Android tests import too);
-#  - the app: its Xcode project is generated from ios/project.yml (XcodeGen), built for the
-#    simulator (no signing), then launched on a simulator for screenshots. CodeQL watches
-#    that build (it has to see the Swift compiler at work), so nothing is built twice;
-#    findings show under Security → Code scanning;
-#  - the app's UI tests (ios/GistUITests), on a simulator;
-#  - Syncthing for the app (Gistsync.xcframework, gomobile), built from Syncthing's source at
-#    android/syncthing.version and cached; the app and UI test jobs build with it.
-# On pull requests, runs only when ios/ or shared/ (or this file, or the Syncthing build)
-# changes. Release: iOS calls it to build and test the commit it releases.
+# The iPhone app (ios/), on macOS runners, the same way Build: Android checks Android:
+#  - Syncthing for the app (Gistsync.xcframework, gomobile), built from Syncthing's source
+#    at android/syncthing.version and cached; the other jobs build with it;
+#  - Build, unit tests (iOS): the app's Xcode project generated from ios/project.yml
+#    (XcodeGen) and built for the simulator, with CodeQL watching that build (it has to see
+#    the Swift compiler at work; findings under Security → Code scanning), then GistCore's
+#    tests (`swift test`, including importing the sample backups in shared/backups that the
+#    Android tests import too);
+#  - UI tests (simulator): ios/GistUITests.
+# Releasing (the .ipa) and screenshots are in Release: iOS and Screenshots: iOS.
 
-# Runs on pull requests (before merging), not on pushes to main. Weekly, on main, it builds
-# the app and runs CodeQL only, so new CodeQL checks reach code that hasn't changed.
+# Runs on pull requests (before merging), not on pushes to main; only the changes job runs
+# when nothing iOS-related changed. Weekly, on main, it builds the app with CodeQL and runs
+# the unit tests, so new CodeQL checks reach code that hasn't changed. Release: iOS calls it
+# to build and test the commit it releases.
 on:
   pull_request:
-    paths: ["ios/**", "shared/**", ".github/workflows/ios.yml", ".github/scripts/build-syncthing-ios.sh", "android/syncthing.version"]
   schedule:
     - cron: "17 13 * * 1"   # Mondays 13:17 UTC (before the Security report)
   workflow_dispatch:
-  workflow_call:   # Release: iOS runs this first, and releases its Gist.ipa only if it all passes
+  workflow_call:   # Release: iOS runs this first and only releases if it passes
     inputs:
       ref:
         description: "The commit to build (default: the run's own)"
-        type: string
-        default: ""
-      version:
-        description: "The version Gist.ipa says it is (default: project.yml's)"
-        type: string
-        default: ""
-      build:
-        description: "Its build number (default: project.yml's)"
         type: string
         default: ""
 
@@ -40,62 +31,47 @@ permissions:
   contents: read
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: ${{ github.workflow }}-build-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
-  core:
-    name: GistCore (swift test)
-    if: github.event_name != 'schedule'
-    runs-on: macos-26
-    timeout-minutes: 30
+  changes:
+    name: iOS changes?
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      ios: ${{ steps.check.outputs.ios }}
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
-          ref: ${{ inputs.ref }}
+          fetch-depth: 0
+          persist-credentials: false
 
-      - name: Toolchain
+      - name: Check changed files
+        id: check
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE: ${{ github.event.pull_request.base.sha }}
         run: |
-          xcodebuild -version
-          swift --version
-
-      - name: Build and test
-        working-directory: ios/GistCore
-        run: |
-          set -o pipefail
-          mkdir -p "$GITHUB_WORKSPACE/build-logs"
-          swift test 2>&1 | tee "$GITHUB_WORKSPACE/build-logs/swift-test.log"
-
-      - name: Summary
-        if: always()
-        run: |
-          log=build-logs/swift-test.log
-          [[ -f "$log" ]] || exit 0
-          {
-            echo "### GistCore tests"
-            echo '```'
-            grep -E "Executed [0-9]+ tests|error:|failed \(" "$log" | tail -n 40 || true
-            echo '```'
-          } >> "$GITHUB_STEP_SUMMARY"
-          # Compile errors and failed assertions as annotations on the code.
-          grep -E "^/.*:[0-9]+:[0-9]+: error: " "$log" | head -n 50 | while IFS= read -r line; do
-            file="${line%%:*}"; rest="${line#*:}"; ln="${rest%%:*}"; rest="${rest#*:}"; col="${rest%%:*}"; msg="${rest#*: error: }"
-            echo "::error file=${file#"$GITHUB_WORKSPACE"/},line=$ln,col=$col::$msg"
-          done || true
-
-      - name: Upload logs
-        if: always()
-        continue-on-error: true
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
-        with:
-          name: ios-logs
-          path: build-logs/
-          if-no-files-found: ignore
-          retention-days: 14
+          set -euo pipefail
+          # Manual runs, the weekly run and releases (workflow_call) always build.
+          if [[ "$EVENT" != "pull_request" ]]; then
+            echo "ios=true" >> "$GITHUB_OUTPUT"; echo "Always built for $EVENT."; exit 0
+          fi
+          files="$(git diff --name-only "$BASE"...HEAD)"
+          echo "$files"
+          if grep -qE '^(ios/|shared/|\.github/|android/syncthing\.version$)' <<< "$files"; then
+            echo "ios=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "ios=false" >> "$GITHUB_OUTPUT"
+            echo "### Nothing iOS-related changed: build and tests skipped" >> "$GITHUB_STEP_SUMMARY"
+          fi
 
   syncthing:
     name: Syncthing for iOS
+    needs: changes
+    if: needs.changes.outputs.ios == 'true'
     runs-on: macos-26
     timeout-minutes: 45
     steps:
@@ -152,12 +128,13 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
-  app:
-    name: App (simulator build)
-    needs: syncthing
+  build:
+    name: Build, unit tests (iOS)
+    needs: [changes, syncthing]
+    if: needs.changes.outputs.ios == 'true'
     runs-on: macos-26
     permissions:
-      contents: write   # publishes the screenshots to the ios-screenshots branch
+      contents: read
       security-events: write   # CodeQL's findings
       actions: read
     timeout-minutes: 60
@@ -166,6 +143,11 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           ref: ${{ inputs.ref }}
+
+      - name: Toolchain
+        run: |
+          xcodebuild -version
+          swift --version
 
       - name: Syncthing (Gistsync.xcframework)
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
@@ -217,140 +199,44 @@ jobs:
         with:
           category: "/language:swift"
 
-      - name: Build Gist.ipa for iPhones and iPads (unsigned)
-        if: github.event_name != 'schedule'
-        working-directory: ios
-        env:
-          VERSION: ${{ inputs.version }}
-          BUILD: ${{ inputs.build }}
+      # After CodeQL, so it only watches the app's build.
+      - name: GistCore unit tests
+        working-directory: ios/GistCore
         run: |
-          # A Release build for real devices, without signing. Sideload it with your own Apple
-          # ID (AltServer or Sideloadly sign it as they install it): see BUILDING.md.
           set -o pipefail
-          numbers=()
-          [[ -n "$VERSION" ]] && numbers+=("MARKETING_VERSION=$VERSION")
-          [[ -n "$BUILD" ]] && numbers+=("CURRENT_PROJECT_VERSION=$BUILD")
-          xcodebuild -project Gist.xcodeproj -scheme Gist -configuration Release \
-            -destination 'generic/platform=iOS' -derivedDataPath build-device \
-            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" ${numbers[@]+"${numbers[@]}"} \
-            build 2>&1 | tee "$GITHUB_WORKSPACE/build-logs/xcodebuild-device.log" | grep -E "error:|\*\* BUILD" || true
-          grep -q "\*\* BUILD SUCCEEDED \*\*" "$GITHUB_WORKSPACE/build-logs/xcodebuild-device.log"
-          app=build-device/Build/Products/Release-iphoneos/Gist.app
-          mkdir -p ipa/Payload "$GITHUB_WORKSPACE/dist"
-          cp -R "$app" ipa/Payload/
-          (cd ipa && zip -qry "$GITHUB_WORKSPACE/dist/Gist.ipa" Payload)
-          version="$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$app/Info.plist")"
-          size="$(du -h "$GITHUB_WORKSPACE/dist/Gist.ipa" | cut -f1)"
-          {
-            echo "### 📦 Gist.ipa ($version, $size, unsigned; its program: $(du -h "$app/Gist" | cut -f1))"
-            echo "Download the **Gist-ipa** artifact below, then sideload it with AltServer or Sideloadly (see BUILDING.md)."
-          } | tee -a "$GITHUB_STEP_SUMMARY"
+          swift test 2>&1 | tee "$GITHUB_WORKSPACE/build-logs/swift-test.log"
 
-      - name: Upload Gist.ipa
-        if: github.event_name != 'schedule'
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
-        with:
-          name: Gist-ipa
-          path: dist/Gist.ipa
-          if-no-files-found: error
-          retention-days: 30
-
-      - name: Screenshot on a simulator
-        if: github.event_name != 'schedule'
-        continue-on-error: true
-        working-directory: ios
-        run: |
-          set -euo pipefail
-          udid="$(xcrun simctl list devices available -j | python3 -c "
-          import json, sys
-          d = json.load(sys.stdin)['devices']
-          ios = sorted((k for k in d if 'iOS' in k), reverse=True)
-          print(next(x['udid'] for k in ios for x in d[k] if x['name'].startswith('iPhone')))")"
-          echo "Simulator: $udid"
-          xcrun simctl boot "$udid" || true
-          xcrun simctl bootstatus "$udid" -b
-          xcrun simctl install "$udid" build/Build/Products/Debug-iphonesimulator/Gist.app
-          mkdir -p "$GITHUB_WORKSPACE/screenshots"
-          # Each screen, opened by a debug-only launch argument, with demo data.
-          shot() {
-            local name="$1"; shift
-            xcrun simctl terminate "$udid" dev.gist.checkin 2>/dev/null || true
-            xcrun simctl launch "$udid" dev.gist.checkin -gist-demo "$@"
-            sleep 6
-            xcrun simctl io "$udid" screenshot "$GITHUB_WORKSPACE/screenshots/$name.png"
-          }
-          xcrun simctl ui "$udid" appearance light
-          shot 01-start
-          shot 02-checkin -gist-route edit:wake
-          shot 03-run -gist-route run:evening
-          shot 04-history -gist-route history:evening
-          shot 05-settings -gist-route settings
-          shot 09-library -gist-route library
-          shot 10-opening -gist-route run:stretch
-          xcrun simctl ui "$udid" appearance dark
-          shot 06-start-dark
-          # And on an iPad.
-          ipad="$(xcrun simctl list devices available -j | python3 -c "
-          import json, sys
-          d = json.load(sys.stdin)['devices']
-          ios = sorted((k for k in d if 'iOS' in k), reverse=True)
-          print(next((x['udid'] for k in ios for x in d[k] if x['name'].startswith('iPad')), ''))")"
-          if [[ -n "$ipad" ]]; then
-            xcrun simctl shutdown "$udid" || true
-            udid="$ipad"
-            xcrun simctl boot "$udid" || true
-            xcrun simctl bootstatus "$udid" -b
-            xcrun simctl install "$udid" build/Build/Products/Debug-iphonesimulator/Gist.app
-            xcrun simctl ui "$udid" appearance light
-            shot 07-ipad-start
-            shot 08-ipad-run -gist-route run:evening
-          fi
-          echo "### 📱 $(ls "$GITHUB_WORKSPACE/screenshots" | wc -l | tr -d ' ') screenshots (ios-screenshots artifact, and the ios-screenshots branch)" >> "$GITHUB_STEP_SUMMARY"
-
-      - name: Publish screenshots to the ios-screenshots branch
-        if: github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)
-        continue-on-error: true
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          shopt -s nullglob
-          files=(screenshots/*.png)
-          (( ${#files[@]} )) || { echo "No screenshots."; exit 0; }
-          tmp="$(mktemp -d)"
-          cp "${files[@]}" "$tmp/"
-          cd "$tmp"
-          printf '# iPhone screenshots\n\nFrom %s @ %s\n' "$GITHUB_REF_NAME" "${GITHUB_SHA::7}" > README.md
-          git init -q -b ios-screenshots
-          git add .
-          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
-            commit -q -m "iPhone screenshots: ${GITHUB_SHA::7}"
-          git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" ios-screenshots
-
-      - name: Upload screenshots
+      - name: Unit test summary
         if: always()
-        continue-on-error: true
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
-        with:
-          name: ios-screenshots
-          path: screenshots/
-          if-no-files-found: ignore
-          retention-days: 30
+        run: |
+          log=build-logs/swift-test.log
+          [[ -f "$log" ]] || exit 0
+          {
+            echo "### GistCore tests"
+            echo '```'
+            grep -E "Executed [0-9]+ tests|error:|failed \(" "$log" | tail -n 40 || true
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          # Compile errors and failed assertions as annotations on the code.
+          grep -E "^/.*:[0-9]+:[0-9]+: error: " "$log" | head -n 50 | while IFS= read -r line; do
+            file="${line%%:*}"; rest="${line#*:}"; ln="${rest%%:*}"; rest="${rest#*:}"; col="${rest%%:*}"; msg="${rest#*: error: }"
+            echo "::error file=${file#"$GITHUB_WORKSPACE"/},line=$ln,col=$col::$msg"
+          done || true
 
       - name: Upload logs
         if: always()
         continue-on-error: true
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
-          name: ios-app-logs
+          name: ios-logs
           path: build-logs/
           if-no-files-found: ignore
           retention-days: 14
 
   ui:
-    name: App UI tests (simulator)
-    if: github.event_name != 'schedule'
-    needs: syncthing
+    name: UI tests (simulator)
+    needs: [changes, syncthing]
+    if: needs.changes.outputs.ios == 'true' && github.event_name != 'schedule'
     runs-on: macos-26
     timeout-minutes: 45
     steps:
