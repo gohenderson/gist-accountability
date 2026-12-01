@@ -13,7 +13,7 @@ let package = Package(
     ],
     dependencies: [
         // YAML for backup files (MIT). The Android app uses SnakeYAML Engine for the same files.
-        .package(url: "https://github.com/jpsim/Yams.git", from: "5.1.0"),
+        .package(url: "https://github.com/jpsim/Yams.git", from: "6.2.2"),
     ],
     targets: [
         .target(name: "GistCore", dependencies: ["Yams"]),
