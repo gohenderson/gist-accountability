@@ -273,7 +273,7 @@ To run them yourself, with Go:
 ```sh
 git clone --depth 1 --branch "$(cat android/syncthing.version)" https://github.com/syncthing/syncthing _syncthing-src
 cp -R shared/syncthing/gistsync _syncthing-src/ && cd _syncthing-src
-go build -o _peer ./cmd/syncthing && GISTSYNC_PEER=$PWD/_peer go test -v ./gistsync
+go build -tags noassets -o _peer ./cmd/syncthing && GISTSYNC_PEER=$PWD/_peer go test -tags noassets -v ./gistsync
 ```
 
 ## iPhone app

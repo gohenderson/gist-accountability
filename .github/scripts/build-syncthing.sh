@@ -49,7 +49,7 @@ go get "golang.org/x/mobile@$mobile"
 if [[ "${SKIP_BRIDGE_TESTS:-}" != "1" ]]; then
 	echo "Testing the bridge (Syncthing $version)"
 	go build -trimpath -tags "$tags" -o "$src/_peer" ./cmd/syncthing
-	GISTSYNC_PEER="$src/_peer" go test -count=1 -v -timeout 10m ./gistsync
+	GISTSYNC_PEER="$src/_peer" go test -count=1 -v -timeout 10m -tags "$tags" ./gistsync
 fi
 
 targets=()
