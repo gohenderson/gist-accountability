@@ -1,8 +1,10 @@
 name: Security report
 
 # Weekly check for outdated libraries / build tools / GitHub Actions (incl. old Node.js
-# runtimes), known vulnerabilities in every resolved dependency (OSV database), and open
-# CodeQL alerts. If anything is found, it opens (or updates) one issue assigned to the
+# runtimes), known vulnerabilities in every resolved dependency (OSV database), the iPhone
+# app's Swift packages and Syncthing (both apps) against their latest releases, known
+# vulnerabilities Syncthing's Go code calls (govulncheck), and open CodeQL alerts (Kotlin,
+# Swift and the workflows). If anything is found, it opens (or updates) one issue assigned to the
 # repo owner, and GitHub emails them. When everything is clear again, the issue is closed.
 
 on:
@@ -19,7 +21,7 @@ jobs:
   report:
     name: Dependency & security report
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -40,6 +42,27 @@ jobs:
           gradle -p android -q buildEnvironment > build-logs/deps-buildscript.txt || true
           wc -l build-logs/deps-*.txt
 
+      # Syncthing, as both apps build it (android/syncthing.version), checked with Go's own
+      # vulnerability scanner: it lists only vulnerabilities in code Syncthing actually calls.
+      - name: Syncthing's source
+        run: |
+          set -euo pipefail
+          version="$(tr -d '[:space:]' < android/syncthing.version)"
+          git clone -q --depth 1 --branch "$version" https://github.com/syncthing/syncthing _syncthing-src
+
+      - name: Set up Go
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: _syncthing-src/go.mod
+          cache: false
+
+      - name: Syncthing's known vulnerabilities (govulncheck)
+        run: |
+          mkdir -p build-logs
+          go install golang.org/x/vuln/cmd/govulncheck@v1.10.0
+          (cd _syncthing-src && "$(go env GOPATH)/bin/govulncheck" -format json ./...) > build-logs/govulncheck.json \
+            || echo "::warning title=govulncheck::it didn't finish; see build-logs/govulncheck.json"
+
       - name: Build the report
         id: report
         env:
@@ -50,7 +73,8 @@ jobs:
             --deps build-logs/deps-debugAndroidTestRuntimeClasspath.txt \
             --deps build-logs/deps-debugUnitTestRuntimeClasspath.txt \
             --deps build-logs/deps-coreTestRuntimeClasspath.txt \
-            --deps build-logs/deps-buildscript.txt
+            --deps build-logs/deps-buildscript.txt \
+            --govulncheck build-logs/govulncheck.json
 
       - name: Open, update or close the report issue
         env:

@@ -11,9 +11,12 @@ Checks, and writes a Markdown report:
      plus actions still running on an old Node.js runtime (node16/node20).
   3. Known vulnerabilities: every resolved dependency (from `gradle dependencies` output
      files given with --deps) checked against the OSV database (osv.dev, free, no key).
-  4. Open code-scanning (CodeQL) alerts in this repository.
+  4. Open code-scanning (CodeQL) alerts in this repository (Kotlin, Swift, workflows).
+  5. The iPhone app's Swift packages (ios/**/Package.swift) and Syncthing (android/syncthing.version,
+     used by both apps) against their latest GitHub releases, and Syncthing's Go code for known
+     vulnerabilities it actually calls (govulncheck's JSON, given with --govulncheck).
 
-Usage: deps-report.py --out report.md [--deps deps1.txt --deps deps2.txt]
+Usage: deps-report.py --out report.md [--deps deps1.txt ...] [--govulncheck govulncheck.json]
 Writes `findings=<n>` to $GITHUB_OUTPUT. Never fails the step for findings.
 """
 import argparse
@@ -203,6 +206,73 @@ def check_osv(findings, files):
     return vulns, len(coords)
 
 
+def latest_github(repo):
+    """The latest release's tag, or else the highest stable-looking tag."""
+    try:
+        return gh_api(f"/repos/{repo}/releases/latest")["tag_name"]
+    except Exception:
+        pass
+    try:
+        tags = [t["name"] for t in gh_api(f"/repos/{repo}/tags?per_page=100")]
+        tags = [t for t in tags if re.fullmatch(r"v?\d+(\.\d+)*", t)]
+        return max(tags, key=lambda t: vkey(t.lstrip("v"))) if tags else None
+    except Exception:
+        return None
+
+
+def check_ios_and_syncthing(findings, rows):
+    items = []
+    v = read("android/syncthing.version").strip()
+    if v:
+        items.append(("Syncthing (both apps, android/syncthing.version)", v, latest_github("syncthing/syncthing")))
+    for f in sorted(glob.glob("ios/**/Package.swift", recursive=True)):
+        for m in re.finditer(r'\.package\(url:\s*"https://github\.com/([\w.\-]+/[\w.\-]+?)(?:\.git)?",\s*from:\s*"([^"]+)"', read(f)):
+            repo, current = m.groups()
+            items.append((f"{repo} (Swift package, from: in {f})", current, latest_github(repo)))
+    for name, current, latest in items:
+        if latest is None:
+            rows.append((name, current, "?", "couldn't check"))
+        elif vkey(latest.lstrip("v")) > vkey(current.lstrip("v")):
+            rows.append((name, current, latest, "⬆ update available"))
+            findings.append(f"{name}: {current} → {latest}")
+        else:
+            rows.append((name, current, latest, "✓ current"))
+
+
+def check_govulncheck(findings, path):
+    """govulncheck -format json output: a stream of objects ({"osv": ...}, {"finding": ...}).
+    Returns (called, imported_only, error): called = [(id, module@version, fixed, summary)]."""
+    if not path:
+        return None, 0, None
+    text = read(path)
+    if not text.strip():
+        return None, 0, "govulncheck didn't run (see build-logs)"
+    dec, i, osv, found = json.JSONDecoder(), 0, {}, {}
+    try:
+        while True:
+            while i < len(text) and text[i].isspace():
+                i += 1
+            if i >= len(text):
+                break
+            obj, i = dec.raw_decode(text, i)
+            if "osv" in obj:
+                osv[obj["osv"]["id"]] = obj["osv"].get("summary", "")
+            elif "finding" in obj:
+                fnd = obj["finding"]
+                trace = fnd.get("trace") or [{}]
+                level = 2 if trace[0].get("function") else 1
+                key = fnd["osv"]
+                prev = found.get(key)
+                if not prev or level > prev[0]:
+                    found[key] = (level, f"{trace[0].get('module', '?')}@{trace[0].get('version', '?')}", fnd.get("fixed_version", ""))
+    except ValueError as e:
+        return None, 0, f"couldn't read govulncheck's output: {e}"
+    called = sorted((k, mv, fixed, osv.get(k, "")) for k, (lvl, mv, fixed) in found.items() if lvl == 2)
+    for k, mv, fixed, _ in called:
+        findings.append(f"Syncthing: {k} in {mv}")
+    return called, sum(1 for lvl, _, _ in found.values() if lvl < 2), None
+
+
 def check_code_scanning(findings):
     if not REPO:
         return None
@@ -225,12 +295,16 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", default="report.md")
     ap.add_argument("--deps", action="append", default=[])
+    ap.add_argument("--govulncheck", default="")
     args = ap.parse_args()
 
     findings = []
     tool_rows, action_rows = [], []
     check_build_tools(findings, tool_rows)
     check_actions(findings, action_rows)
+    other_rows = []
+    check_ios_and_syncthing(findings, other_rows)
+    go_called, go_imported, go_error = check_govulncheck(findings, args.govulncheck)
     try:
         vulns, scanned = check_osv(findings, args.deps)
         osv_error = None
@@ -242,6 +316,20 @@ def main():
     lines.append(f"**{len(findings)} finding(s).**" if findings else "**All clear.** Nothing outdated or vulnerable found.")
     lines += ["", "## Build tools and libraries", "", "| Name | Current | Latest stable | Status |", "|---|---|---|---|"]
     lines += [f"| `{n}` | {c} | {l} | {s} |" for n, c, l, s in tool_rows]
+    lines += ["", "## iPhone app and Syncthing", "", "| Name | Current | Latest | Status |", "|---|---|---|---|"]
+    lines += [f"| `{n}` | {c} | {l} | {s} |" for n, c, l, s in other_rows]
+    lines += ["", "### Syncthing's Go code (govulncheck)", ""]
+    if go_error:
+        lines.append(f"⚠ {go_error}")
+    elif go_called is None:
+        lines.append("Not checked.")
+    else:
+        lines += [f"- **{k}** in `{mv}`" + (f", fixed in {fx}" if fx else "") + (f": {sm}" if sm else "") + f" (https://pkg.go.dev/vuln/{k})"
+                  for k, mv, fx, sm in go_called]
+        if not go_called:
+            lines.append("None that Syncthing's code calls.")
+        if go_imported:
+            lines.append(f"({go_imported} more in modules or packages it uses, in code it never calls: not counted.)")
     lines += ["", "## GitHub Actions", "", "| Action | Runtime | Latest release | Status |", "|---|---|---|---|"]
     lines += [f"| `{n}` | {rt} | {l} | {s} |" for n, rt, l, s in action_rows]
     lines += ["", "## Known vulnerabilities (OSV)", ""]

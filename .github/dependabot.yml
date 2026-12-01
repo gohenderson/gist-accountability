@@ -24,3 +24,10 @@ updates:
       # init and analyze must move together: one PR for both.
       codeql:
         patterns: ["github/codeql-action*"]
+
+  # The iPhone app's Swift packages (GistCore's Package.swift).
+  - package-ecosystem: swift
+    directory: "/ios/GistCore"
+    schedule:
+      interval: weekly
+      day: monday

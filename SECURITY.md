@@ -75,7 +75,8 @@ Gist is designed to have as little to protect as possible:
 ## Automated checks
 
 - **Dependabot** (`.github/dependabot.yml`) opens a pull request each week when a library
-  or GitHub Action has an update or a security fix. Each PR runs the full test suite.
+  (Android's or the iPhone app's Swift packages) or GitHub Action has an update or a
+  security fix. Each PR runs the full test suite.
 - **CodeQL** scans for security issues before a pull request is merged and weekly on
   `main`: the Kotlin code in **Build: Android** and the Swift code in **Build: iOS** (it
   watches each app's own build, so nothing is built twice), and the workflows in
@@ -86,7 +87,12 @@ Gist is designed to have as little to protect as possible:
   - outdated build tools, libraries and Actions, including Actions on old Node.js
     versions;
   - known vulnerabilities in every resolved dependency, using the free OSV database;
-  - open CodeQL alerts.
+  - the iPhone app's Swift packages and Syncthing (both apps' version) against their
+    latest releases;
+  - known vulnerabilities in Syncthing's Go code and the Go standard library it's built
+    with, using Go's own scanner (govulncheck), which lists only those in code Syncthing
+    calls;
+  - open CodeQL alerts (Kotlin, Swift and the workflows).
 
   Vulnerable libraries that only the build tools use (never the APK) are raised to a fixed
   version in `android/build.gradle.kts` until the Android Gradle plugin ships one itself.
