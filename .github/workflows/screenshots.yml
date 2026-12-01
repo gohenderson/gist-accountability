@@ -46,6 +46,7 @@ jobs:
           path: ci
           sparse-checkout: |
             .github/scripts
+            .github/actions
             android/app/src/debug
 
       - name: Find the Android project; add the debug-only test manifest if the tag lacks it
@@ -59,23 +60,9 @@ jobs:
             cp -r ci/android/app/src/debug "$dir/app/src/"
           fi
 
-      - name: Set up JDK 17
-        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
-        with:
-          distribution: temurin
-          java-version: "17"
-
-      - name: Gradle version (from the wrapper)
-        run: |
-          v=$(sed -n 's/^distributionUrl=.*gradle-\([0-9.]*\)-bin\.zip$/\1/p' android/gradle/wrapper/gradle-wrapper.properties)
-          if [ -z "$v" ]; then echo "::error::No Gradle version in gradle-wrapper.properties"; exit 1; fi
-          echo "GRADLE_VERSION=$v" >> "$GITHUB_ENV"
-
-      - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6
-        with:
-          cache-provider: basic   # MIT-licensed caching on actions/cache (free for any repo)
-          gradle-version: ${{ env.GRADLE_VERSION }}
+      # Java 17, Gradle, the downloaded-dependencies cache and CI's Maven Central mirror.
+      - name: Set up Java and Gradle
+        uses: ./ci/.github/actions/android-gradle
 
       - name: Build debug APK
         run: bash ci/.github/scripts/run-gradle.sh assembleDebug

@@ -6,6 +6,9 @@
 #   run page and on the offending lines in the diff), and writes a job summary with
 #   Gradle's "What went wrong" section and the tail of the log.
 # - Any unexpected error in this script itself is reported with its line number.
+# - A download refused for too many requests (HTTP 429), a server error or a timeout from a
+#   repository is retried after a pause (1 minute, then 2): Maven Central's blocks on busy
+#   networks are short. Anything else fails at once.
 #
 # Usage: .github/scripts/run-gradle.sh <gradle args...>
 #
@@ -28,15 +31,30 @@ fi
 echo "Gradle: gradle -p $GRADLE_PROJECT_DIR $*"
 echo "Full log: $LOG"
 
+# A repository turning us away for a moment, not a build problem.
+transient='status code (429|50[0-9])|Too Many Requests|Could not (GET|HEAD) .*(timed out|Connection reset|Remote host terminated)'
+
 # Gradle failing is expected to be handled below, not reported as a script crash.
 trap - ERR
 set +e
-gradle -p "$GRADLE_PROJECT_DIR" "$@" \
-  --stacktrace \
-  --console=plain \
-  --warning-mode=summary \
-  2>&1 | tee "$LOG"
-status=${PIPESTATUS[0]}
+for attempt in 1 2 3; do
+  gradle -p "$GRADLE_PROJECT_DIR" "$@" \
+    --stacktrace \
+    --console=plain \
+    --warning-mode=summary \
+    2>&1 | tee "$LOG"
+  status=${PIPESTATUS[0]}
+  [[ $status -eq 0 ]] && break
+  if (( attempt < 3 )) && grep -qE "$transient" "$LOG"; then
+    pause=$(( attempt * 60 ))
+    echo "::warning title=Repository busy::A download was refused or timed out (see below); trying again in ${pause}s (attempt $(( attempt + 1 )) of 3)."
+    grep -E "$transient" "$LOG" | head -n 3
+    cp "$LOG" "${LOG%.log}-attempt${attempt}.log"
+    sleep "$pause"
+  else
+    break
+  fi
+done
 set -e
 trap 'on_crash "${LINENO}" "${BASH_COMMAND}" "$?"' ERR
 

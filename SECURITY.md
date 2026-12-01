@@ -93,6 +93,13 @@ Gist is designed to have as little to protect as possible:
   is clear. Run it any time from **Actions → Security report → Run workflow**.
 - **Workflows:** all third-party Actions are pinned to commit SHAs, and workflows get
   read-only permissions unless a job needs more.
+- **Downloads in CI:** CI fetches Maven Central libraries from Google's mirror of it
+  (`maven-central.storage-download.googleapis.com`) before Maven Central itself, release
+  builds included, because Maven Central turns away busy shared runners. Android's own
+  libraries still come from Google's Maven. Gradle checks each file's checksum either
+  way, and the app itself is unchanged: Gist still opens no network connections.
+  Downloads are cached by **Cache: Android dependencies**, which only runs on `main`;
+  pull requests can read that cache but never write it.
 - **Releases:**
   - signed with a key kept only in a protected `release` environment;
   - every release run waits for the owner's approval;

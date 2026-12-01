@@ -15,6 +15,7 @@ touches the repository, and every release waits for the owner's approval.
 | **Screenshots: iOS** (`screenshots-ios.yml`) | after each iOS release, or on demand | the app on an iPhone and an iPad simulator with demo data, captured page by page |
 | **CodeQL: workflows** (`codeql.yml`) | every pull request, weekly, on demand | security scanning of the workflow files (the apps' code is scanned in their builds); see [SECURITY.md](SECURITY.md) |
 | **Security report** (`security-report.yml`) | Mondays, or on demand | outdated and vulnerable dependencies; see [SECURITY.md](SECURITY.md) |
+| **Cache: Android dependencies** (`gradle-cache.yml`) | pushes to `main` that change Android's build files, daily, on demand | builds everything once and saves what Gradle downloaded, so the Android jobs restore it instead of asking Maven for it (see [TESTING.md](TESTING.md)). It's the only workflow that saves that cache; on a daily run with nothing new it only restores it, so it isn't evicted. |
 | **Combine Dependabot PRs** (`combine-dependabot.yml`) | on demand | merges the open Dependabot PRs you list (or all of them) into one PR, so they need one round of checks and one merge. Takes only PRs Dependabot opened whose commits are all its own; skips any that conflict or are already in `main`, and lists them in the PR. Needs a `COMBINE_TOKEN` secret, see below. |
 
 All third-party Actions are pinned to commit SHAs. Dependabot keeps those pins up to date.

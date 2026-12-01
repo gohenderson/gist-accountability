@@ -1,0 +1,104 @@
+name: "Cache: Android dependencies"
+
+# Saves what Gradle downloads for the Android build (~/.gradle/caches/modules-2) to the
+# Actions cache, from main, so pull requests restore it instead of asking Maven for it.
+# Caches saved on main are the ones every branch can read; Build: Android doesn't run on
+# main (only on pull requests and weekly), so without this the shared copy was only as new
+# as the weekly run, and each dependency bump was downloaded again by every PR that week.
+#
+# It's the only writer: it builds everything the other jobs build (the debug and release
+# apps, the test app, unit tests, lint), so one entry has every dependency. The jobs that
+# read it use .github/actions/android-gradle.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "android/**/*.gradle.kts"
+      - "android/gradle/**"
+      - "android/gradle.properties"
+      - ".github/actions/android-gradle/**"
+      - ".github/workflows/gradle-cache.yml"
+  schedule:
+    - cron: "41 5 * * *"   # daily, so the entry is never left unused long enough to be evicted
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: gradle-cache
+  cancel-in-progress: false
+
+jobs:
+  save:
+    name: Download and save
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      actions: write   # to replace an older entry under the same key
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Set up Java and Gradle
+        id: gradle
+        uses: ./.github/actions/android-gradle
+
+      - name: Already saved?
+        id: have
+        env:
+          GH_TOKEN: ${{ github.token }}
+          KEY: ${{ steps.gradle.outputs.cache-key }}
+          EVENT: ${{ github.event_name }}
+        run: |
+          set -euo pipefail
+          n=$(gh api "repos/${GITHUB_REPOSITORY}/actions/caches?key=${KEY}&ref=refs/heads/main" --jq '[.actions_caches[] | select(.key == env.KEY)] | length')
+          if [[ "$n" -gt 0 && "$EVENT" == "schedule" ]]; then
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+            echo "### ✅ $KEY is saved; restoring it (above) kept it from being evicted" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      # Everything Build: Android's jobs and the release build download. No Syncthing: it
+      # isn't a Gradle dependency.
+      - name: Build (to download every dependency)
+        if: steps.have.outputs.skip != 'true'
+        run: >
+          bash .github/scripts/run-gradle.sh
+          assembleDebug assembleDebugAndroidTest assembleRelease
+          :core:test testDebugUnitTest lintDebug
+
+      # An entry can't be overwritten, so a newer download replaces the old one by deleting it.
+      - name: Remove the older entry under this key
+        if: steps.have.outputs.skip != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          KEY: ${{ steps.gradle.outputs.cache-key }}
+        run: gh cache delete "$KEY" --repo "$GITHUB_REPOSITORY" || echo "Nothing saved under $KEY yet."
+
+      - name: Save
+        if: steps.have.outputs.skip != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.gradle/caches/modules-2
+          key: ${{ steps.gradle.outputs.cache-key }}
+
+      - name: Summary
+        if: steps.have.outputs.skip != 'true'
+        env:
+          KEY: ${{ steps.gradle.outputs.cache-key }}
+        run: echo "### 💾 Saved $KEY ($(du -sh ~/.gradle/caches/modules-2 | cut -f1))" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload logs
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: gradle-cache-logs
+          path: build-logs/
+          if-no-files-found: ignore
+          retention-days: 7
