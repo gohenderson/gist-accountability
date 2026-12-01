@@ -53,13 +53,15 @@ uninstalling first, which deletes your data, so **export a backup** first
 
 ### Syncthing (Easy Connect)
 
-CI builds Syncthing's program from source and puts it in `android/syncthing/jniLibs/<abi>/`
-before building the app. Locally, without it, the app builds and runs as usual, and Easy
-Connect isn't offered. To include it, with Go and the Android NDK installed:
+CI builds Syncthing from source as a library with Gist's bridge (`shared/syncthing`), at
+`android/syncthing/gistsync.aar`, after the bridge's Go tests pass, plus Syncthing's own
+program for the emulator tests (`android/syncthing/peer/<abi>/`). Locally, without it, the
+app builds against a stand-in (`app/src/nosyncthing`) and runs as usual, and Easy Connect
+isn't offered. To include it, with Go, a JDK, the Android SDK and the NDK installed:
 
 ```sh
 git clone --depth 1 --branch "$(cat android/syncthing.version)" https://github.com/syncthing/syncthing _syncthing-src
-bash .github/scripts/build-syncthing.sh _syncthing-src android/syncthing/jniLibs arm64-v8a x86_64
+bash .github/scripts/build-syncthing.sh _syncthing-src android/syncthing arm64-v8a x86_64
 ```
 
 ## Dependencies

@@ -15,8 +15,9 @@ import java.io.File
 import java.net.ServerSocket
 
 /**
- * Easy Connect between two Syncthings on one phone (each its own process, folder and port):
- * the one that "shows the code" shares a folder; the one that "scans" it joins by the first's
+ * Easy Connect between two Syncthings on one phone, each with its own folder and port: A is
+ * Gist's own (in this process), B is Syncthing's program as another phone runs it ([PeerSyncthing]).
+ * The one that "shows the code" shares a folder; the one that "scans" it joins by the first's
  * device ID with the invite's tag; the first accepts only a device going by that tag; then a
  * file written on one side arrives on the other. (Skipped in builds without Syncthing.)
  */
@@ -25,13 +26,14 @@ class EasyConnectTest {
     private val ctx get() = TestEnv.ctx
     private val root = File(TestEnv.ctx.cacheDir, "easy-connect-test")
     private lateinit var a: SyncthingEngine
-    private lateinit var b: SyncthingEngine
+    private lateinit var b: Syncthing
 
     @Before
     fun setUp() {
         root.deleteRecursively()
+        SyncthingEngine.shared(ctx).stop() // one Syncthing per process: A, here
         a = SyncthingEngine(ctx, File(root, "a-home"))
-        b = SyncthingEngine(ctx, File(root, "b-home"))
+        b = PeerSyncthing(ctx, File(root, "b-home"))
     }
 
     @After
@@ -42,7 +44,7 @@ class EasyConnectTest {
     }
 
     /** Only here, on this phone: a fixed listen address, and no discovery, relays or reporting. */
-    private fun local(engine: SyncthingEngine): Int {
+    private fun local(engine: Syncthing): Int {
         val port = ServerSocket(0).use { it.localPort }
         engine.setOptions(JSONObject()
             .put("listenAddresses", JSONArray(listOf("tcp://127.0.0.1:$port")))
@@ -67,7 +69,7 @@ class EasyConnectTest {
 
     @Test
     fun aScannedCodeConnectsAndSyncsMyDevices() {
-        assumeTrue("this build has no Syncthing", a.available)
+        assumeTrue("this build has no Syncthing", a.available && b.available)
         val t0 = System.currentTimeMillis()
         a.start()
         b.start()
@@ -144,7 +146,7 @@ class EasyConnectTest {
 
     @Test
     fun noWithdrawsTheCodeOnTheOtherDevice() {
-        assumeTrue("this build has no Syncthing", a.available)
+        assumeTrue("this build has no Syncthing", a.available && b.available)
         val (code, dirA, dirB) = meet()
         val idB = b.deviceId()
         val t = Thread { EasyConnect.answer(b, code, dirB, yes = false, waitMs = 60_000) {} }
@@ -156,7 +158,7 @@ class EasyConnectTest {
         assertEquals("no", result)
         t.join(90_000)
         assertTrue("A forgot B", idB !in a.devices())
-        assertTrue("A's setup folder is gone", !dirA.exists() && a.folder(EasyConnect.setupId(EasyConnect.tag(code.invite.token))) == null)
+        assertTrue("A's setup folder is gone", !dirA.exists() && EasyConnect.setupId(EasyConnect.tag(code.invite.token)) !in a.folderDevices())
         assertTrue("B's too", !dirB.exists())
         assertTrue("B forgot A", code.deviceId !in b.devices())
         assertTrue("never shared My devices", idB !in a.folderDevices()[code.folderId].orEmpty())
@@ -164,7 +166,7 @@ class EasyConnectTest {
 
     @Test
     fun yesSharesTheRealFolder() {
-        assumeTrue("this build has no Syncthing", a.available)
+        assumeTrue("this build has no Syncthing", a.available && b.available)
         val (code, dirA, dirB) = meet()
         val idB = b.deviceId()
         var joined = false

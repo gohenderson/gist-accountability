@@ -10,10 +10,14 @@ How Gist is put together, for anyone reading or changing the code. To build it, 
   the dependency list to two libraries (ZXing and SnakeYAML Engine), and it means nothing
   needs Google's servers.
 - **Online only for Easy Connect.** Gist's own code never opens a network connection; the
-  internet permission is for Syncthing (`SyncthingEngine`, `SyncthingService`), run as
-  a separate process while Easy Connect is on and reached on 127.0.0.1. Its program is
-  built by CI (`build-syncthing.sh`) and packaged as `lib/<abi>/libsyncthing.so`
-  (arm64-v8a in release builds; also x86_64 in debug builds, for the emulator). Location uses Android's own `LocationManager` proximity
+  internet permission is for Syncthing (`SyncthingEngine`, `SyncthingService`), which runs
+  inside Gist's own process while Easy Connect is on. It's a library with Gist's bridge
+  (`shared/syncthing/gistsync`, the same one the iPhone app uses), built by CI with gomobile
+  (`build-syncthing.sh`) into `gistsync.aar` and packaged as `lib/<abi>/libgojni.so`
+  (arm64-v8a in release builds; also x86_64 in debug builds, for the emulator). Gist calls
+  the bridge's functions directly: Syncthing's GUI and REST API are off, so there's no local
+  port, key or HTTP between them. `EasyConnect` works against the `Syncthing` interface,
+  which the emulator tests also implement with Syncthing's own program as the other phone. Location uses Android's own `LocationManager` proximity
   alerts. Text-to-speech uses whatever engine the phone has. Scanning decodes on the
   device.
 - **Alarms are alarm clocks.** Every ring is scheduled with
@@ -223,9 +227,10 @@ What iOS changes:
   kept as `docs:Gist/<Profile> - <code>` locations, since an iPhone app's container path
   changes between installs. A folder picked in Files can stand in for manual connections
   (a security-scoped bookmark).
-- **Syncthing is a library**, not a program: `Gistsync.xcframework`, made by CI with
-  gomobile from Syncthing's source and our wrapper `ios/Syncthing/gistsync`, driven through
-  the same REST API as on Android (`ios/SYNCTHING.md`).
+- **Syncthing is a library**, as on Android: `Gistsync.xcframework`, made by CI with
+  gomobile from Syncthing's source and Gist's bridge `shared/syncthing/gistsync`, called
+  directly through `SyncthingAPI` (GistCore) and its `SyncthingBridge`, with the same calls
+  as Android (`ios/SYNCTHING.md`, `shared/syncthing/README.md`).
 - **Background:** iOS doesn't keep apps running, so automatic connections sync while Gist
   is open, for about 20 seconds after, and in background refreshes; places are watched by
   iOS (CLMonitor), and runs by keeping low-accuracy location on.
@@ -241,7 +246,7 @@ What iOS changes:
 | `Comments.swift` | Comments: rows, and their items for your devices and for people |
 | `Backup.swift`, `YAMLCodec.swift`, `JSON.swift`, `JSONText.swift`, `ResultsCSV.swift` | Backups (YAML), JSON in the same key order as Android, the results spreadsheet |
 | `LinkProtocol.swift`, `LinkCrypto.swift`, `LinkFolder.swift`, `Connections.swift`, `Devices.swift`, `DeviceMedia.swift`, `GistFolder.swift` | Sync folders, keys and invites, connections with people, your devices, media between them, the Gist folder |
-| `ConnectFormats.swift`, `EasyConnect.swift`, `SyncthingAPI.swift` | Codes, previews and the "not this one" mark; automatic connections; Syncthing's REST API |
+| `ConnectFormats.swift`, `EasyConnect.swift`, `SyncthingAPI.swift` | Codes, previews and the "not this one" mark; automatic connections; Gist's calls to Syncthing's bridge |
 
 **App** (`ios/Gist`):
 

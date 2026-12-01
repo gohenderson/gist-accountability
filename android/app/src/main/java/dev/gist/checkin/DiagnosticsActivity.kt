@@ -174,7 +174,7 @@ class DiagnosticsActivity : BaseActivity() {
         if (!engine.available) return listOf("Syncthing" to "Not in this build")
         if (!EasyConnect.isOn(this) || !engine.running) return listOf("Syncthing" to "Not running (automatic connections are off)")
         return try {
-            val s = JSONObject(engine.call("GET", "/rest/system/status"))
+            val s = engine.status()
             buildList {
                 add("Syncthing" to "Running")
                 if (s.has("sys")) add("Memory" to mb(s.getLong("sys")))

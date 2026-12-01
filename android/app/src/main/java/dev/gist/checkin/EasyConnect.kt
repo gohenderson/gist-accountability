@@ -99,7 +99,7 @@ object EasyConnect {
     // ---------------------------------------------------------------- Syncthing side
 
     /** Shares folder [folderId] at [path] in [engine] (with nobody yet), for a code to be shown. */
-    fun offerFolder(engine: SyncthingEngine, folderId: String, label: String, path: String) {
+    fun offerFolder(engine: Syncthing, folderId: String, label: String, path: String) {
         File(path).mkdirs()
         engine.shareFolder(folderId, label, path)
     }
@@ -114,12 +114,10 @@ object EasyConnect {
      *
      * Anyone else is left waiting. The ids accepted.
      */
-    fun acceptPending(engine: SyncthingEngine, tag: String, folderId: String): List<String> {
-        val folder = engine.folder(folderId) ?: return emptyList()
+    fun acceptPending(engine: Syncthing, tag: String, folderId: String): List<String> {
+        val sharing = engine.folderDevices()[folderId]?.toSet() ?: return emptyList()
         val newIds = engine.pendingDevices().filterValues { it == tag }.keys.toList()
         newIds.forEach { engine.addDevice(it, tag) }
-        val sharing = folder.optJSONArray("devices")?.let { a -> (0 until a.length()).map { a.getJSONObject(it).getString("deviceID") } }
-            .orEmpty().toSet()
         val known = engine.devices().keys
         val offering = engine.pendingFolders()[folderId].orEmpty().filter { it in known && it !in newIds && it !in sharing }
         val ids = newIds + offering
@@ -132,7 +130,7 @@ object EasyConnect {
      * ([peerId], at [addresses]) and folder [folderId] at [path], shared with it.
      */
     fun joinFolder(
-        engine: SyncthingEngine, peerId: String, folderId: String, label: String, path: String, tag: String,
+        engine: Syncthing, peerId: String, folderId: String, label: String, path: String, tag: String,
         addresses: List<String> = listOf("dynamic"),
     ) {
         File(path).mkdirs()
@@ -210,11 +208,11 @@ object EasyConnect {
     fun setupDir(context: Context, id: String) = File(context.applicationContext.filesDir, "handshake/$id")
 
     /** Makes setup folder [id] with [preview] in it, in [engine], shared with nobody yet. */
-    private fun makeSetup(context: Context, engine: SyncthingEngine, id: String, preview: ConnectPreview) =
+    private fun makeSetup(context: Context, engine: Syncthing, id: String, preview: ConnectPreview) =
         makeSetup(engine, setupDir(context, id), id, preview)
 
     /** Makes setup folder [id] at [dir] with [preview] in it, in [engine], shared with nobody yet. */
-    internal fun makeSetup(engine: SyncthingEngine, dir: File, id: String, preview: ConnectPreview) {
+    internal fun makeSetup(engine: Syncthing, dir: File, id: String, preview: ConnectPreview) {
         dir.deleteRecursively()
         dir.mkdirs()
         File(dir, Handshake.OFFER).writeText(preview.encode())
@@ -222,15 +220,15 @@ object EasyConnect {
     }
 
     /** Drops setup folder [id] from [engine], and its files ([dir]). */
-    private fun dropSetup(context: Context, engine: SyncthingEngine, id: String) = dropSetup(engine, id, setupDir(context, id))
+    private fun dropSetup(context: Context, engine: Syncthing, id: String) = dropSetup(engine, id, setupDir(context, id))
 
-    private fun dropSetup(engine: SyncthingEngine, id: String, dir: File) {
+    private fun dropSetup(engine: Syncthing, id: String, dir: File) {
         runCatching { engine.removeFolder(id) }
         dir.deleteRecursively()
     }
 
     /** Forgets device [id] in [engine] if it shares no folder now. */
-    private fun dropDeviceIfUnused(engine: SyncthingEngine, id: String) = runCatching {
+    private fun dropDeviceIfUnused(engine: Syncthing, id: String) = runCatching {
         if (engine.folderDevices().values.none { id in it }) engine.removeDevice(id)
     }
 
@@ -369,11 +367,11 @@ object EasyConnect {
      * folder only, then acts on its answer: yes, the real folder is shared with it; no, the code
      * is withdrawn. Either way the setup folder goes.
      */
-    internal fun tickOffers(context: Context, engine: SyncthingEngine, dirOf: (String) -> File = { setupDir(context, it) }) {
+    internal fun tickOffers(context: Context, engine: Syncthing, dirOf: (String) -> File = { setupDir(context, it) }) {
         for (o in openOffers(context)) runCatching { tickOffer(context, engine, o, dirOf) }
     }
 
-    private fun tickOffer(context: Context, engine: SyncthingEngine, o: JSONObject, dirOf: (String) -> File) {
+    private fun tickOffer(context: Context, engine: Syncthing, o: JSONObject, dirOf: (String) -> File) {
         val tag = o.getString("tag")
         val folder = o.getString("folder")
         val setup = o.optString("setup")
@@ -421,7 +419,7 @@ object EasyConnect {
         reach(engine, code, setupDir(context, setupId(tag(code.invite.token))))
     }
 
-    internal fun reach(engine: SyncthingEngine, code: Code, dir: File, addresses: List<String> = listOf("dynamic")) {
+    internal fun reach(engine: Syncthing, code: Code, dir: File, addresses: List<String> = listOf("dynamic")) {
         val tag = tag(code.invite.token)
         val id = setupId(tag)
         dir.deleteRecursively()
@@ -448,7 +446,7 @@ object EasyConnect {
         return answer(engine, code, setupDir(context, setupId(tag(code.invite.token))), yes, waitMs) { join(context, code) }
     }
 
-    internal fun answer(engine: SyncthingEngine, code: Code, dir: File, yes: Boolean, waitMs: Long, onYes: () -> Unit): Boolean {
+    internal fun answer(engine: Syncthing, code: Code, dir: File, yes: Boolean, waitMs: Long, onYes: () -> Unit): Boolean {
         val id = setupId(tag(code.invite.token))
         val me = engine.deviceId()
         File(dir, Handshake.answerFile(me))
@@ -485,7 +483,7 @@ object EasyConnect {
      * open codes were shown to, finish a join waiting for its folder, and keep your devices and
      * connections in step.
      */
-    fun tick(context: Context, engine: SyncthingEngine) {
+    fun tick(context: Context, engine: Syncthing) {
         for (p in Profiles.contexts(context)) {
             tickOffers(p, engine)
             finishJoins(p)

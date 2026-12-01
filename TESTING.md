@@ -203,8 +203,11 @@ Connect codes, the Gist folder, diagnostics). They cover:
   - **Appearance:** Light and Dark override the phone's setting.
   - **About:** it opens from the start page and shows the version, Donate and the source
     link.
-- **Automatic connections** (two real Syncthings on the phone standing in for two phones;
-  skipped in builds without Syncthing):
+- **Gist's Syncthing** (`SyncthingTest`): it starts in Gist's process with its GUI and REST
+  API off, keeps its device ID across restarts, won't start a second one, and stops.
+- **Automatic connections** (two real Syncthings on the phone standing in for two phones:
+  Gist's own, in the test's process, and Syncthing's program, `PeerSyncthing`, built by CI
+  into the test APK only; skipped in builds without Syncthing):
   - **Connecting:** a scanned code connects and syncs My devices both ways; only the device
     going by the code's tag is let in.
   - **Yes and no:** yes shares the real folder; no withdraws the code on the other device and
@@ -251,6 +254,28 @@ Connect codes, the Gist folder, diagnostics). They cover:
   changes it still has to read, then Up to date once its receipt says so, and when it was
   last heard from (its newest file's time).
 
+## Syncthing's bridge
+
+Both apps run Syncthing as a library with Gist's bridge (`shared/syncthing/gistsync`). Its Go
+tests (`gistsync_test.go`) run first in Build: Android's **Syncthing for Android** job, on
+Linux, inside Syncthing's source at the release both apps build:
+
+- it starts with its GUI and REST API off, and listens on nothing but its own sync port;
+- usage and crash reports are off; it keeps its device ID across restarts, and refuses a
+  second home while running;
+- every call the apps make (names, devices, folders, options, paths, scans), with bad
+  device IDs refused;
+- two devices: a stock Syncthing program connects, shows up as pending under the name it
+  gives, offers a folder, and files written on each side arrive on the other.
+
+To run them yourself, with Go:
+
+```sh
+git clone --depth 1 --branch "$(cat android/syncthing.version)" https://github.com/syncthing/syncthing _syncthing-src
+cp -R shared/syncthing/gistsync _syncthing-src/ && cd _syncthing-src
+go build -tags noassets -o _peer ./cmd/syncthing && GISTSYNC_PEER=$PWD/_peer go test -tags noassets -v ./gistsync
+```
+
 ## iPhone app
 
 The **Build: iOS** workflow runs on macOS runners for every pull request that touches `ios/`,
@@ -258,8 +283,9 @@ The **Build: iOS** workflow runs on macOS runners for every pull request that to
 `android/syncthing.version` (the same way Build: Android checks what changed first; changes
 to Android or other CI files don't run it):
 
-- **Syncthing for iOS:** builds `Gistsync.xcframework` from Syncthing's source with
-  gomobile (cached by version), for the jobs below.
+- **Syncthing for iOS:** builds `Gistsync.xcframework` from Syncthing's source and the
+  bridge (`shared/syncthing/gistsync`) with gomobile (cached by version, script and
+  bridge), for the jobs below. The bridge's Go tests run in Build: Android's Syncthing job.
 - **Build, unit tests (iOS):** generates the Xcode project, builds the app for the
   simulator with CodeQL watching, then runs GistCore's tests (`ios/GistCore/Tests`).
 - **UI tests (simulator):** `ios/GistUITests`, the app driven like a person would,
@@ -278,7 +304,7 @@ to Android or other CI files don't run it):
   again; About and the results spreadsheet; connections, manual (a code for your device or
   a person, cancelling it, waiting for its folder, confirming with the other side's
   preview, Not this one, a device card saying how far behind it is) and automatic (Syncthing starts in the simulator and shows a QR
-  code for your device and for a person); and Syncthing starting and answering its API. On
+  code for your device and for a person); and Syncthing starting inside Gist and giving its device ID. On
   a failure, the **ios-ui-test-results** artifact has the `.xcresult` bundle (open it in
   Xcode for screenshots of each step) and the log.
 
@@ -317,7 +343,7 @@ The GistCore tests cover:
   "not this one" mark, written by an independent Python script), two people and two devices
   through one folder (and how far behind each device is, when it was last heard from, and
   the profile picture both ways, the later change winning, and starting My devices over), confirming manual codes (the sealed preview, a decline withdrawing the
-  code before the next sync), Syncthing's REST calls (the same JSON as Android's), and
+  code before the next sync), Gist's calls to Syncthing's bridge (what's passed, and how its JSON answers are read), and
   automatic connections step by step against a Syncthing that answers from memory (only the
   tagged device let in, or a device already known that offers the code's setup folder, as
   when two phones connect for a second profile; yes shares the folder, no withdraws the code;

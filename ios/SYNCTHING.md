@@ -6,27 +6,28 @@ first (an experiment, before automatic connections were built on it).
 
 ## How it's built
 
-- **As a library.** iOS doesn't let an app run a program of its own, so instead of Android's
-  `libsyncthing.so` program, Syncthing is linked into Gist: `Gistsync.xcframework`, a static
-  library made with gomobile.
-- **The wrapper** (`ios/Syncthing/gistsync/gistsync.go`) is ours: `Start(home, apiKey, port)`,
-  `Stop()`, `Version()`, `DeviceID()`, `Running()`. It starts Syncthing the way `syncthing
-  serve` does (`cmd/syncthing/main.go`), modelled on Sushitrain's SushitrainCore
-  (github.com/pixelspark/sushitrain, MPL 2.0), but keeps Android's arrangement: Gist talks to
-  Syncthing only through its REST API on 127.0.0.1, with a key made new for each run. So the
-  Swift side (`SyncthingAPI` in GistCore) makes the same calls with the same JSON as
+- **As a library**, the same way Android does it: Syncthing is linked into Gist as
+  `Gistsync.xcframework`, a static library made with gomobile, with Gist's bridge
+  (`shared/syncthing/gistsync`, the same Go package Android uses; see
+  `shared/syncthing/README.md`).
+- **Called directly.** `SyncthingAPI` (GistCore) calls the bridge through its
+  `SyncthingBridge` protocol (`GistsyncBridge` in the app), the same calls as
   `SyncthingEngine.kt`, and `EasyConnect.swift` follows `EasyConnect.kt` call for call.
+  Syncthing's GUI and REST API are off, so nothing listens on the phone between Gist and
+  Syncthing, and there's no plain-HTTP exception in App Transport Security. (Until
+  December 2026 both apps used its REST API on 127.0.0.1 with a key made new for each run.)
 - **Reports off:** usage reports declined (`urAccepted = -1`), crash reports off, no upgrade
   checks (`STNOUPGRADE`, `noupgrade` tag, no releases URL), no Default Folder.
 - **CI** (`.github/workflows/ios.yml`, job "Syncthing for iOS") clones Syncthing at the
-  release in `android/syncthing.version` (the same as Android's), copies the wrapper into its
+  release in `android/syncthing.version` (the same as Android's), copies the bridge into its
   source tree (so it builds with exactly that release's dependencies and replace directives),
-  and runs `gomobile bind` (gomobile pinned in `ios/Syncthing/gomobile.version`) with
-  `.github/scripts/build-syncthing-ios.sh`. The result is cached by Syncthing version and the
-  script, and handed to the app and UI test jobs as the `syncthing-ios` artifact.
+  and runs `gomobile bind` (gomobile pinned in `shared/syncthing/gomobile.version`) with
+  `.github/scripts/build-syncthing-ios.sh`. The result is cached by Syncthing version, the
+  script and the bridge, and handed to the app and UI test jobs as the `syncthing-ios`
+  artifact. The bridge's Go tests run in Build: Android.
 - **The app** builds with it when the project is generated with `GIST_SYNCTHING=YES`
   (`ios/syncthing.yml`: links the framework and `libresolv`, sets the `GIST_SYNCTHING`
-  compile flag, allows local networking for the API, and adds the Local Network usage text).
+  compile flag, and adds the Local Network usage text, for Syncthing finding devices).
   Without it (`xcodegen generate` alone), Gist builds without automatic connections.
 
 ## Automatic connections
@@ -56,7 +57,7 @@ From CI on PR #119 (Syncthing v2.1.7, Go 1.26, gomobile `47699113`, macOS 26 run
 | What | Result |
 |---|---|
 | Builds with gomobile from Syncthing's release source | ✅ about 10 minutes, then cached |
-| Starts inside Gist, and its API answers on 127.0.0.1 | ✅ `testSyncthingStartsAndShowsItsDeviceID` starts it, reads the device ID back through the API, and stops it |
+| Starts inside Gist | ✅ `testSyncthingStartsAndShowsItsDeviceID` starts it, reads the device ID back, and stops it (through the REST API until Dec 2026; through the bridge since) |
 | Gistsync for iPhones (arm64, static, before linking) | 39 MB (simulator slice, arm64 and x86_64: 77 MB) |
 | Gist's program, Release for iPhones | 38 MB (Syncthing is nearly all of it) |
 | Gist.ipa | 13 MB (2.1 MB before) |
@@ -93,6 +94,6 @@ Building notes:
 ## Verdict
 
 **Go**, and built. Syncthing builds for iOS from the same release as Android, starts in a
-fraction of a second inside Gist, and answers the same REST API. The cost is size (Gist.ipa
+fraction of a second inside Gist, and Gist calls it directly through the bridge both apps share. The cost is size (Gist.ipa
 from 2 to 13 MB, accepted) and that it only runs while Gist is open or iOS gives it a
 background refresh. Still to do on real phones: the checks in "Trying it" above.

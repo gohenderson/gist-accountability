@@ -12,6 +12,10 @@ val signingStoreFile: String? = System.getenv("SIGNING_STORE_FILE")
 // Gist, so two copies on one phone can try out connections through a shared folder.
 val peer = findProperty("peer") == "true"
 
+// Syncthing as a library with Gist's bridge (see below), when CI (or you) built it.
+val syncthingAar = rootProject.file("syncthing/gistsync.aar")
+val hasSyncthing = syncthingAar.isFile
+
 android {
     namespace = "dev.gist.checkin"
     compileSdk = 36
@@ -21,13 +25,16 @@ android {
     sourceSets["androidTest"].assets.srcDir("../../shared/backups")
     // Sync test files shared with the iOS app (shared/sync): SyncVectorsTest.
     sourceSets["androidTest"].assets.srcDir("../../shared/sync/files")
-    // Syncthing's program (Easy Connect): built by CI (.github/scripts/build-syncthing.sh) into
-    // android/syncthing/jniLibs/<abi>/. Without it the app still builds, and Easy Connect isn't
-    // offered (the release workflow checks the signed APK has it).
-    sourceSets["main"].jniLibs.srcDir("../syncthing/jniLibs")
+    // Syncthing (automatic connections): Gist's bridge with Syncthing in it, a library built by
+    // CI (.github/scripts/build-syncthing.sh) at android/syncthing/gistsync.aar and run in Gist's
+    // own process. Without it the app still builds, against a stand-in (src/nosyncthing), and
+    // automatic connections aren't offered (the release workflow checks the signed APK has it).
+    if (!hasSyncthing) sourceSets["main"].java.srcDir("src/nosyncthing/java")
+    // Syncthing's own program, for the emulator tests only (the other phone): in the test APK.
+    sourceSets["androidTest"].jniLibs.srcDir("../syncthing/peer")
 
-    // Unpacked on install (not run from inside the APK): Android only lets an app run a
-    // program from its native library folder.
+    // Native libraries unpacked on install: the tests run Syncthing's program (above) from the
+    // test APK's native library folder, the only place Android lets an app run a program from.
     packaging {
         jniLibs {
             useLegacyPackaging = true
@@ -105,6 +112,9 @@ dependencies {
     // A small pure-Java library, no network access, no Google Play services: ZXing's barcode
     // decoder (Apache-2.0, https://github.com/zxing/zxing) for scanning.
     implementation("com.google.zxing:core:3.5.4")
+    // Syncthing (MPL-2.0, https://syncthing.net) with Gist's bridge, for automatic connections:
+    // gomobile's library (libgojni.so and its Java), built from Syncthing's source by CI.
+    if (hasSyncthing) implementation(files(syncthingAar))
 
     // Test-only libraries: used to build and run the tests, never included in the app APK.
     testImplementation("junit:junit:4.13.2")

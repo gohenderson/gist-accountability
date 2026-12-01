@@ -143,7 +143,7 @@ public final class EasyConnect {
         guard let folder = try await api.folder(folderId) else { return [] }
         let newIds = try await api.pendingDevices().filter { $0.value == tag }.keys.sorted()
         for id in newIds { try await api.addDevice(id, name: tag) }
-        let sharing = Set((folder.array("devices") ?? []).compactMap { $0.objectValue?.string("deviceID") })
+        let sharing = Set(folder)
         let known = Set(try await api.devices().keys)
         let offering = (try await api.pendingFolders()[folderId] ?? []).sorted()
             .filter { known.contains($0) && !newIds.contains($0) && !sharing.contains($0) }

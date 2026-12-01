@@ -12,8 +12,6 @@ targets:
         OTHER_LDFLAGS: $(inherited) -lresolv
     info:
       properties:
-        # Syncthing's API is on 127.0.0.1 (plain HTTP, only there), and it finds devices on
-        # the same network itself.
-        NSAppTransportSecurity:
-          NSAllowsLocalNetworking: true
+        # Syncthing finds devices on the same network itself, and connects to them directly.
+        # (Gist calls it directly, in its own process: no local API, so no plain-HTTP exception.)
         NSLocalNetworkUsageDescription: Gist's automatic connections find your other devices on the same Wi-Fi, and connect to them directly.
