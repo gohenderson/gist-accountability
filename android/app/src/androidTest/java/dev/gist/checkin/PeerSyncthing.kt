@@ -161,8 +161,24 @@ class PeerSyncthing(context: Context, val home: File) : Syncthing {
         .filter { it.isFile }
         .joinToString(" | ") { f -> f.readLines().takeLast(lines).joinToString(" / ") }
 
-    /** One REST call over the Unix socket (HTTP/1.1, one request per connection); its body. */
+    /**
+     * One REST call over the Unix socket (HTTP/1.1, one request per connection); its body. A
+     * connection dropped before the answer (now and then, as the program is busy) is tried
+     * again.
+     */
     fun call(method: String, path: String, body: String? = null): String {
+        var attempt = 0
+        while (true) {
+            try {
+                return once(method, path, body)
+            } catch (e: java.io.IOException) {
+                if (++attempt >= 4) throw e
+                Thread.sleep(250L * attempt)
+            }
+        }
+    }
+
+    private fun once(method: String, path: String, body: String?): String {
         LocalSocket().use { s ->
             s.connect(LocalSocketAddress(socket.path, LocalSocketAddress.Namespace.FILESYSTEM))
             s.soTimeout = 10_000
