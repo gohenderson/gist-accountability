@@ -254,8 +254,9 @@ Connect codes, the Gist folder, diagnostics). They cover:
 ## iPhone app
 
 The **Build: iOS** workflow runs on macOS runners for every pull request that touches `ios/`,
-`shared/`, `.github/` or `android/syncthing.version` (the same way Build: Android checks
-what changed first):
+`shared/`, its own workflow (`ios.yml`), the iOS Syncthing build script or
+`android/syncthing.version` (the same way Build: Android checks what changed first; changes
+to Android or other CI files don't run it):
 
 - **Syncthing for iOS:** builds `Gistsync.xcframework` from Syncthing's source with
   gomobile (cached by version), for the jobs below.

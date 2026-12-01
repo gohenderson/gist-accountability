@@ -12,8 +12,8 @@ name: "Build: iOS"
 # Releasing (the .ipa) and screenshots are in Release: iOS and Screenshots: iOS.
 
 # Runs on pull requests (before merging), not on pushes to main; only the changes job runs
-# when nothing iOS-related changed. Weekly, on main, it builds the app with CodeQL and runs
-# the unit tests, so new CodeQL checks reach code that hasn't changed. Release: iOS calls it
+# when nothing the iPhone app is built from changed. Weekly, on main, it builds the app with
+# CodeQL and runs the unit tests, so new CodeQL checks reach code that hasn't changed. Release: iOS calls it
 # to build and test the commit it releases.
 on:
   pull_request:
@@ -61,7 +61,10 @@ jobs:
           fi
           files="$(git diff --name-only "$BASE"...HEAD)"
           echo "$files"
-          if grep -qE '^(ios/|shared/|\.github/|android/syncthing\.version$)' <<< "$files"; then
+          # Only what the iPhone app is built and tested from: its code, the shared formats,
+          # this workflow, its Syncthing build, and Syncthing's version. Not Android's
+          # workflows or other CI files (Release: iOS and Screenshots: iOS run when used).
+          if grep -qE '^(ios/|shared/|\.github/workflows/ios\.yml$|\.github/scripts/build-syncthing-ios\.sh$|android/syncthing\.version$)' <<< "$files"; then
             echo "ios=true" >> "$GITHUB_OUTPUT"
           else
             echo "ios=false" >> "$GITHUB_OUTPUT"
