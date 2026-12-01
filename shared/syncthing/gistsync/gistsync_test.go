@@ -135,7 +135,7 @@ func TestNotRunning(t *testing.T) {
 
 func TestStartsWithoutAnAPIAndKeepsItsIdentity(t *testing.T) {
 	home := t.TempDir()
-	must(t, Start(home, t.TempDir()))
+	must(t, Start(home, os.TempDir()))
 	defer Stop()
 	if !Running() || Home() != filepath.Clean(home) {
 		t.Fatalf("running %v at %q", Running(), Home())
@@ -144,8 +144,8 @@ func TestStartsWithoutAnAPIAndKeepsItsIdentity(t *testing.T) {
 	if len(id) != 63 {
 		t.Fatalf("device ID %q", id)
 	}
-	if !strings.HasPrefix(Version(), "v") {
-		t.Fatalf("version %q", Version())
+	if Version() == "" {
+		t.Fatal("no version") // "v2.1.7" when built with the release's -ldflags; "unknown-dev" in tests
 	}
 
 	// No GUI or REST API: the only thing it listens on is its own sync port.
@@ -196,7 +196,7 @@ func TestStartsWithoutAnAPIAndKeepsItsIdentity(t *testing.T) {
 }
 
 func TestConfiguration(t *testing.T) {
-	must(t, Start(t.TempDir(), t.TempDir()))
+	must(t, Start(t.TempDir(), os.TempDir()))
 	defer Stop()
 	must(t, SetOptions(localOnly(freePort(t))))
 	me := DeviceID()
@@ -327,7 +327,7 @@ func TestTwoDevicesSync(t *testing.T) {
 	json.Unmarshal(p.call(t, "GET", "/rest/system/status", "", false), &status)
 	peerID, _ := status["myID"].(string)
 
-	must(t, Start(t.TempDir(), t.TempDir()))
+	must(t, Start(t.TempDir(), os.TempDir()))
 	defer Stop()
 	myPort := freePort(t)
 	must(t, SetOptions(localOnly(myPort)))
