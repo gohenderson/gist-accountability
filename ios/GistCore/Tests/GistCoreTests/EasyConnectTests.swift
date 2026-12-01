@@ -1,11 +1,11 @@
 import XCTest
 @testable import GistCore
 
-/// Automatic connections, against a Syncthing that answers its REST API from memory: the steps
-/// Android's EasyConnectTest checks, with the same names and files.
+/// Automatic connections, against a Syncthing that answers its bridge's calls from memory: the
+/// steps Android's EasyConnectTest checks, with the same names and files.
 final class EasyConnectTests: XCTestCase {
-    /// Syncthing's configuration, in memory, behind its REST API.
-    final class FakeSyncthing: @unchecked Sendable {
+    /// Syncthing's configuration, in memory, behind the bridge's calls (as gistsync answers them).
+    final class FakeSyncthing: SyncthingBridge, @unchecked Sendable {
         let me: String
         var name = ""
         var devices: [String: String] = [:]
@@ -15,76 +15,56 @@ final class EasyConnectTests: XCTestCase {
         var pendingFolders: [String: [String]] = [:]
         var connected: Set<String> = []
         var completion: Double = 100
-        var calls: [String] = []
 
         init(_ me: String) { self.me = me }
 
-        var api: SyncthingAPI { SyncthingAPI { m, p, b in self.answer(m, p, b.flatMap { JSONText.object($0) }) } }
+        var api: SyncthingAPI { SyncthingAPI(bridge: self) }
 
-        func answer(_ method: String, _ full: String, _ body: JSONObject?) -> (Int, Data) {
-            calls.append("\(method) \(full)")
-            let path = String(full.split(separator: "?").first ?? "")
-            func ok(_ j: JSON = .object(JSONObject())) -> (Int, Data) { (200, Data(JSONText.string(j).utf8)) }
-            let parts = path.split(separator: "/").map(String.init)
-            switch (method, path) {
-            case ("GET", "/rest/system/status"): return ok(.object(JSONObject([("myID", .string(me))])))
-            case ("GET", "/rest/system/connections"):
-                return ok(.object(JSONObject([("connections", .object(JSONObject(connected.sorted().map {
-                    ($0, .object(JSONObject([("connected", .bool(true))])))
-                })))])))
-            case ("GET", "/rest/cluster/pending/devices"):
-                return ok(.object(JSONObject(pending.keys.sorted().map { ($0, .object(JSONObject([("name", .string(pending[$0]!))]))) })))
-            case ("GET", "/rest/config/folders"):
-                return ok(.array(folders.keys.sorted().map { id in
-                    .object(JSONObject([("id", .string(id)), ("path", .string(folders[id]!.path)),
-                                        ("devices", .array(folders[id]!.devices.map { .object(JSONObject([("deviceID", .string($0))])) }))]))
-                }))
-            case ("GET", "/rest/config/devices"):
-                return ok(.array(devices.keys.sorted().map { .object(JSONObject([("deviceID", .string($0)), ("name", .string(devices[$0]!))])) }))
-            case ("GET", "/rest/cluster/pending/folders"):
-                return ok(.object(JSONObject(pendingFolders.keys.sorted().map { id in
-                    (id, .object(JSONObject([("offeredBy", .object(JSONObject(pendingFolders[id]!.map { ($0, .object(JSONObject())) })))])))
-                })))
-            case ("GET", "/rest/db/completion"): return ok(.object(JSONObject([("completion", .double(completion))])))
-            case ("POST", "/rest/db/scan"): return ok()
-            default: break
-            }
-            if parts.count == 4, parts[1] == "config", parts[2] == "devices" {
-                let id = parts[3]
-                switch method {
-                case "PATCH" where id == me: name = body?.string("name") ?? name; return ok()
-                case "PUT":
-                    devices[id] = body?.string("name") ?? ""
-                    pending[id] = nil
-                    return ok()
-                case "DELETE": devices[id] = nil; return ok()
-                default: break
-                }
-            }
-            if parts.count == 4, parts[1] == "config", parts[2] == "folders" {
-                let id = parts[3]
-                let list = (body?.array("devices") ?? []).compactMap { $0.objectValue?.string("deviceID") }
-                switch method {
-                case "GET":
-                    guard let f = folders[id] else { return (404, Data("No folder with given ID".utf8)) }
-                    return ok(.object(JSONObject([("id", .string(id)), ("path", .string(f.path)),
-                                                  ("devices", .array(f.devices.map { .object(JSONObject([("deviceID", .string($0))])) }))])))
-                case "PUT": folders[id] = (body?.string("path") ?? "", list); return ok()
-                case "PATCH":
-                    guard var f = folders[id] else { return (404, Data()) }
-                    if body?.has("devices") == true {
-                        f.devices = list
-                        pendingFolders[id] = pendingFolders[id]?.filter { !list.contains($0) }
-                    }
-                    if let p = body?.string("path"), !p.isEmpty { f.path = p }
-                    folders[id] = f
-                    return ok()
-                case "DELETE": folders[id] = nil; return ok()
-                default: break
-                }
-            }
-            return (404, Data("no route".utf8))
+        private func text(_ j: JSON) -> String { JSONText.string(j) }
+        private func list(_ s: String) -> [String] { ((try? JSONText.parse(s))?.arrayValue ?? []).compactMap { $0.stringValue } }
+
+        func deviceID() throws -> String { me }
+        func version() -> String { "v2.1.7" }
+        func status() throws -> String { #"{"sys":1,"alloc":1,"goroutines":1,"uptime":1}"# }
+        func setOptions(_ changes: String) throws {}
+        func setName(_ name: String) throws { self.name = name }
+        func devices() throws -> String {
+            text(.object(JSONObject(devices.keys.sorted().map { ($0, .string(devices[$0]!)) })))
         }
+        func addDevice(_ id: String, name: String, addresses: String) throws {
+            devices[id] = name
+            pending[id] = nil
+        }
+        func removeDevice(_ id: String) throws { devices[id] = nil }
+        func folders() throws -> String {
+            text(.object(JSONObject(folders.keys.sorted().map { id in
+                (id, .object(JSONObject([("label", .string("")), ("path", .string(folders[id]!.path)),
+                                         ("devices", .array(folders[id]!.devices.map { .string($0) }))])))
+            })))
+        }
+        func shareFolder(_ id: String, label: String, path: String, devices: String) throws {
+            let add = list(devices)
+            if var f = folders[id] {
+                for d in add where !f.devices.contains(d) { f.devices.append(d) }
+                folders[id] = f
+            } else {
+                var all: [String] = []
+                for d in add where !all.contains(d) { all.append(d) }
+                folders[id] = (path, all)
+            }
+            pendingFolders[id] = pendingFolders[id]?.filter { !(folders[id]?.devices.contains($0) ?? false) }
+        }
+        func setFolderPath(_ id: String, path: String) throws { folders[id]?.path = path }
+        func removeFolder(_ id: String) throws { folders[id] = nil }
+        func pendingDevices() throws -> String {
+            text(.object(JSONObject(pending.keys.sorted().map { ($0, .string(pending[$0]!)) })))
+        }
+        func pendingFolders() throws -> String {
+            text(.object(JSONObject(pendingFolders.keys.sorted().map { ($0, .array(pendingFolders[$0]!.map { .string($0) })) })))
+        }
+        func connected() throws -> String { text(.array(connected.sorted().map { .string($0) })) }
+        func completion(_ folder: String, device: String) throws -> String { text(.double(completion)) }
+        func scan(_ folder: String) throws {}
     }
 
     private var dir: URL!

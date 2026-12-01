@@ -1,46 +1,111 @@
 package dev.gist.checkin
 
 import android.content.Context
+import gistsync.Gistsync
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
-import java.net.HttpURLConnection
-import java.net.ServerSocket
-import java.net.URL
-import java.security.SecureRandom
-import java.util.concurrent.TimeUnit
 
 /**
- * Syncthing inside Gist, for Easy Connect.
+ * What automatic connections ([EasyConnect]) ask of Syncthing. Gist's is [SyncthingEngine];
+ * the emulator tests also drive Syncthing's own program, as the other phone.
  *
- * Syncthing's own program (built for Android by CI, .github/scripts/build-syncthing.sh) is
- * installed with the app as libsyncthing.so in its native library folder, the one place
- * Android lets an app run a program from. Gist runs it as a separate process with its own
- * folder (files/syncthing: its keys, settings and database), and talks to it only through its
- * REST API on 127.0.0.1 with a random key made for that run. Which folders it shares, with
- * which devices, is up to [EasyConnect].
+ * Calls block: call them off the main thread.
+ */
+interface Syncthing {
+    /** Whether this build has Syncthing (CI's builds do; release builds for 64-bit ARM phones). */
+    val available: Boolean
+    val running: Boolean
+
+    /** Starts it (if it isn't running) and returns once it has. */
+    fun start()
+
+    /** Shuts it down, if it's running. */
+    fun stop()
+
+    /** This device's Syncthing ID (what another device adds to reach it). */
+    fun deviceId(): String
+
+    /** Syncthing's version, e.g. "v2.1.7". */
+    fun version(): String
+
+    /** Changes the options named in [changes] (the keys of Syncthing's config options), e.g. listen addresses. */
+    fun setOptions(changes: JSONObject)
+
+    /** Names this device (what other devices see while it waits to be accepted). */
+    fun setName(name: String)
+
+    /** The devices it knows: id → name. */
+    fun devices(): Map<String, String>
+
+    /** Adds (or replaces) device [id], reached at [addresses] ("dynamic": found by discovery). */
+    fun addDevice(id: String, name: String, addresses: List<String> = listOf("dynamic"))
+
+    /** Forgets device [id]. */
+    fun removeDevice(id: String)
+
+    /**
+     * Adds folder [id] at [path] (send and receive), shared with [devices], or adds [devices]
+     * to it if it's there already (keeping the ones it has).
+     */
+    fun shareFolder(id: String, label: String, path: String, devices: List<String> = emptyList())
+
+    /** Stops sharing folder [id] (its files stay where they are). */
+    fun removeFolder(id: String)
+
+    /** Each folder's devices (other than this one): folder id → device ids. */
+    fun folderDevices(): Map<String, List<String>>
+
+    /** Devices that tried to connect and aren't known yet: id → the name they gave. */
+    fun pendingDevices(): Map<String, String>
+
+    /** Folders known devices offer that aren't shared with them here (yet): folder id → device ids. */
+    fun pendingFolders(): Map<String, List<String>>
+
+    /** The devices it's connected to right now. */
+    fun connected(): Set<String>
+
+    /** How much of folder [folder] device [device] has of ours, 0 to 100. */
+    fun completion(folder: String, device: String): Double
+
+    /** Asks it to look at folder [id] now (rather than when it next notices a change). */
+    fun scan(id: String)
+
+    /** The end of its log, for saying what went wrong. */
+    fun tail(lines: Int = 20): String
+}
+
+/**
+ * Syncthing inside Gist, for automatic connections.
  *
- * Calls block (network and process waits): call them off the main thread.
+ * Syncthing is linked into the app as a library with Gist's bridge (`gistsync`, in
+ * shared/syncthing; built by CI, .github/scripts/build-syncthing.sh, into libgojni.so) and runs
+ * in Gist's own process, as on the iPhone. Gist calls the bridge's functions directly:
+ * Syncthing's web GUI and REST API are off, so nothing listens on the phone for Gist to talk to.
+ * It keeps its keys, settings and database in [home] (files/syncthing). Which folders it shares,
+ * with which devices, is up to [EasyConnect].
+ *
+ * There's one Syncthing per process: [start] fails while another [home] is running.
  */
 class SyncthingEngine(
     context: Context,
-    /** Its own folder: keys, settings, database (tests run a second one elsewhere). */
+    /** Its own folder: keys, settings, database. */
     val home: File = File(context.applicationContext.filesDir, "syncthing"),
-) {
+) : Syncthing {
     private val app = context.applicationContext
-    val binary = File(app.applicationInfo.nativeLibraryDir, "libsyncthing.so")
-    val log = File(home, "syncthing.log")
 
-    private var process: Process? = null
-    /** Where its API listens on 127.0.0.1 this run. */
-    var port = 0
-        private set
-    private var apiKey = ""
+    /** The library Syncthing is in (its size, for Settings). */
+    val library = File(app.applicationInfo.nativeLibraryDir, "libgojni.so")
 
-    /** Whether this build has Syncthing (CI's builds do; release builds for 64-bit ARM phones). */
-    val available: Boolean get() = binary.isFile
+    /**
+     * Whether this build has Syncthing: its library is installed (it's unpacked on install).
+     * Checked without loading it, so Syncthing's code stays out of memory until it's started.
+     */
+    override val available: Boolean get() = library.isFile
 
-    val running: Boolean get() = process?.isAlive == true
+    /** Whether Syncthing runs here, for this [home]. */
+    override val running: Boolean
+        get() = loaded && Gistsync.running() && Gistsync.home() == home.canonicalFile.path
 
     /**
      * Whether Android lets Gist use the network at all. Some phones (GrapheneOS's Network
@@ -56,218 +121,75 @@ class SyncthingEngine(
         false
     }
 
-    /**
-     * Starts Syncthing and waits (up to [timeoutMs]) until its API answers. Its GUI and API
-     * listen only on 127.0.0.1, on a free port, with a key only this run knows.
-     */
     @Synchronized
-    fun start(timeoutMs: Long = 60_000) {
+    override fun start() {
         if (running) return
         check(available) { "This build doesn't include Syncthing" }
         home.mkdirs()
-        port = ServerSocket(0).use { it.localPort }
-        apiKey = ByteArray(24).also { SecureRandom().nextBytes(it) }.joinToString("") { "%02x".format(it) }
-        val pb = ProcessBuilder(
-            binary.path, "serve",
-            "--home=${home.path}",
-            "--gui-address=http://127.0.0.1:$port",
-            "--gui-apikey=$apiKey",
-            "--no-browser", "--no-restart", "--no-upgrade",
-            "--log-file=${log.path}",
-        ).redirectErrorStream(true).redirectOutput(File(home, "stdout.log"))
-        pb.environment().apply {
-            put("HOME", home.path)
-            put("TMPDIR", app.cacheDir.path)
-            put("STNODEFAULTFOLDER", "1") // no "Default Folder" in Sync: Gist adds what it shares
-            put("STNOUPGRADE", "1")
-        }
-        process = pb.start()
-        val end = System.currentTimeMillis() + timeoutMs
-        var last: Throwable? = null
-        while (System.currentTimeMillis() < end) {
-            if (!running) throw IllegalStateException("Syncthing exited (${process?.exitValue()}): ${tail()}")
-            val answer = runCatching { ping() }
-            if (answer.getOrDefault(false)) {
-                noReports()
-                return
-            }
-            last = answer.exceptionOrNull() ?: last
-            Thread.sleep(250)
-        }
-        stop()
-        throw IllegalStateException("Syncthing didn't answer within ${timeoutMs / 1000} s (last: $last): ${tail()}")
+        loaded = true
+        Gistsync.start(home.canonicalFile.path, app.cacheDir.path)
     }
 
-    /** Asks Syncthing to shut down, and makes sure it has (up to [timeoutMs]). */
     @Synchronized
-    fun stop(timeoutMs: Long = 15_000) {
-        val p = process ?: return
-        if (p.isAlive) {
-            runCatching { call("POST", "/rest/system/shutdown") }
-            if (!p.waitFor(timeoutMs, TimeUnit.MILLISECONDS)) {
-                p.destroy()
-                if (!p.waitFor(3, TimeUnit.SECONDS)) p.destroyForcibly()
-            }
-        }
-        process = null
+    override fun stop() {
+        if (running) Gistsync.stop()
     }
 
-    /**
-     * Syncthing sends nothing about you to anyone: no usage reports (declined, so it doesn't
-     * ask) and no crash reports. Its connections are only to devices you've added, through
-     * Syncthing's discovery and relay servers when they aren't on your network.
-     */
-    private fun noReports() {
-        runCatching { setOptions(JSONObject().put("urAccepted", -1).put("crashReportingEnabled", false)) }
+    override fun deviceId(): String = Gistsync.deviceID().ifEmpty { throw IllegalStateException("Syncthing isn't running") }
+
+    override fun version(): String = Gistsync.version().also { loaded = true }
+
+    /** Syncthing's memory and uptime: sys, alloc (bytes), goroutines, uptime (seconds). */
+    fun status(): JSONObject = JSONObject(Gistsync.status())
+
+    override fun setOptions(changes: JSONObject) = Gistsync.setOptions(changes.toString())
+
+    override fun setName(name: String) = Gistsync.setName(name)
+
+    override fun devices(): Map<String, String> = strings(JSONObject(Gistsync.devices()))
+
+    override fun addDevice(id: String, name: String, addresses: List<String>) =
+        Gistsync.addDevice(id, name, JSONArray(addresses).toString())
+
+    override fun removeDevice(id: String) = Gistsync.removeDevice(id)
+
+    override fun shareFolder(id: String, label: String, path: String, devices: List<String>) =
+        Gistsync.shareFolder(id, label, path, JSONArray(devices).toString())
+
+    override fun removeFolder(id: String) = Gistsync.removeFolder(id)
+
+    override fun folderDevices(): Map<String, List<String>> = JSONObject(Gistsync.folders()).let { o ->
+        o.keys().asSequence().associateWith { list(o.getJSONObject(it).optJSONArray("devices")) }
     }
 
-    fun ping(): Boolean = JSONObject(call("GET", "/rest/system/ping")).optString("ping") == "pong"
+    override fun pendingDevices(): Map<String, String> = strings(JSONObject(Gistsync.pendingDevices()))
 
-    /** This device's Syncthing ID (what another device adds to reach it). */
-    fun deviceId(): String = JSONObject(call("GET", "/rest/system/status")).getString("myID")
-
-    /** Syncthing's version, e.g. "v2.1.7". */
-    fun version(): String = JSONObject(call("GET", "/rest/system/version")).getString("version")
-
-    // ------------------------------------------------------------ configuration
-
-    /** Changes its options (a JSON object of the ones to change), e.g. listen addresses. */
-    fun setOptions(changes: JSONObject) {
-        call("PATCH", "/rest/config/options", changes.toString())
+    override fun pendingFolders(): Map<String, List<String>> = JSONObject(Gistsync.pendingFolders()).let { o ->
+        o.keys().asSequence().associateWith { list(o.optJSONArray(it)) }
     }
 
-    /** Names this device (what other devices see while it waits to be accepted). */
-    fun setName(name: String) {
-        call("PATCH", "/rest/config/devices/${deviceId()}", JSONObject().put("name", name).toString())
-    }
+    override fun connected(): Set<String> = list(JSONArray(Gistsync.connected())).toSet()
 
-    /** The devices it knows: id → name. */
-    fun devices(): Map<String, String> = JSONArray(call("GET", "/rest/config/devices")).let { a ->
-        (0 until a.length()).map { a.getJSONObject(it) }.associate { it.getString("deviceID") to it.optString("name") }
-    }
+    override fun completion(folder: String, device: String): Double = Gistsync.completion(folder, device).toDouble()
 
-    /** Adds (or replaces) device [id], reached at [addresses] ("dynamic": found by discovery). */
-    fun addDevice(id: String, name: String, addresses: List<String> = listOf("dynamic")) {
-        call("PUT", "/rest/config/devices/$id", JSONObject()
-            .put("deviceID", id)
-            .put("name", name)
-            .put("addresses", JSONArray(addresses))
-            .put("autoAcceptFolders", false)
-            .toString())
-    }
+    override fun scan(id: String) = Gistsync.scan(id)
 
-    /** Folder [id]'s settings, or null if it hasn't got it. */
-    fun folder(id: String): JSONObject? = try {
-        JSONObject(call("GET", "/rest/config/folders/$id"))
-    } catch (e: IllegalStateException) {
-        if (e.message?.contains("HTTP 404") == true) null else throw e
-    }
-
-    /**
-     * Adds folder [id] at [path] (send and receive), shared with [devices], or adds [devices]
-     * to it if it's there already (keeping the ones it has).
-     */
-    fun shareFolder(id: String, label: String, path: String, devices: List<String> = emptyList()) {
-        val existing = folder(id)
-        val have = existing?.optJSONArray("devices")?.let { a -> (0 until a.length()).map { a.getJSONObject(it).getString("deviceID") } }
-            ?: emptyList()
-        val all = (have + devices).distinct()
-        val list = JSONArray(all.map { JSONObject().put("deviceID", it) })
-        if (existing != null) {
-            call("PATCH", "/rest/config/folders/$id", JSONObject().put("devices", list).toString())
-        } else {
-            call("PUT", "/rest/config/folders/$id", JSONObject()
-                .put("id", id)
-                .put("label", label)
-                .put("path", path)
-                .put("type", "sendreceive")
-                .put("devices", list)
-                .put("fsWatcherEnabled", true)
-                .put("rescanIntervalS", 60)
-                .toString())
-        }
-    }
-
-    /** Stops sharing folder [id] (its files stay where they are). */
-    fun removeFolder(id: String) {
-        call("DELETE", "/rest/config/folders/$id")
-    }
-
-    /** Forgets device [id]. */
-    fun removeDevice(id: String) {
-        call("DELETE", "/rest/config/devices/$id")
-    }
-
-    /** Each folder's devices: folder id → device ids. */
-    fun folderDevices(): Map<String, List<String>> = JSONArray(call("GET", "/rest/config/folders")).let { a ->
-        (0 until a.length()).map { a.getJSONObject(it) }.associate { f ->
-            val d = f.optJSONArray("devices") ?: JSONArray()
-            f.getString("id") to (0 until d.length()).map { d.getJSONObject(it).getString("deviceID") }
-        }
-    }
-
-    /** Devices that tried to connect and aren't known yet: id → the name they gave. */
-    fun pendingDevices(): Map<String, String> = JSONObject(call("GET", "/rest/cluster/pending/devices")).let { o ->
-        o.keys().asSequence().associateWith { o.optJSONObject(it)?.optString("name").orEmpty() }
-    }
-
-    /**
-     * Folders other devices offer that aren't shared with them here (yet): folder id → the ids of
-     * the devices offering it.
-     */
-    fun pendingFolders(): Map<String, List<String>> = JSONObject(call("GET", "/rest/cluster/pending/folders")).let { o ->
-        o.keys().asSequence().associateWith { id ->
-            o.optJSONObject(id)?.optJSONObject("offeredBy")?.keys()?.asSequence()?.toList().orEmpty()
-        }
-    }
-
-    /** The devices it's connected to right now. */
-    fun connected(): Set<String> = JSONObject(call("GET", "/rest/system/connections")).optJSONObject("connections")?.let { o ->
-        o.keys().asSequence().filter { o.optJSONObject(it)?.optBoolean("connected") == true }.toSet()
-    } ?: emptySet()
-
-    /** Asks it to look at folder [id] now (rather than when it next notices a change). */
-    /** How much of folder [folder] device [device] has of ours, 0 to 100. */
-    fun completion(folder: String, device: String): Double =
-        JSONObject(call("GET", "/rest/db/completion?folder=$folder&device=$device")).optDouble("completion", 0.0)
-
-    fun scan(id: String) {
-        call("POST", "/rest/db/scan?folder=$id")
-    }
-
-    /** A REST API call; its response body. */
-    fun call(method: String, path: String, body: String? = null): String {
-        val c = URL("http://127.0.0.1:$port$path").openConnection() as HttpURLConnection
-        try {
-            c.requestMethod = method
-            c.connectTimeout = 2_000
-            c.readTimeout = 10_000
-            c.setRequestProperty("X-API-Key", apiKey)
-            if (body != null) {
-                c.doOutput = true
-                c.setRequestProperty("Content-Type", "application/json")
-                c.outputStream.use { it.write(body.toByteArray()) }
-            }
-            val code = c.responseCode
-            val text = (if (code in 200..299) c.inputStream else c.errorStream)?.use { it.readBytes().decodeToString() }.orEmpty()
-            if (code !in 200..299) throw IllegalStateException("Syncthing $method $path: HTTP $code $text")
-            return text
-        } finally {
-            c.disconnect()
-        }
-    }
+    override fun tail(lines: Int): String = if (loaded) Gistsync.recentLog(lines.toLong()) else ""
 
     companion object {
+        /** Whether Syncthing's library has been loaded in this process (by a start). */
+        @Volatile
+        private var loaded = false
+
         @Volatile
         private var shared: SyncthingEngine? = null
 
         /** The app's one engine (Syncthing runs once per device, whatever the screen). */
         fun shared(context: Context): SyncthingEngine =
             shared ?: synchronized(this) { shared ?: SyncthingEngine(context).also { shared = it } }
-    }
 
-    /** The end of Syncthing's output, for saying why it didn't start. */
-    fun tail(lines: Int = 20): String = listOf(File(home, "stdout.log"), log)
-        .filter { it.isFile }
-        .joinToString(" | ") { f -> f.readLines().takeLast(lines).joinToString(" / ") }
+        private fun strings(o: JSONObject): Map<String, String> = o.keys().asSequence().associateWith { o.optString(it) }
+
+        private fun list(a: JSONArray?): List<String> = a?.let { (0 until it.length()).map { i -> it.getString(i) } }.orEmpty()
+    }
 }

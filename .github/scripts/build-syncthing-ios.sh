@@ -1,24 +1,25 @@
 #!/usr/bin/env bash
-# Builds Syncthing for the iPhone app: Gistsync.xcframework, a static library with Gist's small
-# wrapper (ios/Syncthing/gistsync) and Syncthing in it, for iPhones and the simulator.
+# Builds Syncthing for the iPhone app: Gistsync.xcframework, a static library with Gist's bridge
+# (shared/syncthing/gistsync, the same one Android uses) and Syncthing in it, for iPhones and the
+# simulator.
 #
 #   build-syncthing-ios.sh <syncthing source> <out dir>
 #
-# iOS doesn't let an app run a program of its own (Android's build-syncthing.sh makes one), so
-# Syncthing goes in as a library, made with gomobile. The wrapper is copied into Syncthing's own
+# Syncthing goes in as a library, made with gomobile, as on Android (build-syncthing.sh, which
+# also runs the bridge's Go tests). The bridge is copied into Syncthing's own
 # source and built there, so it uses exactly that release's dependencies (and the replace
 # directives in its go.mod). Needs macOS with Xcode, and Go (the version in Syncthing's go.mod).
-# gomobile is pinned to the commit in ios/Syncthing/gomobile.version.
+# gomobile is pinned to the commit in shared/syncthing/gomobile.version.
 set -euo pipefail
 
 repo="$(cd "$(dirname "$0")/../.." && pwd)"
 src="$(cd "$1" && pwd)"
 out="$(mkdir -p "$2" && cd "$2" && pwd)"
 version="$(git -C "$src" describe --tags --exact-match 2>/dev/null || echo unknown-dev)"
-mobile="$(tr -d '[:space:]' < "$repo/ios/Syncthing/gomobile.version")"
+mobile="$(tr -d '[:space:]' < "$repo/shared/syncthing/gomobile.version")"
 
 rm -rf "$src/gistsync"
-cp -R "$repo/ios/Syncthing/gistsync" "$src/gistsync"
+cp -R "$repo/shared/syncthing/gistsync" "$src/gistsync"
 
 cd "$src"
 export PATH="$(go env GOPATH)/bin:$PATH"

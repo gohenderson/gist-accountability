@@ -2,16 +2,15 @@ import Darwin
 import Foundation
 import GistCore
 import Observation
-import Security
 #if GIST_SYNCTHING
 import Gistsync
 #endif
 
-/// Syncthing inside Gist, for automatic connections (phase 5: an experiment; see
-/// ios/SYNCTHING.md). iOS doesn't let an app run a program of its own, so Syncthing is linked
-/// in as a library (Gistsync.xcframework, built by CI from Syncthing's source) and runs in
-/// Gist's own process, only while Gist is open. As on Android, Gist talks to it only through
-/// its REST API on 127.0.0.1, with a key made new for each run ([api]).
+/// Syncthing inside Gist, for automatic connections (see ios/SYNCTHING.md). Syncthing is linked
+/// in as a library with Gist's bridge (Gistsync.xcframework, built by CI from Syncthing's source
+/// and shared/syncthing/gistsync, the same bridge Gist for Android uses) and runs in Gist's own
+/// process, only while Gist is open. Gist calls the bridge directly ([api]): Syncthing's GUI and
+/// REST API are off, so nothing listens on the phone between Gist and Syncthing.
 @MainActor
 @Observable
 final class SyncthingEngine {
@@ -46,7 +45,7 @@ final class SyncthingEngine {
     private(set) var lastError: String?
     private(set) var api: SyncthingAPI?
 
-    /// Starts Syncthing (off the main thread) and waits until its API answers.
+    /// Starts Syncthing (off the main thread).
     func start() async throws {
         guard !running, !starting else { return }
         guard Self.available else { throw SyncthingAPI.Failure(description: "This build doesn't include Syncthing.", status: 0) }
@@ -54,25 +53,15 @@ final class SyncthingEngine {
         defer { starting = false }
         lastError = nil
         try? FileManager.default.createDirectory(at: home, withIntermediateDirectories: true)
-        let port = Self.freePort()
-        var bytes = [UInt8](repeating: 0, count: 24)
-        _ = SecRandomCopyBytes(kSecRandomDefault, bytes.count, &bytes)
-        let key = bytes.map { String(format: "%02x", $0) }.joined()
-        let home = self.home.path
+        let home = self.home.path, tmp = FileManager.default.temporaryDirectory.path
         let began = Date()
         do {
             try await Task.detached(priority: .userInitiated) {
-                try Self.startLibrary(home: home, apiKey: key, port: port)
+                try Self.startLibrary(home: home, tmp: tmp)
             }.value
-            let api = SyncthingAPI(port: port, apiKey: key)
-            var answered = false
-            for _ in 0..<120 where !answered {
-                answered = await api.ping()
-                if !answered { try await Task.sleep(for: .milliseconds(250)) }
-            }
-            guard answered else { throw SyncthingAPI.Failure(description: "Syncthing didn't answer within 30 seconds.", status: 0) }
-            try? await api.noReports()
-            self.api = api
+            #if GIST_SYNCTHING
+            api = SyncthingAPI(bridge: GistsyncBridge())
+            #endif
             running = true
             startSeconds = Date().timeIntervalSince(began)
         } catch {
@@ -81,10 +70,10 @@ final class SyncthingEngine {
         }
     }
 
-    nonisolated private static func startLibrary(home: String, apiKey: String, port: Int) throws {
+    nonisolated private static func startLibrary(home: String, tmp: String) throws {
         #if GIST_SYNCTHING
         var error: NSError?
-        if !GistsyncStart(home, apiKey, port, &error) {
+        if !GistsyncStart(home, tmp, &error) {
             throw error ?? SyncthingAPI.Failure(description: "Syncthing didn't start.", status: 0)
         }
         #endif
@@ -98,25 +87,6 @@ final class SyncthingEngine {
         #endif
         api = nil
         running = false
-    }
-
-    /// A free port on 127.0.0.1 for its API.
-    nonisolated static func freePort() -> Int {
-        let s = socket(AF_INET, SOCK_STREAM, 0)
-        guard s >= 0 else { return 8384 }
-        defer { close(s) }
-        var addr = sockaddr_in()
-        addr.sin_len = UInt8(MemoryLayout<sockaddr_in>.size)
-        addr.sin_family = sa_family_t(AF_INET)
-        addr.sin_port = 0
-        addr.sin_addr.s_addr = inet_addr("127.0.0.1")
-        var len = socklen_t(MemoryLayout<sockaddr_in>.size)
-        let bound = withUnsafeMutablePointer(to: &addr) {
-            $0.withMemoryRebound(to: sockaddr.self, capacity: 1) { p -> Bool in
-                bind(s, p, len) == 0 && getsockname(s, p, &len) == 0
-            }
-        }
-        return bound ? Int(UInt16(bigEndian: addr.sin_port)) : 8384
     }
 
     /// How much memory Gist uses now (its footprint, as Xcode shows it), in MB.
@@ -140,3 +110,50 @@ final class SyncthingEngine {
         return bytes > 0 ? bytes / 1_048_576 : nil
     }
 }
+
+#if GIST_SYNCTHING
+/// The bridge's functions (gomobile's names for shared/syncthing/gistsync), for [SyncthingAPI].
+final class GistsyncBridge: SyncthingBridge {
+    /// A call that returns text, or throws its error.
+    private func text(_ call: (NSErrorPointer) -> String?) throws -> String {
+        var error: NSError?
+        let out = call(&error)
+        if let error { throw error }
+        return out ?? ""
+    }
+
+    /// A call that returns nothing, or throws its error.
+    private func run(_ call: (NSErrorPointer) -> Bool) throws {
+        var error: NSError?
+        if !call(&error) { throw error ?? SyncthingAPI.Failure(description: "Syncthing: the call failed.", status: 0) }
+    }
+
+    func deviceID() throws -> String {
+        let id: String? = GistsyncDeviceID()
+        guard let id, !id.isEmpty else { throw SyncthingAPI.Failure(description: "Syncthing isn't running.", status: 0) }
+        return id
+    }
+
+    func version() -> String {
+        let v: String? = GistsyncVersion()
+        return v ?? ""
+    }
+    func status() throws -> String { try text { GistsyncStatus($0) } }
+    func setOptions(_ changes: String) throws { try run { GistsyncSetOptions(changes, $0) } }
+    func setName(_ name: String) throws { try run { GistsyncSetName(name, $0) } }
+    func devices() throws -> String { try text { GistsyncDevices($0) } }
+    func addDevice(_ id: String, name: String, addresses: String) throws { try run { GistsyncAddDevice(id, name, addresses, $0) } }
+    func removeDevice(_ id: String) throws { try run { GistsyncRemoveDevice(id, $0) } }
+    func folders() throws -> String { try text { GistsyncFolders($0) } }
+    func shareFolder(_ id: String, label: String, path: String, devices: String) throws {
+        try run { GistsyncShareFolder(id, label, path, devices, $0) }
+    }
+    func setFolderPath(_ id: String, path: String) throws { try run { GistsyncSetFolderPath(id, path, $0) } }
+    func removeFolder(_ id: String) throws { try run { GistsyncRemoveFolder(id, $0) } }
+    func pendingDevices() throws -> String { try text { GistsyncPendingDevices($0) } }
+    func pendingFolders() throws -> String { try text { GistsyncPendingFolders($0) } }
+    func connected() throws -> String { try text { GistsyncConnected($0) } }
+    func completion(_ folder: String, device: String) throws -> String { try text { GistsyncCompletion(folder, device, $0) } }
+    func scan(_ folder: String) throws { try run { GistsyncScan(folder, $0) } }
+}
+#endif

@@ -242,7 +242,7 @@ class SettingsActivity : BaseActivity() {
                         engine.start()
                         "Running Syncthing ${engine.version()}, started in ${System.currentTimeMillis() - t0} ms\n" +
                             "Device ID: ${engine.deviceId()}\n" +
-                            "Program: ${engine.binary.length() / (1024 * 1024)} MB"
+                            "Library: ${engine.library.length() / (1024 * 1024)} MB"
                     }
                 } catch (e: Exception) {
                     "Couldn't: ${e.message}"

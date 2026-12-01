@@ -22,14 +22,14 @@ import java.net.ServerSocket
  * After the first, the two Syncthings already know each other, so the one scanning a code
  * can't ask to connect under the code's tag: it offers the code's setup folder instead, and
  * that's what lets it in ([EasyConnect.acceptPending]). Two Syncthings on this phone stand in
- * for the two phones. (Skipped in builds without Syncthing.)
+ * for the two phones: Gist's own, in this process, and Syncthing's program ([PeerSyncthing]). (Skipped in builds without Syncthing.)
  */
 @RunWith(AndroidJUnit4::class)
 class EasyConnectProfilesTest {
     private val ctx get() = TestEnv.ctx
     private val root = File(TestEnv.ctx.cacheDir, "easy-profiles-test")
     private lateinit var a: SyncthingEngine
-    private lateinit var b: SyncthingEngine
+    private lateinit var b: Syncthing
     private var portA = 0
     private var portB = 0
 
@@ -42,8 +42,9 @@ class EasyConnectProfilesTest {
     fun setUp() {
         TestEnv.reset(emptyList())
         root.deleteRecursively()
+        SyncthingEngine.shared(ctx).stop() // one Syncthing per process: A, here
         a = SyncthingEngine(ctx, File(root, "a-home"))
-        b = SyncthingEngine(ctx, File(root, "b-home"))
+        b = PeerSyncthing(ctx, File(root, "b-home"))
         aPersonal = ctx
         aWork = Profiles.scoped(ctx, Profiles.add(ctx, "Work").id)
         bWork = Profiles.scoped(ctx, Profiles.add(ctx, "B's Work").id)
@@ -60,7 +61,7 @@ class EasyConnectProfilesTest {
     }
 
     /** Only here, on this phone: a fixed listen address, and no discovery, relays or reporting. */
-    private fun local(engine: SyncthingEngine): Int {
+    private fun local(engine: Syncthing): Int {
         val port = ServerSocket(0).use { it.localPort }
         engine.setOptions(JSONObject()
             .put("listenAddresses", JSONArray(listOf("tcp://127.0.0.1:$port")))
@@ -90,7 +91,7 @@ class EasyConnectProfilesTest {
      * in the scanner's ([to]).
      */
     private fun connect(
-        name: String, shower: SyncthingEngine, showerPort: Int, showing: Context, scanner: SyncthingEngine,
+        name: String, shower: Syncthing, showerPort: Int, showing: Context, scanner: Syncthing,
         kind: Char, folder: String, from: File, to: File,
     ) {
         val t0 = System.currentTimeMillis()
@@ -141,7 +142,7 @@ class EasyConnectProfilesTest {
 
     @Test
     fun twoPhonesWithTwoProfilesConnectEveryWay() {
-        assumeTrue("this build has no Syncthing", a.available)
+        assumeTrue("this build has no Syncthing", a.available && b.available)
         a.start()
         b.start()
         portA = local(a)
@@ -180,7 +181,7 @@ class EasyConnectProfilesTest {
 
     @Test
     fun aKnownDeviceOfferingAnotherFolderIsntLetIn() {
-        assumeTrue("this build has no Syncthing", a.available)
+        assumeTrue("this build has no Syncthing", a.available && b.available)
         a.start()
         b.start()
         portA = local(a)

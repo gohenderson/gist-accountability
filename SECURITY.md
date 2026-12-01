@@ -21,8 +21,10 @@ Gist is designed to have as little to protect as possible:
   permission is for **Easy Connect** only: Syncthing, run inside Gist only while you have
   Easy Connect on, syncs the folders you connect with the devices you connect, over TLS,
   using Syncthing's discovery and relay servers to find them. Gist declines Syncthing's
-  usage reports and turns off its crash reports. Gist talks to it on 127.0.0.1 with a key
-  made new for each run (plain HTTP is allowed to 127.0.0.1 only).
+  usage reports and turns off its crash reports. Syncthing runs inside Gist's own process
+  and Gist calls it directly: its web GUI and REST API are off, so nothing listens on the
+  phone for Gist to talk to (no local port or key another app could try), and no plain
+  HTTP is allowed anywhere.
 - **Data stays in the app's private storage:** check-ins, answers, and background and voice
   media. It leaves the phone only when you export it, as a backup file or CSV, to a
   place you choose.
@@ -36,7 +38,11 @@ Gist is designed to have as little to protect as possible:
 - **Two dependencies**, both small, open-source and pure Java: ZXing core and SnakeYAML
   Engine. Backups are parsed as plain data only.
 - **Syncthing** (Easy Connect) is built by CI from Syncthing's own source, at the release
-  tag in `android/syncthing.version`, and runs as its own process.
+  tag in `android/syncthing.version`, with Gist's small bridge
+  (`shared/syncthing/gistsync`, shared with the iPhone app), as a library in Gist's
+  process. The bridge's tests check it starts with no GUI or API and listens on nothing
+  but its own sync port. A rare fatal error in Syncthing ends Gist's process too (alarms
+  already set still ring; one ringing at that moment stops).
 - **All files access.** Gist and Syncthing reach the Gist folder
   (`/storage/emulated/0/Gist`) by path, so other apps can share it too, which Android
   only allows with All files access (Android 10: the storage permission). Gist asks for it
@@ -54,9 +60,10 @@ Gist is designed to have as little to protect as possible:
   it). It shares a folder only with a device that proved it scanned that code, as on
   Android. iOS asks before Gist may reach devices on your local network (Syncthing finding
   your phones on the same Wi-Fi); without it, connections go over the internet. Background
-  refreshes (iOS's, now and then) only run the same sync. As on Android, Gist talks to it
-  only on 127.0.0.1 with a key made new for each run (plain HTTP allowed to the local
-  network only), and usage reports, crash reports and upgrade checks are off.
+  refreshes (iOS's, now and then) only run the same sync. As on Android, Gist calls it
+  directly through the same bridge, with its GUI and REST API off (so there's no local
+  port, key or plain-HTTP exception), and usage reports, crash reports and upgrade checks
+  are off.
 - **Profile pictures** go to your other devices and to the people you're connected with,
   inside the same encrypted changes as everything else synced (a small JPEG). A picture
   from someone else is only shown if it's a small image (at most 256 KB and 1024 pixels a
