@@ -233,21 +233,24 @@ func TestConfiguration(t *testing.T) {
 
 	moved := t.TempDir()
 	must(t, SetFolderPath("f1", moved))
+	var movedFolders map[string]folderInfo
 	text, err = Folders()
-	get(t, text, err, &folders)
-	if folders["f1"].Path != moved {
-		t.Errorf("path %q", folders["f1"].Path)
+	get(t, text, err, &movedFolders)
+	if movedFolders["f1"].Path != moved {
+		t.Errorf("path %q", movedFolders["f1"].Path)
 	}
 	must(t, Scan("f1"))
 
 	must(t, RemoveFolder("f1"))
 	must(t, RemoveDevice(other))
+	var after map[string]folderInfo
 	text, err = Folders()
-	get(t, text, err, &folders)
+	get(t, text, err, &after)
+	var afterDevs map[string]string
 	text, err = Devices()
-	get(t, text, err, &devs)
-	if len(folders) != 0 || devs[other] != "" {
-		t.Errorf("after removing: folders %v, devices %v", folders, devs)
+	get(t, text, err, &afterDevs)
+	if _, still := afterDevs[other]; len(after) != 0 || still {
+		t.Errorf("after removing: folders %v, devices %v", after, afterDevs)
 	}
 }
 
