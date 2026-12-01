@@ -24,9 +24,9 @@ import java.io.File
 object Profiles {
     const val EXTRA = "gistProfile"
     /** The first profile: Gist's original storage. */
-    const val DEFAULT = ""
+    const val DEFAULT = GistDb.DEFAULT_PROFILE
 
-    const val DEFAULT_NAME = "Personal"
+    const val DEFAULT_NAME = GistDb.DEFAULT_PROFILE_NAME
     private const val K_CURRENT = "currentProfile"
 
     /**
@@ -128,7 +128,7 @@ object Profiles {
     fun prefsName(name: String, id: String) = if (id == DEFAULT) name else "$name@$id"
 
     /** Settings [name] of [context]'s profile, kept in the database. */
-    fun prefs(context: Context, name: String): SharedPreferences = DbPrefs(Db.get(context), of(context), name)
+    fun prefs(context: Context, name: String): SharedPreferences = SharedPrefs(Db.get(context).core.prefs(of(context), name))
 
     /** Where [context]'s profile keeps its files (photos, clips). */
     fun filesDir(context: Context): File {

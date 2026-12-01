@@ -20,45 +20,14 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** Saving and loading on a real device, including upgrading data from the first version. */
+/**
+ * Check-ins from the first versions' preferences files. (Saving and loading is tested on the
+ * JVM: core's StoreTest.)
+ */
 @RunWith(AndroidJUnit4::class)
-class StoreTest {
+class StoreImportTest {
     @After
     fun tearDown() = TestEnv.reset(emptyList())
-
-    private fun clearPrefs() = Store(TestEnv.ctx).wipe()
-
-    @Test
-    fun freshInstallStartsWithMorningAndEvening() {
-        clearPrefs()
-        assertEquals(listOf("morning", "evening"), Store(TestEnv.ctx).checkins.map { it.id })
-    }
-
-    @Test
-    fun checkinsRoundTripWithEveryField() {
-        TestEnv.reset(emptyList())
-        val c = Checkin(
-            id = "x", name = "Starting the Day", times = listOf(AlarmTime(6, 45), AlarmTime(18, 0)), enabled = false,
-            aboutYesterday = true,
-            steps = listOf(
-                StepConfig("m1", Steps.MATH, mathCount = 3, mathLevel = 4),
-                StepConfig("s1", Steps.SCAN, scanCode = "ABC-123", scanLabel = "Sink"),
-                StepConfig("q1", Steps.QUESTIONS, questions = listOf(Question("a", "A?", yesIsGood = true))),
-                StepConfig("m2", Steps.MATH, mathCount = 10, mathLevel = 4), // the same kind again
-            ),
-            repeat = Repeat.monthly(setOf(1, Repeat.LAST_DAY)),
-        )
-        TestEnv.store.checkins = listOf(c)
-        assertEquals(listOf(c), Store(TestEnv.ctx).checkins)
-    }
-
-    @Test
-    fun repeatRulesRoundTrip() {
-        for (r in listOf(Repeat.EVERY_DAY, Repeat.weekly(setOf(1, 3, 5)), Repeat.monthly(setOf(1, Repeat.LAST_DAY)))) {
-            assertEquals(r, Repeat.fromJson(r.toJson()))
-        }
-        assertEquals(Repeat.EVERY_DAY, Repeat.fromJson(null))
-    }
 
     @Test
     fun aCheckinSavedBeforeStepsCouldRepeatKeepsItsSteps() {
@@ -75,36 +44,6 @@ class StoreTest {
         assertEquals(listOf("a"), c.questions.map { it.id })
     }
 
-    @Test
-    fun eachTimeKeepsItsOwnResult() {
-        TestEnv.reset(emptyList())
-        val s = TestEnv.store
-        s.saveAnswers("2026-11-07", "eve", "07:00", mapOf("soda" to false))
-        s.saveAnswers("2026-11-07", "eve", "21:30", mapOf("soda" to true))
-        s.saveAnswers("2026-11-07", "other", "07:00", mapOf("latefood" to true)) // another check-in, same time
-        assertEquals(mapOf("soda" to false), s.result("2026-11-07", "eve", "07:00")!!.answers)
-        assertEquals(mapOf("soda" to true), s.result("2026-11-07", "eve", "21:30")!!.answers)
-        assertEquals(mapOf("latefood" to true), s.result("2026-11-07", "other", "07:00")!!.answers)
-        s.saveAnswers("2026-11-07", "eve", "21:30", mapOf("soda" to false)) // fixing overwrites only that time
-        assertEquals(mapOf("soda" to false), s.result("2026-11-07", "eve", "21:30")!!.answers)
-    }
-
-    @Test
-    fun ringingDoesntOverwriteAFinishedOrSkippedTime() {
-        TestEnv.reset(emptyList())
-        val s = TestEnv.store
-        s.markSkipped("2026-11-07", "t", "22:15")
-        s.markRang("2026-11-07", "t", "22:15")
-        assertEquals(SlotResult.SKIPPED, s.result("2026-11-07", "t", "22:15")!!.status)
-        assertTrue(s.isClosed("2026-11-07", "t", "22:15"))
-
-        s.markRang("2026-11-07", "t", "07:30")
-        assertEquals(SlotResult.RANG, s.result("2026-11-07", "t", "07:30")!!.status)
-        assertFalse("rang but unfinished isn't closed", s.isClosed("2026-11-07", "t", "07:30"))
-
-        s.clearResult("2026-11-07", "t", "22:15")
-        assertNull(s.result("2026-11-07", "t", "22:15"))
-    }
 }
 
 /**

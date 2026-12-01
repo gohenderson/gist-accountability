@@ -30,10 +30,19 @@ the phone you rely on for alarms.
 
 ## Unit tests
 
-On the plain JVM: `android/core/src/test` for the core (the app's logic, plain Kotlin), and
-`android/app/src/test` for what's still in the app (the database schema, Quick time, Easy
-Connect codes, the Gist folder, diagnostics). They cover:
+On the plain JVM: `android/core/src/test` for the core (the app's logic, plain Kotlin, with
+its database tests on a desktop SQLite, `JdbcSql`), and `android/app/src/test` for what's
+still in the app (the database schema, Quick time, Easy Connect codes, the Gist folder,
+diagnostics). They cover:
 
+- **The database and Store** (`GistDbTest`, `StoreTest`):
+  - a new database has every table and the first profile; versions 1 and 2 upgrade;
+  - every check-in field round-trips, in the database and as JSON; results round-trip as
+    backups and devices have them (unknown fields kept); the waiting list keeps its order;
+  - with a test clock: tasks going into the backlog are stamped, and while syncing,
+    changes, deletions, reordering and results carry when they happened;
+  - shared settings travel between devices, and the later change wins; settings keep their
+    types; each profile keeps its own; deleting a profile deletes its rows.
 - **Next alarm:** with several times, the next alarm is the soonest one ahead and wraps to
   tomorrow's first. Daylight-saving changes are handled.
 - **Math:** problems always have the right answer.

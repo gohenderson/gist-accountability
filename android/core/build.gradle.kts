@@ -1,8 +1,9 @@
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 // Gist's core: the app's logic in plain Kotlin, with no Android in it (models, schedules,
-// scores, steps, the library, YAML backups' format...), so it's tested on the JVM in
-// seconds, without an emulator. The app uses it like any library. It's the first step to a
+// scores, steps, the library, YAML backups' format, the database and Store...), so it's tested
+// on the JVM in seconds, without an emulator. The app gives it its platform through small
+// interfaces (Sql, Clock). The app uses it like any library. It's the first step to a
 // core shared with the iPhone app (see ARCHITECTURE.md).
 plugins {
     // No version: the Kotlin Gradle plugin that AGP (the root project) already brings.
@@ -28,4 +29,6 @@ dependencies {
 
     testImplementation("org.json:json:20260814")
     testImplementation("junit:junit:4.13.2")
+    // A desktop SQLite for the database tests (the phone uses Android's).
+    testImplementation("org.xerial:sqlite-jdbc:3.53.4.0")
 }

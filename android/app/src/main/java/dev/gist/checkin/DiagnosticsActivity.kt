@@ -27,7 +27,7 @@ import org.json.JSONObject
  */
 object DeveloperMode {
     const val TAPS = 7
-    private fun prefs(context: Context) = DbPrefs(Db.get(context), DEVICE, "developer")
+    private fun prefs(context: Context) = SharedPrefs(Db.get(context).core.prefs(DEVICE, "developer"))
 
     fun isOn(context: Context): Boolean = prefs(context).getBoolean(K_ON, false)
 
