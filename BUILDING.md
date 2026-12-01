@@ -111,8 +111,8 @@ cd ios && GIST_SYNCTHING=YES xcodegen generate
 ### On your iPhone or iPad, without a Mac
 
 Each iOS release (**Releases**, `gist-ios-v….ipa`) is **`Gist.ipa`**, unsigned, for real
-devices, and so is every run of the **Build: iOS** workflow (Actions → Build: iOS, for any
-change to `ios/` or `shared/`: its **Gist-ipa** artifact, a zip with `Gist.ipa` inside).
+devices. It's built only when releasing (**Release: iOS**, see [RELEASING.md](RELEASING.md)),
+like the Android APK.
 Sign and install it with your own Apple ID from a Windows PC or a Mac:
 
 1. On the computer, install [AltServer](https://altstore.io) (with AltStore) or

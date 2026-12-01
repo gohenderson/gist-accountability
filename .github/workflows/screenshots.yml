@@ -1,9 +1,9 @@
-name: Screenshots
+name: "Screenshots: Android"
 
 # Runs the Android app in an emulator and captures screenshots with demo data.
 # - Called by the Release workflow after publishing: PNGs are attached to the release
 #   and shown in its notes.
-# - Or run it by hand (Actions → Screenshots → Run workflow). Leave "tag" empty to
+# - Or run it by hand (Actions → Screenshots: Android → Run workflow). Leave "tag" empty to
 #   just get the PNGs as a run artifact.
 
 on:

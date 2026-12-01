@@ -9,9 +9,10 @@ touches the repository, and every release waits for the owner's approval.
 |---|---|---|
 | **Build: Android** (`build.yml`) | every pull request (not pushes to `main`), each release, weekly (without the UI tests), on demand | debug APK, unit tests, lint, CodeQL on the Kotlin code (watching the debug build), and UI tests on an emulator. The debug APK and all logs and reports are attached to the run. A first job checks what changed: if nothing in `android/`, `shared/` or `.github/` did, the build and tests are skipped (shown as skipped, which still satisfies required checks). |
 | **Release: Android** (`release.yml`) | a new `android-v*` tag (a release you publish on GitHub, or a tag you push), or on demand to rebuild one | the whole Build: Android workflow first; if it passes, and once you approve, a signed APK published as a GitHub release with a `.sha256` checksum |
-| **Release: iOS** (`release-ios.yml`) | a new `ios-v*` tag (a release you publish on GitHub, or a tag you push), or on demand to rebuild one | the whole Build: iOS workflow first, on the commit being released and with the tag's version; if it passes, and once you approve, its unsigned `Gist.ipa` published as a GitHub release with a `.sha256` checksum |
-| **Screenshots** (`screenshots.yml`) | after each release, or on demand | the app on an emulator with demo data, captured page by page |
-| **Build: iOS** (`ios.yml`) | pull requests that touch `ios/` or `shared/`, weekly (the app build and CodeQL only), on demand | GistCore tests, the app built for the simulator with CodeQL on the Swift code (watching that build), Gist.ipa, screenshots, and the app's UI tests; see [TESTING.md](TESTING.md) |
+| **Screenshots: Android** (`screenshots.yml`) | after each Android release, or on demand | the app on an emulator with demo data, captured page by page |
+| **Build: iOS** (`ios.yml`) | every pull request (not pushes to `main`), each iOS release, weekly (without the UI tests), on demand | the app built for the simulator with CodeQL on the Swift code (watching that build), GistCore's unit tests, and the app's UI tests on a simulator; see [TESTING.md](TESTING.md). Like Build: Android, a first job checks what changed: if nothing in `ios/`, `shared/`, `.github/` or `android/syncthing.version` did, the build and tests are skipped. |
+| **Release: iOS** (`release-ios.yml`) | a new `ios-v*` tag (a release you publish on GitHub, or a tag you push), or on demand to rebuild one | the whole Build: iOS workflow first, on the commit being released; if it passes, and once you approve, the unsigned `Gist.ipa` built from the tag with its version and published as a GitHub release with a `.sha256` checksum |
+| **Screenshots: iOS** (`screenshots-ios.yml`) | after each iOS release, or on demand | the app on an iPhone and an iPad simulator with demo data, captured page by page |
 | **CodeQL: workflows** (`codeql.yml`) | every pull request, weekly, on demand | security scanning of the workflow files (the apps' code is scanned in their builds); see [SECURITY.md](SECURITY.md) |
 | **Security report** (`security-report.yml`) | Mondays, or on demand | outdated and vulnerable dependencies; see [SECURITY.md](SECURITY.md) |
 | **Combine Dependabot PRs** (`combine-dependabot.yml`) | on demand | merges the open Dependabot PRs you list (or all of them) into one PR, so they need one round of checks and one merge. Takes only PRs Dependabot opened whose commits are all its own; skips any that conflict or are already in `main`, and lists them in the PR. Needs a `COMBINE_TOKEN` secret, see below. |
@@ -60,7 +61,7 @@ After approval it:
    GitHub's list of what changed since the previous Android release. A release you published
    shows without its files until then (about 40 minutes), and its own title and description
    are replaced. A rebuild does the same;
-3. starts the Screenshots workflow.
+3. starts the Screenshots: Android workflow.
 
 To install a release, open its `.apk` on your phone, and allow "Install unknown apps"
 for your browser or file manager when Android asks.
@@ -69,12 +70,13 @@ for your browser or file manager when Android asks.
 
 - Make the tag the same way, `ios-v1.0.0`: publish a release with it on GitHub, or push it.
   **Run workflow** rebuilds an existing one.
-- **Release: iOS** builds and tests the tag's commit, with the tag's number as the app's
-  version (`1.0.0`; a suffix like `-beta` stays in the tag only) and the run number as its
-  build. It then **pauses for approval** (the same `release` environment), and after approval
-  attaches `gist-ios-v1.0.0.ipa` and its `.sha256` to the release, with the title and
-  description set the same way ("Gist for iOS 1.0.0", changes since the previous iOS
-  release).
+- **Release: iOS** builds and tests the tag's commit (the whole Build: iOS workflow), then
+  **pauses for approval** (the same `release` environment). After approval it builds
+  `Gist.ipa` from the tag, with the tag's number as the app's version (`1.0.0`; a suffix
+  like `-beta` stays in the tag only) and the run number as its build, attaches
+  `gist-ios-v1.0.0.ipa` and its `.sha256` to the release, with the title and description
+  set the same way ("Gist for iOS 1.0.0", changes since the previous iOS release), and
+  starts the Screenshots: iOS workflow.
 - The ipa is **unsigned**: sideload it with your own Apple ID ([BUILDING.md](BUILDING.md)).
   There are no secrets to set up. If the `release` environment only allows some tags (see
   below), add `ios-v*`.
@@ -132,8 +134,11 @@ If a secret is missing, the release run stops with an error naming it.
 - **Where they go:** the PNGs are attached to the release and shown in its notes, and
   published to the `screenshots` branch, which the README's images point to.
 - **If it fails:** the release is still published.
-- **Without releasing:** use **Actions → Screenshots → Run workflow** and leave the tag
-  empty.
+- **Without releasing:** use **Actions → Screenshots: Android → Run workflow** and leave
+  the tag empty.
+- **iPhone app:** **Screenshots: iOS** does the same on an iPhone simulator (the start page
+  light and dark, a check-in's page, a test ring, History, Settings, the library, an opening
+  screen) and an iPad one, published to the `ios-screenshots` branch.
 
 To make this possible, *debug* builds let these screens be opened directly from the
 command line (`android/app/src/debug/AndroidManifest.xml`). The release APK you install doesn't.
