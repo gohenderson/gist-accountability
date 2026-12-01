@@ -35,6 +35,8 @@ jobs:
             gradle -p android -q :app:dependencies --configuration "$conf" > "build-logs/deps-$conf.txt" \
               || echo "::warning title=Couldn't list $conf::see build-logs/deps-$conf.txt"
           done
+          gradle -p android -q :core:dependencies --configuration testRuntimeClasspath > build-logs/deps-coreTestRuntimeClasspath.txt \
+            || echo "::warning title=Couldn't list :core's testRuntimeClasspath::see build-logs/deps-coreTestRuntimeClasspath.txt"
           gradle -p android -q buildEnvironment > build-logs/deps-buildscript.txt || true
           wc -l build-logs/deps-*.txt
 
@@ -47,6 +49,7 @@ jobs:
             --deps build-logs/deps-releaseRuntimeClasspath.txt \
             --deps build-logs/deps-debugAndroidTestRuntimeClasspath.txt \
             --deps build-logs/deps-debugUnitTestRuntimeClasspath.txt \
+            --deps build-logs/deps-coreTestRuntimeClasspath.txt \
             --deps build-logs/deps-buildscript.txt
 
       - name: Open, update or close the report issue

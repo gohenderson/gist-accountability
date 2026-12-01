@@ -3,9 +3,11 @@
 
 Checks, and writes a Markdown report:
   1. Outdated build tools and libraries: Gradle, the Android Gradle Plugin, Kotlin, and every
-     library in android/app/build.gradle.kts, against the latest stable versions on Google Maven /
+     library in the modules' build files (android/*/build.gradle.kts) and the root buildscript's
+     classpath, against the latest stable versions on Google Maven /
      Maven Central / services.gradle.org.
-  2. Outdated GitHub Actions: each `uses: owner/repo@vN` against the action's latest release,
+  2. Outdated GitHub Actions: each `uses: owner/repo@vN` (in workflows and in this repo's own
+     composite actions, .github/actions) against the action's latest release,
      plus actions still running on an old Node.js runtime (node16/node20).
   3. Known vulnerabilities: every resolved dependency (from `gradle dependencies` output
      files given with --deps) checked against the OSV database (osv.dev, free, no key).
@@ -77,7 +79,7 @@ def read(path):
 
 def check_build_tools(findings, rows):
     root = read("android/build.gradle.kts")
-    app = read("android/app/build.gradle.kts")
+    modules = "\n".join(read(f) for f in sorted(glob.glob("android/*/build.gradle.kts")))
     wrapper = read("android/gradle/wrapper/gradle-wrapper.properties")
 
     items = []
@@ -92,8 +94,17 @@ def check_build_tools(findings, rows):
         m = re.search(rf'id\("{re.escape(plugin_id)}"\)\s+version\s+"([^"]+)"', root)
         if m:
             items.append((f"{plugin_id} ({g}:{a})", m.group(1), latest_maven(g, a)))
-    for m in re.finditer(r'(?:implementation|Implementation)\("([\w.\-]+):([\w.\-]+):([\w.\-]+)"\)', app):
+    # The buildscript's own classpath entries (the Kotlin Gradle plugin), not its constraints
+    # (those raise what AGP brings in past a vulnerable version; see SECURITY.md).
+    for m in re.finditer(r'^\s*classpath\("([\w.\-]+):([\w.\-]+):([\w.\-]+)"\)\s*$', root, re.M):
         g, a, v = m.groups()
+        items.append((f"{g}:{a} (buildscript)", v, latest_maven(g, a)))
+    seen = set()
+    for m in re.finditer(r'(?:implementation|Implementation|compileOnly)\("([\w.\-]+):([\w.\-]+):([\w.\-]+)"\)', modules):
+        g, a, v = m.groups()
+        if (g, a, v) in seen:
+            continue
+        seen.add((g, a, v))
         items.append((f"{g}:{a}", v, latest_maven(g, a)))
 
     for name, current, latest in items:
@@ -108,7 +119,7 @@ def check_build_tools(findings, rows):
 
 def check_actions(findings, rows):
     seen = {}
-    for f in sorted(glob.glob(".github/workflows/*.yml")):
+    for f in sorted(glob.glob(".github/workflows/*.yml") + glob.glob(".github/actions/*/action.yml")):
         # "uses: owner/repo@<sha> # v7" (pinned) or "uses: owner/repo@v7"
         for m in re.finditer(r"uses:\s*([\w.\-]+/[\w.\-]+)(/[\w./\-]+)?@([\w.\-]+)(?:\s*#\s*(v[\w.\-]+))?", read(f)):
             repo, sub, ref, label = m.group(1), m.group(2) or "", m.group(3), m.group(4)
