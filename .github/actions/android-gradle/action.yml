@@ -1,0 +1,72 @@
+name: Android Gradle
+description: >
+  Java 17, the Gradle version from the wrapper, the downloaded-dependencies cache (restored,
+  never saved here: the "Cache: Android dependencies" workflow saves it from main), and, for
+  CI only, Google's mirror of Maven Central ahead of Maven Central itself.
+
+inputs:
+  project:
+    description: The Android project's folder (with gradle/wrapper and the build files)
+    default: android
+
+outputs:
+  cache-key:
+    description: The dependencies cache's key for these build files
+    value: ${{ steps.key.outputs.key }}
+  cache-hit:
+    description: Whether exactly that key was restored
+    value: ${{ steps.restore.outputs.cache-hit }}
+
+runs:
+  using: composite
+  steps:
+    - name: Set up JDK 17
+      uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
+      with:
+        distribution: temurin
+        java-version: "17"
+
+    - name: Gradle version (from the wrapper)
+      shell: bash
+      env:
+        PROJECT: ${{ inputs.project }}
+      run: |
+        v=$(sed -n 's/^distributionUrl=.*gradle-\([0-9.]*\)-bin\.zip$/\1/p' "$PROJECT/gradle/wrapper/gradle-wrapper.properties")
+        if [ -z "$v" ]; then echo "::error::No Gradle version in gradle-wrapper.properties"; exit 1; fi
+        echo "GRADLE_VERSION=$v" >> "$GITHUB_ENV"
+
+    # Caching is done below instead: one writer (the Cache workflow, on main) that downloads
+    # everything every job needs, and readers everywhere else. setup-gradle's own cache saves
+    # whatever the first job to finish downloaded, under a key no later job can add to.
+    - name: Set up Gradle
+      uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6
+      with:
+        cache-disabled: true
+        gradle-version: ${{ env.GRADLE_VERSION }}
+
+    - name: Dependencies cache key
+      id: key
+      shell: bash
+      env:
+        HASH: ${{ hashFiles(format('{0}/**/*.gradle.kts', inputs.project), format('{0}/gradle/**', inputs.project), format('{0}/gradle.properties', inputs.project)) }}
+      run: echo "key=gradle-deps-v1-${HASH}" >> "$GITHUB_OUTPUT"
+
+    # Only what Gradle downloads (modules-2): everything else it rebuilds locally, without the
+    # network. On a new key (a dependency bump), the latest older one is restored, so only the
+    # new versions are fetched.
+    - name: Restore downloaded dependencies
+      id: restore
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ~/.gradle/caches/modules-2
+        key: ${{ steps.key.outputs.key }}
+        restore-keys: gradle-deps-v1-
+
+    - name: Maven Central mirror (CI only)
+      shell: bash
+      env:
+        SCRIPT: ${{ github.action_path }}/central-mirror.init.gradle.kts
+      run: |
+        mkdir -p ~/.gradle/init.d
+        cp "$SCRIPT" ~/.gradle/init.d/
+        echo "Dependencies cache: ${{ steps.restore.outputs.cache-matched-key || 'none' }} (exact: ${{ steps.restore.outputs.cache-hit || 'false' }})"

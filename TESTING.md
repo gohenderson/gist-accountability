@@ -344,6 +344,22 @@ Some things need a real device, so check them by hand:
   Android phone with Gist closed on the iPhone; it should arrive on the next background
   refresh (not on time), or at once when you open Gist.
 
+## When Maven is busy
+
+GitHub's runners share addresses, so Maven Central sometimes answers "429 Too Many
+Requests". CI avoids most of it three ways:
+
+- **A cache of downloads:** every Android job restores what Gradle downloaded from a cache
+  that **Cache: Android dependencies** saves from `main` (after build-file changes, and
+  daily). When a PR changes dependencies, the last saved copy is restored and only the new
+  versions are downloaded.
+- **A mirror:** CI (not local builds) asks Google's mirror of Maven Central first.
+- **Retries:** `run-gradle.sh` retries Gradle twice, after 1 and then 2 minutes, when the
+  log shows a 429, a 5xx or a dropped download. The run shows a "Repository busy"
+  warning, and each failed attempt's log is kept in **build-logs**.
+
+If a job still fails with a 429, rerun it.
+
 ## When a test fails
 
 - **The run page** lists each failure with its message, and links to the exact line of

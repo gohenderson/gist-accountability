@@ -265,5 +265,6 @@ What iOS changes:
 | `android/app/src/androidTest/` | Espresso and UI Automator tests on an emulator |
 | `android/app/src/debug/AndroidManifest.xml` | lets the screenshot script open screens directly (debug builds only) |
 | `shared/backups/` | sample backups that both apps' tests import, so they stay compatible |
-| `.github/workflows/` | Build: Android, Build: iOS, Release: Android, Release: iOS, Screenshots: Android, Screenshots: iOS, CodeQL: workflows, Security report ([RELEASING.md](RELEASING.md), [SECURITY.md](SECURITY.md)) |
-| `.github/scripts/` | Gradle runner, UI test runner, screenshot script and demo data, test and dependency reports |
+| `.github/workflows/` | Build: Android, Build: iOS, Release: Android, Release: iOS, Screenshots: Android, Screenshots: iOS, CodeQL: workflows, Security report, Cache: Android dependencies ([RELEASING.md](RELEASING.md), [SECURITY.md](SECURITY.md)) |
+| `.github/actions/android-gradle/` | CI's Java and Gradle setup: the dependencies cache (restore only) and the Maven Central mirror |
+| `.github/scripts/` | Gradle runner (retries when Maven is busy), UI test runner, screenshot script and demo data, test and dependency reports |
