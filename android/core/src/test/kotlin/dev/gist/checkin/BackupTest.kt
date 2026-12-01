@@ -53,7 +53,7 @@ class BackupTest {
 
     /** One phone: its database, media and alarms. */
     private class Phone(name: String = "Alex") {
-        val clock = TestClock()
+        val clock = TestClock(1_800_000_000_000) // after the samples' times, as a real restore is
         val db = GistDb(JdbcSql.open())
         val store = Store(db, "", clock)
         val comments = Comments(db, "", { name }, clock)

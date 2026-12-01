@@ -89,6 +89,25 @@ class BackupTest {
         assertTrue("alarms are set", AlarmScheduler.upcoming(TestEnv.ctx, s.checkin("wake")!!) != null)
     }
 
+    /** This phone has "Wake" with a day of history; the file has a changed "Wake" with another day. */
+    private fun conflict(): Backup.Contents {
+        TestEnv.reset(listOf(TestEnv.checkin("wake", "Wake", listOf(q)).copy(times = listOf(AlarmTime(6, 0)))))
+        TestEnv.store.saveAnswers("2026-11-06", "wake", "06:00", mapOf("soda" to true))
+        val fileVersion = TestEnv.store.checkin("wake")!!.let {
+            it.copy(times = listOf(AlarmTime(7, 30)), steps = listOf(Steps.math(2)) + it.steps)
+        }
+        TestEnv.store.checkins = listOf(fileVersion)
+        TestEnv.store.deleteHistory("wake")
+        TestEnv.store.saveAnswers("2026-11-07", "wake", "07:30", mapOf("soda" to false))
+        val text = Backup.export(TestEnv.ctx)
+        // Back to this phone's version.
+        TestEnv.reset(listOf(TestEnv.checkin("wake", "Wake", listOf(q)).copy(times = listOf(AlarmTime(6, 0)))))
+        TestEnv.store.saveAnswers("2026-11-06", "wake", "06:00", mapOf("soda" to true))
+        return Backup.parse(TestEnv.ctx, text)
+    }
+
+    private fun days(id: String) = TestEnv.store.allResults(id).keys.toList()
+
     private fun settings() = ActivityScenario.launch<BackupActivity>(BackupActivity.intent(TestEnv.ctx))
 
     @Test
