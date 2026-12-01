@@ -96,11 +96,20 @@ How Gist is put together, for anyone reading or changing the code. To build it, 
   the lock screen, and closing it never disturbs whatever Gist screen was open.
 - **Logic is kept testable, in its own module.** `android/core` is plain Kotlin with no
   Android in it: the models, scheduling (`AlarmPlan`), triggers, run detection, scores,
-  grouping, repeat rules, steps, the library, text and the YAML format. Its tests run on
-  the JVM in seconds (`:core:test`); the app uses it like a library, in the same package.
-  More of the logic moves there step by step (the database, Store, comments, backups,
-  devices and connections, behind small interfaces for what needs Android), towards a
-  core shared with the iPhone app. Everything that needs a device is covered by UI tests
+  grouping, repeat rules, steps, the library, text, the YAML format, and the database and
+  `Store`. Its tests run on the JVM in seconds (`:core:test`), the database ones on a
+  desktop SQLite; the app uses it like a library, in the same package.
+  - **The platform comes in through small interfaces** (`Sql.kt`): `Sql` (the database:
+    Android's SQLite on the phone, through `Db`), `Prefs` (typed settings; Android's code
+    reads them as `SharedPreferences` through `SharedPrefs`) and `Clock` (now, which the
+    tests set). `Store(context)` makes a `Store` for the context's profile.
+  - **More moves there step by step:** comments, backups, devices and connections next,
+    then the logic still in the big screens (checking in, ringing, the edit page's rules).
+  - **Then a shared core in Go.** The core's API, and its tests, are the boundary a core
+    shared with the iPhone app will provide. It's planned in Go, built in the same library
+    as Syncthing's bridge (`shared/syncthing`), which both apps already link: one Go runtime
+    per app, and the core can call sync directly. It's ported piece by piece, checked by
+    shared test files every implementation must pass. Everything that needs a device is covered by UI tests
   ([TESTING.md](TESTING.md)).
 
 ## How a ring flows
@@ -177,11 +186,13 @@ is in `android/app/src/main/java/dev/gist/checkin/`, and its plain-Kotlin logic 
 | File | What it is |
 |---|---|
 | `Models.kt` (**core**) | the check-in model (`Checkin`, `AlarmTime`, `Question`, `SlotResult`…); `Ids`, `Assign` in `Ids.kt` |
-| `Store.kt` | one profile's check-ins, results, pending rings and settings, and their JSON for backups and syncing; the default check-ins (`DEFAULT_CHECKINS`) |
-| `Db.kt` | the SQLite database: schema, upgrades, transactions, caches, deleting a profile's rows |
+| `Store.kt` | **core**: one profile's check-ins, results, pending rings and settings, and their JSON for backups and syncing; the default check-ins (`DEFAULT_CHECKINS`) |
+| `GistDb.kt` | **core**: the database: schema, upgrades, caches, device state, deleting a profile's rows; `Prefs` and `DbPrefs`, settings as typed key-value rows |
+| `Sql.kt` | **core**: the interfaces the platform provides: `Sql` (the database), `Row`, `Clock` |
+| `Db.kt` | the database file on the phone (Android's SQLite): opens, creates and upgrades it, gives the core its `Sql`, and `Store(context)` |
 | `Comments.kt` | comments on check-ins, tasks and notes: rows, and their items for your devices and for people |
-| `StoreTables.kt` | check-ins, results, the waiting list and deletions as rows (read and write) |
-| `DbPrefs.kt` | settings and sync bookkeeping as typed key-value rows, through the `SharedPreferences` interface |
+| `StoreTables.kt` | **core**: check-ins, results, the waiting list and deletions as rows (read and write) |
+| `SharedPrefs.kt` | a profile's settings (`Prefs`, in the core) as Android's `SharedPreferences`, for the code written against it |
 | `LegacyImport.kt` | the one-time import from the preferences files of versions before the database |
 | `Backup.kt`, `Yaml.kt` (**core**) | backup export and import: selective, with history, media and voice clips; YAML via SnakeYAML Engine |
 | `Backgrounds.kt` | stored background photos and video, and voice clips |

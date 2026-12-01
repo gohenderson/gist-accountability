@@ -73,14 +73,14 @@ internal object LegacyImport {
         (rest.remove(Store.K_CHECKINS) as? String)?.let { s ->
             part("check-ins") {
                 val a = JSONArray(s)
-                CheckinRows.write(w, id, (0 until a.length()).map { Store.parseCheckin(a.getJSONObject(it)) })
-                DbPrefs.write(w, id, Store.PREFS, Store.K_CHECKINS_SAVED, true)
+                CheckinRows.write(AndroidSqlTx(w), id, (0 until a.length()).map { Store.parseCheckin(a.getJSONObject(it)) })
+                DbPrefs.write(AndroidSqlTx(w), id, Store.PREFS, Store.K_CHECKINS_SAVED, true)
             }
         }
         (rest.remove(Store.K_PENDING) as? String)?.let { s ->
             part("the waiting list") {
                 val a = JSONArray(s)
-                PendingRows.write(w, id, (0 until a.length()).map { i ->
+                PendingRows.write(AndroidSqlTx(w), id, (0 until a.length()).map { i ->
                     val o = a.getJSONObject(i)
                     Pending(o.getString("c"), o.getString("d"), o.optString("t", ""), o.optBoolean("p", false))
                 })
@@ -94,7 +94,7 @@ internal object LegacyImport {
                     d.keys().forEach { checkin ->
                         val slots = d.optJSONObject(checkin) ?: return@forEach
                         slots.keys().forEach { time ->
-                            slots.optJSONObject(time)?.let { ResultRows.put(w, id, checkin, day, time, ResultRows.fromJson(it)) }
+                            slots.optJSONObject(time)?.let { ResultRows.put(AndroidSqlTx(w), id, checkin, day, time, ResultRows.fromJson(it)) }
                         }
                     }
                 }
@@ -103,14 +103,14 @@ internal object LegacyImport {
         (rest.remove(Store.K_DELETED) as? String)?.let { s ->
             part("deletions") {
                 val o = JSONObject(s)
-                DeletedRows.write(w, id, o.keys().asSequence().associateWith { o.getLong(it) })
+                DeletedRows.write(AndroidSqlTx(w), id, o.keys().asSequence().associateWith { o.getLong(it) })
             }
         }
         part("settings") { copy(w, id, Store.PREFS, rest) }
     }
 
     private fun copy(w: SQLiteDatabase, id: String, ns: String, all: Map<String, *>) {
-        all.forEach { (k, v) -> if (v != null) DbPrefs.write(w, id, ns, k, v) }
+        all.forEach { (k, v) -> if (v != null) DbPrefs.write(AndroidSqlTx(w), id, ns, k, v) }
     }
 
     private fun prefsFile(app: Context, name: String) = File(File(app.dataDir, "shared_prefs"), "$name.xml")

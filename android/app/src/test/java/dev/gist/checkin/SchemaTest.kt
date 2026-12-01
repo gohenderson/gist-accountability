@@ -15,6 +15,6 @@ class SchemaTest {
     @Test
     fun theSchemaIsShared() {
         val shared = File("../../shared/db/schema.sql").readText()
-        assertEquals(statements(shared), statements(Db.SCHEMA.joinToString(";\n")))
+        assertEquals(statements(shared), statements(GistDb.SCHEMA.joinToString(";\n")))
     }
 }

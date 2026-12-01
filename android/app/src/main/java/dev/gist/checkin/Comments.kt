@@ -39,7 +39,7 @@ data class Comment(
 class Comments(private val context: Context) {
     private val db = Db.get(context)
     private val profile = Profiles.of(context)
-    private val seen = DbPrefs(db, profile, SEEN_NS)
+    private val seen = SharedPrefs(db.core.prefs(profile, SEEN_NS))
 
     /** The thread for [c]: its connection's item for one you added, else its own id. */
     fun threadOf(c: Checkin): String = c.linkedFrom ?: c.id

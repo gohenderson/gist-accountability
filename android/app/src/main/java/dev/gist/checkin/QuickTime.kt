@@ -16,9 +16,9 @@ import java.time.ZonedDateTime
 object QuickTime {
     /** The choices offered, in minutes. */
     val CHOICES = listOf(5, 10, 15, 30, 45, 60, 90, 120)
-    const val DEFAULT = 30
+    const val DEFAULT = Store.QUICK_DEFAULT
     /** The longest "Other…" allows: a day. */
-    const val MAX = 24 * 60
+    const val MAX = Store.QUICK_MAX
 
     fun text(minutes: Int): String = when {
         minutes < 60 -> "$minutes min"

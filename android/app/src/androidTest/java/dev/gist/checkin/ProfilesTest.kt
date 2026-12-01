@@ -206,7 +206,7 @@ class ProfilesTest {
         assertEquals(listOf("Personal"), Profiles.all(ctx).map { it.name })
         assertFalse(File(ctx.filesDir, "profiles/${work.id}").exists())
         // Nothing of it is left in the database.
-        val left = Db.PROFILE_TABLES.sumOf { t ->
+        val left = GistDb.PROFILE_TABLES.sumOf { t ->
             Db.get(ctx).read.query(t, null, "profile_id = ?", arrayOf(work.id), null, null, null).use { it.count }
         }
         assertEquals("rows left", 0, left)

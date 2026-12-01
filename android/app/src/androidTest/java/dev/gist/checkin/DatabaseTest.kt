@@ -14,7 +14,10 @@ import org.junit.runner.RunWith
 import java.io.File
 import java.time.LocalDate
 
-/** The SQLite database: everything round-trips, and an update from the preferences files keeps it all. */
+/**
+ * Updating from the preferences files keeps everything. (The database itself, round trips and
+ * settings are tested on the JVM: core's GistDbTest and StoreTest.)
+ */
 @RunWith(AndroidJUnit4::class)
 class DatabaseTest {
     private val ctx get() = TestEnv.ctx
@@ -32,100 +35,6 @@ class DatabaseTest {
     private fun reread(c: Context = ctx): Store {
         Db.get(ctx).clearCaches()
         return Store(c)
-    }
-
-    private val home = Place("Home", 40.7128, -74.006, 200)
-
-    private fun everything() = Checkin(
-        id = "all", name = "Everything", enabled = false, aboutYesterday = true,
-        times = listOf(
-            AlarmTime(6, 45),
-            AlarmTime(9, 15, days = Repeat.once(LocalDate.of(2026, 12, 24))),
-            AlarmTime(18, 0, days = Repeat.weekly(setOf(1, 3, 5)), where = Trigger.AT, place = home),
-        ),
-        repeat = Repeat.monthly(setOf(1, 15, 31, Repeat.LAST_DAY)),
-        steps = listOf(
-            StepConfig("m1", Steps.MATH, mathCount = 3, mathLevel = 4),
-            StepConfig("s1", Steps.SCAN, scanCode = "ABC-123", scanLabel = "Sink"),
-            StepConfig("q1", Steps.QUESTIONS, questions = listOf(
-                Question("a", "A?", yesIsGood = true),
-                Question("w", "Weight?", type = Question.NUMBER),
-                Question("n", "Notes?", type = Question.TEXT),
-            )),
-            StepConfig("p1", Steps.PICK_TASKS, pickCount = 5),
-            StepConfig("q2", Steps.QUESTIONS, questions = listOf(Question("a", "Same id, another step?"))),
-        ),
-        soundUri = "content://media/alarm/7", soundTitle = "Bells",
-        background = Background(Background.SLIDESHOW, 5, "Keep going"),
-        events = listOf(
-            Trigger(Trigger.ARRIVE, place = home, windowStart = AlarmTime(7, 0), windowEnd = AlarmTime(22, 30),
-                oncePerDay = false, days = Repeat.weekly(setOf(6, 7))),
-            Trigger(Trigger.RUN_FOR, minRunMinutes = 30),
-            Trigger(Trigger.LEAVE, place = Place("Gym", -33.9, 151.2, 1000)),
-        ),
-        category = "Health", commitment = Checkin.VOICE, snoozeMinutes = 20,
-        voiceSource = Checkin.VOICE_CLIP, voiceText = "Halfway!", voiceHeadphonesOnly = false,
-        task = true, doneAt = 1_700_000_000_000, backlogAt = 1_690_000_000_000,
-        description = "Line one\nLine two", timeCommitment = "hours", followsUp = "earlier",
-        sharedWith = setOf("link1", "link2"), assignee = "link1", doneBy = "Jess",
-        linkedFrom = "link9/theirs", linkedAssignee = Store.LINK_YOU, linkedGone = true, linkedDoneAt = 1_695_000_000_000,
-        updatedAt = 1_700_000_000_123,
-    )
-
-    @Test
-    fun everyCheckinFieldRoundTrips() {
-        TestEnv.reset(emptyList())
-        val list = listOf(
-            everything(),
-            TestEnv.checkin("plain"),
-            everything().copy(id = "silent", soundUri = Checkin.SILENT, task = false, doneAt = null),
-            everything().copy(id = "quiet", soundUri = Checkin.QUIET, sharedWith = emptySet(), linkedFrom = null),
-            everything().copy(id = "default-sound", soundUri = null, times = emptyList(), events = emptyList(), steps = emptyList()),
-        )
-        TestEnv.store.checkins = list
-        assertEquals(list, reread().checkins)
-    }
-
-    @Test
-    fun anEmptyListIsNotTheExamples() {
-        TestEnv.reset(emptyList())
-        assertTrue(reread().checkins.isEmpty())
-        Store(ctx).wipe()
-        assertEquals("never saved: the examples", Store.DEFAULT_CHECKINS, reread().checkins)
-    }
-
-    @Test
-    fun resultsRoundTripAsTheyGoToBackupsAndDevices() {
-        TestEnv.reset(listOf(TestEnv.checkin("c")))
-        val history = JSONObject("""{
-            "2026-11-01": {"12:00": {"s": "answered", "a": {"a": true, "b": false}, "v": {"w": 182.4, "n": "felt good", "e": ""},
-                                     "early": true, "w": 1762000000000, "took": {"start": 12, "steps": 40}, "future": {"x": [1, 2]}}},
-            "2026-11-02": {"12:00": {"s": "rang", "a": {}, "early": false, "rangAt": 1762100000000},
-                           "": {"s": "done", "a": {}, "early": false, "soft": true, "took": {"steps": 5}}}
-        }""")
-        TestEnv.store.putHistory("c", history, merge = false)
-        assertEquals(norm(history), norm(reread().historyJson("c")))
-        val r = TestEnv.store.result("2026-11-01", "c", "12:00")!!
-        assertEquals(mapOf("a" to true, "b" to false), r.answers)
-        assertEquals(mapOf("w" to "182.4", "n" to "felt good", "e" to ""), r.values)
-        assertEquals(Took(12, 40), r.took)
-        assertEquals(mapOf("a" to true, "b" to false), TestEnv.store.entry("2026-11-01"))
-        // "Rang" is a result; the soft one isn't counted.
-        assertEquals(setOf("12:00"), TestEnv.store.allResults("c")["2026-11-02"]!!.keys)
-        TestEnv.store.clearResult("2026-11-01", "c", "12:00")
-        assertNull(TestEnv.store.result("2026-11-01", "c", "12:00"))
-        TestEnv.store.deleteHistory("c")
-        assertEquals(0, TestEnv.store.historyJson("c").length())
-    }
-
-    @Test
-    fun theWaitingListKeepsItsOrder() {
-        TestEnv.reset(listOf(TestEnv.checkin("a"), TestEnv.checkin("b")))
-        val list = listOf(Pending("b", "2026-11-02", "12:00"), Pending("a", "2026-11-01", "12:00"), Pending("a", "2026-11-01", "12:00", practice = true))
-        TestEnv.store.pending = list
-        assertEquals(list, reread().pending)
-        TestEnv.store.removePending(list[0])
-        assertEquals(list.drop(1), reread().pending)
     }
 
     @Test
@@ -186,26 +95,6 @@ class DatabaseTest {
         assertEquals(listOf("kept"), reread().checkins.map { it.id })
         assertTrue("the file stays for a later version to try again",
             File(File(ctx.applicationInfo.dataDir, "shared_prefs"), "gist.xml").exists())
-    }
-
-    @Test
-    fun settingsKeepTheirTypes() {
-        val p = Profiles.prefs(ctx, "test-types")
-        p.edit().clear().putInt("i", 7).putLong("l", 1L shl 40).putBoolean("b", true).putFloat("f", 1.5f)
-            .putString("s", "text").putStringSet("set", mutableSetOf("x", "y")).commit()
-        Db.get(ctx).clearCaches()
-        val q = Profiles.prefs(ctx, "test-types")
-        assertEquals(7, q.getInt("i", 0))
-        assertEquals(1L shl 40, q.getLong("l", 0))
-        assertTrue(q.getBoolean("b", false))
-        assertEquals(1.5f, q.getFloat("f", 0f))
-        assertEquals("text", q.getString("s", null))
-        assertEquals(setOf("x", "y"), q.getStringSet("set", null))
-        assertEquals(6, q.all.size)
-        q.edit().remove("s").commit()
-        Db.get(ctx).clearCaches()
-        assertFalse(Profiles.prefs(ctx, "test-types").contains("s"))
-        q.edit().clear().commit()
     }
 
     /** JSON as sorted maps and lists, to compare by content. */

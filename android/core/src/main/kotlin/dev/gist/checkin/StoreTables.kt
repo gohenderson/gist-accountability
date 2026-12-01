@@ -1,144 +1,142 @@
 package dev.gist.checkin
 
-import android.content.ContentValues
-import android.database.sqlite.SQLiteDatabase
 import org.json.JSONObject
 import java.time.LocalDate
 
 /**
  * Check-ins, results and the waiting list as database rows: reading and writing them on a
- * given database, for [Store] and for the import from the old preferences ([LegacyImport]).
+ * given database ([Sql]), for [Store] and for the app's import from the old preferences files.
  */
-internal object CheckinRows {
+object CheckinRows {
     private const val TIME = "time"
 
     /** Replaces profile [p]'s check-ins with [list], in its order. */
-    fun write(w: SQLiteDatabase, p: String, list: List<Checkin>) {
-        w.delete("checkin", "profile_id = ?", arrayOf(p)) // their triggers, steps, questions and shares go too
+    fun write(w: SqlTx, p: String, list: List<Checkin>) {
+        w.delete("checkin", "profile_id = ?", p) // their triggers, steps, questions and shares go too
         list.forEachIndexed { i, c -> insert(w, p, i, c) }
     }
 
-    private fun insert(w: SQLiteDatabase, p: String, position: Int, c: Checkin) {
+    private fun insert(w: SqlTx, p: String, position: Int, c: Checkin) {
         val (alert, sound) = when (c.soundUri) {
             Checkin.SILENT -> "vibrate" to null
             Checkin.QUIET -> "quiet" to null
             else -> "sound" to c.soundUri
         }
-        w.insertOrThrow("checkin", null, ContentValues().apply {
-            put("profile_id", p)
-            put("id", c.id)
-            put("position", position)
-            put("kind", if (c.task) "task" else "checkin")
-            put("name", c.name)
-            put("description", c.description)
-            put("category", c.category)
-            putBool("enabled", c.enabled)
-            putBool("about_yesterday", c.aboutYesterday)
-            put("commitment", c.commitment)
-            put("alert", alert)
-            put("sound_uri", sound)
-            put("sound_title", c.soundTitle)
-            put("snooze_minutes", c.snoozeMinutes)
-            put("voice_source", c.voiceSource)
-            put("voice_text", c.voiceText)
-            putBool("voice_headphones_only", c.voiceHeadphonesOnly)
+        w.insert("checkin", values {
+            this["profile_id"] = p
+            this["id"] = c.id
+            this["position"] = position
+            this["kind"] = if (c.task) "task" else "checkin"
+            this["name"] = c.name
+            this["description"] = c.description
+            this["category"] = c.category
+            this["enabled"] = bit(c.enabled)
+            this["about_yesterday"] = bit(c.aboutYesterday)
+            this["commitment"] = c.commitment
+            this["alert"] = alert
+            this["sound_uri"] = sound
+            this["sound_title"] = c.soundTitle
+            this["snooze_minutes"] = c.snoozeMinutes
+            this["voice_source"] = c.voiceSource
+            this["voice_text"] = c.voiceText
+            this["voice_headphones_only"] = bit(c.voiceHeadphonesOnly)
             putRepeat(this, "repeat", c.repeat)
-            put("background_kind", c.background.kind)
-            put("background_interval_sec", c.background.intervalSec)
-            put("background_caption", c.background.caption)
-            put("time_commitment", c.timeCommitment)
-            put("follows_up_id", c.followsUp)
-            put("assignee", c.assignee)
-            put("done_at", c.doneAt)
-            put("done_by", c.doneBy)
-            put("backlog_at", c.backlogAt)
-            put("linked_from", c.linkedFrom)
-            put("linked_assignee", c.linkedAssignee)
-            putBool("linked_gone", c.linkedGone)
-            put("linked_done_at", c.linkedDoneAt)
-            put("updated_at", c.updatedAt)
-            putBool("is_note", c.note)
-            put("note_id", c.seeNote)
+            this["background_kind"] = c.background.kind
+            this["background_interval_sec"] = c.background.intervalSec
+            this["background_caption"] = c.background.caption
+            this["time_commitment"] = c.timeCommitment
+            this["follows_up_id"] = c.followsUp
+            this["assignee"] = c.assignee
+            this["done_at"] = c.doneAt
+            this["done_by"] = c.doneBy
+            this["backlog_at"] = c.backlogAt
+            this["linked_from"] = c.linkedFrom
+            this["linked_assignee"] = c.linkedAssignee
+            this["linked_gone"] = bit(c.linkedGone)
+            this["linked_done_at"] = c.linkedDoneAt
+            this["updated_at"] = c.updatedAt
+            this["is_note"] = bit(c.note)
+            this["note_id"] = c.seeNote
         })
         var t = 0
         c.times.forEach { time ->
-            w.insertOrThrow("checkin_trigger", null, trigger(p, c.id, t++).apply {
-                put("kind", TIME)
-                put("hour", time.hour)
-                put("minute", time.minute)
+            w.insert("checkin_trigger", trigger(p, c.id, t++).apply {
+                this["kind"] = TIME
+                this["hour"] = time.hour
+                this["minute"] = time.minute
                 time.days?.let { putRepeat(this, "repeat", it) }
-                put("where_mode", time.where)
+                this["where_mode"] = time.where
                 putPlace(this, time.place)
-                putBool("once_per_day", true)
-                put("min_run_minutes", 0)
+                this["once_per_day"] = bit(true)
+                this["min_run_minutes"] = 0
             })
         }
         c.events.forEach { e ->
-            w.insertOrThrow("checkin_trigger", null, trigger(p, c.id, t++).apply {
-                put("kind", e.kind)
+            w.insert("checkin_trigger", trigger(p, c.id, t++).apply {
+                this["kind"] = e.kind
                 putRepeat(this, "repeat", e.days)
-                put("where_mode", e.where)
+                this["where_mode"] = e.where
                 putPlace(this, e.place)
-                put("window_start_min", e.windowStart?.let { it.hour * 60 + it.minute })
-                put("window_end_min", e.windowEnd?.let { it.hour * 60 + it.minute })
-                putBool("once_per_day", e.oncePerDay)
-                put("min_run_minutes", e.minRunMinutes)
+                this["window_start_min"] = e.windowStart?.let { it.hour * 60 + it.minute }
+                this["window_end_min"] = e.windowEnd?.let { it.hour * 60 + it.minute }
+                this["once_per_day"] = bit(e.oncePerDay)
+                this["min_run_minutes"] = e.minRunMinutes
             })
         }
         c.steps.forEachIndexed { si, s ->
-            w.insertOrThrow("step", null, ContentValues().apply {
-                put("profile_id", p)
-                put("checkin_id", c.id)
-                put("position", si)
-                put("id", s.id)
-                put("kind", s.kind)
-                put("math_count", s.mathCount)
-                put("math_level", s.mathLevel)
-                put("scan_code", s.scanCode)
-                put("scan_label", s.scanLabel)
-                put("pick_count", s.pickCount)
+            w.insert("step", values {
+                this["profile_id"] = p
+                this["checkin_id"] = c.id
+                this["position"] = si
+                this["id"] = s.id
+                this["kind"] = s.kind
+                this["math_count"] = s.mathCount
+                this["math_level"] = s.mathLevel
+                this["scan_code"] = s.scanCode
+                this["scan_label"] = s.scanLabel
+                this["pick_count"] = s.pickCount
             })
             s.questions.forEachIndexed { qi, q ->
-                w.insertOrThrow("question", null, ContentValues().apply {
-                    put("profile_id", p)
-                    put("checkin_id", c.id)
-                    put("step_position", si)
-                    put("position", qi)
-                    put("id", q.id)
-                    put("text", q.text)
-                    put("type", q.type)
-                    putBool("yes_is_good", q.yesIsGood)
+                w.insert("question", values {
+                    this["profile_id"] = p
+                    this["checkin_id"] = c.id
+                    this["step_position"] = si
+                    this["position"] = qi
+                    this["id"] = q.id
+                    this["text"] = q.text
+                    this["type"] = q.type
+                    this["yes_is_good"] = bit(q.yesIsGood)
                 })
             }
         }
         c.sharedWith.forEach { link ->
-            w.insertOrThrow("checkin_share", null, ContentValues().apply {
-                put("profile_id", p)
-                put("checkin_id", c.id)
-                put("connection_id", link)
+            w.insert("checkin_share", values {
+                this["profile_id"] = p
+                this["checkin_id"] = c.id
+                this["connection_id"] = link
             })
         }
     }
 
-    private fun trigger(p: String, id: String, position: Int) = ContentValues().apply {
-        put("profile_id", p)
-        put("checkin_id", id)
-        put("position", position)
+    private fun trigger(p: String, id: String, position: Int) = values {
+        this["profile_id"] = p
+        this["checkin_id"] = id
+        this["position"] = position
     }
 
-    private fun putPlace(v: ContentValues, place: Place?) {
+    private fun putPlace(v: MutableMap<String, Any?>, place: Place?) {
         if (place == null) return
-        v.put("place_name", place.name)
-        v.put("place_lat", place.lat)
-        v.put("place_lon", place.lon)
-        v.put("place_radius_m", place.radiusM)
+        v["place_name"] = place.name
+        v["place_lat"] = place.lat
+        v["place_lon"] = place.lon
+        v["place_radius_m"] = place.radiusM
     }
 
     /** A repeat as its kind, its days as bits (bit 0: the last day of the month) and its date. */
-    private fun putRepeat(v: ContentValues, prefix: String, r: Repeat) {
-        v.put("${prefix}_kind", r.kind)
-        v.put("${prefix}_days", r.days.fold(0L) { bits, d -> bits or (1L shl (if (d == Repeat.LAST_DAY) 0 else d)) })
-        v.put("${prefix}_date", r.date?.toString())
+    private fun putRepeat(v: MutableMap<String, Any?>, prefix: String, r: Repeat) {
+        v["${prefix}_kind"] = r.kind
+        v["${prefix}_days"] = r.days.fold(0L) { bits, d -> bits or (1L shl (if (d == Repeat.LAST_DAY) 0 else d)) }
+        v["${prefix}_date"] = r.date?.toString()
     }
 
     private fun repeat(kind: String?, bits: Long?, date: String?): Repeat? {
@@ -150,19 +148,18 @@ internal object CheckinRows {
     private fun minutes(m: Int?) = m?.let { AlarmTime(it / 60, it % 60) }
 
     /** Profile [p]'s check-ins, in order. */
-    fun read(r: SQLiteDatabase, p: String): List<Checkin> {
-        val args = arrayOf(p)
+    fun read(r: Sql, p: String): List<Checkin> {
         val shares = HashMap<String, MutableSet<String>>()
-        r.query("checkin_share", arrayOf("checkin_id", "connection_id"), "profile_id = ?", args, null, null, null).rows { c ->
+        r.query("SELECT checkin_id, connection_id FROM checkin_share WHERE profile_id = ?", p).forEach { c ->
             shares.getOrPut(c.str("checkin_id")) { mutableSetOf() }.add(c.str("connection_id"))
         }
         val questions = HashMap<Pair<String, Int>, MutableList<Question>>()
-        r.query("question", null, "profile_id = ?", args, null, null, "checkin_id, step_position, position").rows { c ->
+        r.query("SELECT * FROM question WHERE profile_id = ? ORDER BY checkin_id, step_position, position", p).forEach { c ->
             questions.getOrPut(c.str("checkin_id") to c.int("step_position")) { mutableListOf() }
                 .add(Question(c.str("id"), c.str("text"), c.bool("yes_is_good"), c.str("type")))
         }
         val steps = HashMap<String, MutableList<StepConfig>>()
-        r.query("step", null, "profile_id = ?", args, null, null, "checkin_id, position").rows { c ->
+        r.query("SELECT * FROM step WHERE profile_id = ? ORDER BY checkin_id, position", p).forEach { c ->
             val id = c.str("checkin_id")
             steps.getOrPut(id) { mutableListOf() }.add(StepConfig(
                 id = c.str("id"),
@@ -177,7 +174,7 @@ internal object CheckinRows {
         }
         val times = HashMap<String, MutableList<AlarmTime>>()
         val events = HashMap<String, MutableList<Trigger>>()
-        r.query("checkin_trigger", null, "profile_id = ?", args, null, null, "checkin_id, position").rows { c ->
+        r.query("SELECT * FROM checkin_trigger WHERE profile_id = ? ORDER BY checkin_id, position", p).forEach { c ->
             val id = c.str("checkin_id")
             val place = c.longOrNull("place_radius_m")?.let {
                 Place(c.strOrNull("place_name") ?: "Place", c.dbl("place_lat"), c.dbl("place_lon"), it.toInt())
@@ -200,7 +197,7 @@ internal object CheckinRows {
                 ))
             }
         }
-        return r.query("checkin", null, "profile_id = ?", args, null, null, "position").rows { c ->
+        return r.query("SELECT * FROM checkin WHERE profile_id = ? ORDER BY position", p).map { c ->
             val id = c.str("id")
             Checkin(
                 id = id,
@@ -245,67 +242,69 @@ internal object CheckinRows {
     }
 }
 
+/** A row's values, as [SqlTx.insert] takes them. */
+private inline fun values(block: MutableMap<String, Any?>.() -> Unit): MutableMap<String, Any?> = LinkedHashMap<String, Any?>().apply(block)
+
 /**
  * Results: one row per check-in, day and time, and one per answer. [Slot] is a result as
  * stored, with when it was last changed (for syncing) and any fields this version doesn't
  * know. Their JSON (for backups and your other devices) is the shape Gist always used:
  * {"s": status, "a": {question: yes/no}, "v": {question: value}, "early", "soft", "w", ...}.
  */
-internal object ResultRows {
+object ResultRows {
     data class Slot(val result: SlotResult, val changedAt: Long? = null, val extra: JSONObject? = null)
 
     private val KNOWN = setOf("s", "a", "v", "early", "soft", "w", "rangAt", "took")
 
-    fun put(w: SQLiteDatabase, p: String, checkinId: String, day: String, time: String, slot: Slot) {
-        val key = arrayOf(p, checkinId, day, time)
-        w.delete("slot_result", "profile_id = ? AND checkin_id = ? AND day = ? AND time = ?", key) // and its answers
+    fun put(w: SqlTx, p: String, checkinId: String, day: String, time: String, slot: Slot) {
+        w.delete("slot_result", "profile_id = ? AND checkin_id = ? AND day = ? AND time = ?", p, checkinId, day, time) // and its answers
         val r = slot.result
-        w.insertOrThrow("slot_result", null, ContentValues().apply {
-            put("profile_id", p)
-            put("checkin_id", checkinId)
-            put("day", day)
-            put("time", time)
-            put("status", r.status)
-            putBool("early", r.early)
-            putBool("soft", r.soft)
-            put("rang_at", r.rangAt)
-            r.took?.let { put("took_start_s", it.start); put("took_steps_s", it.steps) }
-            put("changed_at", slot.changedAt)
-            put("extra", slot.extra?.takeIf { it.length() > 0 }?.toString())
+        w.insert("slot_result", values {
+            this["profile_id"] = p
+            this["checkin_id"] = checkinId
+            this["day"] = day
+            this["time"] = time
+            this["status"] = r.status
+            this["early"] = bit(r.early)
+            this["soft"] = bit(r.soft)
+            this["rang_at"] = r.rangAt
+            r.took?.let { this["took_start_s"] = it.start; this["took_steps_s"] = it.steps }
+            this["changed_at"] = slot.changedAt
+            this["extra"] = slot.extra?.takeIf { it.length() > 0 }?.toString()
         })
         (r.answers.keys + r.values.keys).forEach { q ->
-            w.insertOrThrow("answer", null, ContentValues().apply {
-                put("profile_id", p)
-                put("checkin_id", checkinId)
-                put("day", day)
-                put("time", time)
-                put("question_id", q)
-                r.answers[q]?.let { putBool("yes_no", it) }
-                put("value", r.values[q])
+            w.insert("answer", values {
+                this["profile_id"] = p
+                this["checkin_id"] = checkinId
+                this["day"] = day
+                this["time"] = time
+                this["question_id"] = q
+                r.answers[q]?.let { this["yes_no"] = bit(it) }
+                this["value"] = r.values[q]
             })
         }
     }
 
-    fun delete(w: SQLiteDatabase, p: String, checkinId: String, day: String? = null, time: String? = null) {
+    fun delete(w: SqlTx, p: String, checkinId: String, day: String? = null, time: String? = null) {
         val where = StringBuilder("profile_id = ? AND checkin_id = ?")
         val args = mutableListOf(p, checkinId)
         day?.let { where.append(" AND day = ?"); args.add(it) }
         time?.let { where.append(" AND time = ?"); args.add(it) }
-        w.delete("slot_result", where.toString(), args.toTypedArray())
+        w.delete("slot_result", where.toString(), *args.toTypedArray())
     }
 
     /** Results matching [where] (on profile_id, checkin_id, day, time): checkin id → day → time → slot. */
-    fun query(r: SQLiteDatabase, where: String, args: Array<String>): Map<String, Map<String, Map<String, Slot>>> {
+    fun query(r: Sql, where: String, vararg args: String): Map<String, Map<String, Map<String, Slot>>> {
         data class Key(val id: String, val day: String, val time: String)
         val answers = HashMap<Key, MutableMap<String, Boolean>>()
         val values = HashMap<Key, MutableMap<String, String>>()
-        r.query("answer", null, where, args, null, null, null).rows { c ->
+        r.query("SELECT * FROM answer WHERE $where", *args).forEach { c ->
             val k = Key(c.str("checkin_id"), c.str("day"), c.str("time"))
             c.intOrNull("yes_no")?.let { answers.getOrPut(k) { mutableMapOf() }[c.str("question_id")] = it != 0 }
             c.strOrNull("value")?.let { values.getOrPut(k) { mutableMapOf() }[c.str("question_id")] = it }
         }
         val out = sortedMapOf<String, java.util.SortedMap<String, java.util.SortedMap<String, Slot>>>()
-        r.query("slot_result", null, where, args, null, null, null).rows { c ->
+        r.query("SELECT * FROM slot_result WHERE $where", *args).forEach { c ->
             val k = Key(c.str("checkin_id"), c.str("day"), c.str("time"))
             val steps = c.intOrNull("took_steps_s")
             val result = SlotResult(
@@ -375,41 +374,41 @@ internal object ResultRows {
 }
 
 /** What's waiting to be answered, in the order it came. */
-internal object PendingRows {
-    fun write(w: SQLiteDatabase, p: String, list: List<Pending>) {
-        w.delete("pending", "profile_id = ?", arrayOf(p))
+object PendingRows {
+    fun write(w: SqlTx, p: String, list: List<Pending>) {
+        w.delete("pending", "profile_id = ?", p)
         list.distinct().forEachIndexed { i, x ->
-            w.insertOrThrow("pending", null, ContentValues().apply {
-                put("profile_id", p)
-                put("seq", i)
-                put("checkin_id", x.checkinId)
-                put("day", x.day)
-                put("time", x.time)
-                putBool("practice", x.practice)
+            w.insert("pending", values {
+                this["profile_id"] = p
+                this["seq"] = i
+                this["checkin_id"] = x.checkinId
+                this["day"] = x.day
+                this["time"] = x.time
+                this["practice"] = bit(x.practice)
             })
         }
     }
 
-    fun read(r: SQLiteDatabase, p: String): List<Pending> =
-        r.query("pending", null, "profile_id = ?", arrayOf(p), null, null, "seq").rows { c ->
+    fun read(r: Sql, p: String): List<Pending> =
+        r.query("SELECT * FROM pending WHERE profile_id = ? ORDER BY seq", p).map { c ->
             Pending(c.str("checkin_id"), c.str("day"), c.str("time"), c.bool("practice"))
         }
 }
 
 /** Check-ins deleted here or on your other devices: id → when. */
-internal object DeletedRows {
-    fun write(w: SQLiteDatabase, p: String, map: Map<String, Long>) {
-        w.delete("deleted_item", "profile_id = ?", arrayOf(p))
+object DeletedRows {
+    fun write(w: SqlTx, p: String, map: Map<String, Long>) {
+        w.delete("deleted_item", "profile_id = ?", p)
         map.forEach { (id, at) ->
-            w.insertOrThrow("deleted_item", null, ContentValues().apply {
-                put("profile_id", p)
-                put("item_id", id)
-                put("deleted_at", at)
+            w.insert("deleted_item", values {
+                this["profile_id"] = p
+                this["item_id"] = id
+                this["deleted_at"] = at
             })
         }
     }
 
-    fun read(r: SQLiteDatabase, p: String): Map<String, Long> =
-        r.query("deleted_item", arrayOf("item_id", "deleted_at"), "profile_id = ?", arrayOf(p), null, null, null)
-            .rows { c -> c.str("item_id") to c.long("deleted_at") }.toMap()
+    fun read(r: Sql, p: String): Map<String, Long> =
+        r.query("SELECT item_id, deleted_at FROM deleted_item WHERE profile_id = ?", p)
+            .map { c -> c.str("item_id") to c.long("deleted_at") }.toMap()
 }

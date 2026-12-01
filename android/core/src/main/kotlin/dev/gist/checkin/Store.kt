@@ -1,14 +1,14 @@
 package dev.gist.checkin
 
-import android.content.Context
 import org.json.JSONArray
 import org.json.JSONObject
 import java.util.UUID
 
 /**
  * One profile's check-ins and tasks, results, waiting list and settings, kept in the database
- * ([Db]): check-ins, results, the waiting list and deletions in their own tables, settings as
- * key-value rows ([DbPrefs], under [PREFS]).
+ * ([GistDb]): check-ins, results, the waiting list and deletions in their own tables, settings
+ * as key-value rows ([DbPrefs], under [PREFS]). [clock] is when "now" is (the tests set it).
+ * On Android, `Store(context)` makes one for the context's profile.
  *
  * Results go to backups and your other devices as JSON, per day, check-in and time:
  *   { "2026-11-07": { "<checkinId>": { "21:30": { "s": "answered", "a": { "<questionId>": true },
@@ -18,30 +18,29 @@ import java.util.UUID
  *  check-in that counts took: from ringing to Start check-in (none when done early), and doing it.
  *  "w": when it last changed, while syncing your devices.) See [ResultRows].
  */
-class Store(context: Context) {
-    private val db = Db.get(context)
-    private val profile = Profiles.of(context)
-    private val prefs = Profiles.prefs(context, PREFS)
+class Store(private val db: GistDb, val profile: String, private val clock: Clock = Clock.SYSTEM) {
+    private val prefs = db.prefs(profile, PREFS)
+    private val lock get() = db.sql.lock
 
     // ------------------------------------------------------------ check-ins
 
     /** Before any are saved: the examples (a fresh install's Morning and Evening). */
     var checkins: List<Checkin>
         get() {
-            synchronized(db) {
+            synchronized(lock) {
                 db.checkinCache[profile]?.let { return it }
                 if (!prefs.getBoolean(K_CHECKINS_SAVED, false)) return DEFAULT_CHECKINS
-                return CheckinRows.read(db.read, profile).also { db.checkinCache[profile] = it }
+                return CheckinRows.read(db.sql, profile).also { db.checkinCache[profile] = it }
             }
         }
-        set(v) = synchronized(db) { writeCheckins(v) }
+        set(v) = synchronized(lock) { writeCheckins(v) }
 
     private fun writeCheckins(v: List<Checkin>) {
             // A task that's just gone into the backlog (new, or turned off) gets stamped,
             // unless the caller set the time itself (a restored backup).
             val saved = prefs.getBoolean(K_CHECKINS_SAVED, false)
             val was = if (saved) checkins.associateBy { it.id } else emptyMap()
-            val now = System.currentTimeMillis()
+            val now = clock.now()
             val list = v.map { c0 ->
                 val old = was[c0.id]
                 val entered = c0.inBacklog && old?.inBacklog != true && c0.backlogAt == old?.backlogAt
@@ -69,7 +68,7 @@ class Store(context: Context) {
             db.tx { w ->
                 CheckinRows.write(w, profile, list)
                 // Deleted: its comments go too.
-                gone.forEach { w.delete("comment", "profile_id = ? AND thread = ?", arrayOf(profile, it)) }
+                gone.forEach { w.delete("comment", "profile_id = ? AND thread = ?", profile, it) }
                 if (!saved) prefs.edit().putBoolean(K_CHECKINS_SAVED, true).commit()
                 if (reordered) prefs.edit().putLong(K_ORDER_AT, now).commit()
             }
@@ -91,7 +90,7 @@ class Store(context: Context) {
 
     /** Check-ins deleted here or on your other devices: id → when (so they stay deleted everywhere). */
     var deleted: Map<String, Long>
-        get() = DeletedRows.read(db.read, profile)
+        get() = DeletedRows.read(db.sql, profile)
         set(v) { db.tx { DeletedRows.write(it, profile, v) } }
 
     /**
@@ -105,13 +104,13 @@ class Store(context: Context) {
 
     /** Tasks done in the last [days] days. */
     fun tasksDoneSince(days: Int): Int {
-        val since = System.currentTimeMillis() - days * DAY_MS
+        val since = clock.now() - days * DAY_MS
         return checkins.count { it.taskDone && it.doneAt!! >= since }
     }
 
     /** Tasks that went into the backlog in the last [days] days (even if picked since). */
     fun tasksBackloggedSince(days: Int): Int {
-        val since = System.currentTimeMillis() - days * DAY_MS
+        val since = clock.now() - days * DAY_MS
         return checkins.count { it.isTask && (it.backlogAt ?: 0) >= since }
     }
 
@@ -131,7 +130,7 @@ class Store(context: Context) {
         get() = pending.filter { it.practice || (ringHere && checkin(it.checkinId)?.quiet != true) }
 
     var pending: List<Pending>
-        get() = PendingRows.read(db.read, profile)
+        get() = PendingRows.read(db.sql, profile)
         set(v) { db.tx { PendingRows.write(it, profile, v) } }
 
     fun addPending(p: Pending) {
@@ -156,11 +155,11 @@ class Store(context: Context) {
     fun result(day: String, checkinId: String, time: String): SlotResult? = slot(day, checkinId, time)?.result
 
     private fun slot(day: String, checkinId: String, time: String): ResultRows.Slot? =
-        ResultRows.query(db.read, "profile_id = ? AND checkin_id = ? AND day = ? AND time = ?", arrayOf(profile, checkinId, day, time))[checkinId]?.get(day)?.get(time)
+        ResultRows.query(db.sql, "profile_id = ? AND checkin_id = ? AND day = ? AND time = ?", profile, checkinId, day, time)[checkinId]?.get(day)?.get(time)
 
     /** One check-in's results on one day, by time. */
     fun results(day: String, checkinId: String): Map<String, SlotResult> =
-        ResultRows.query(db.read, "profile_id = ? AND checkin_id = ? AND day = ?", arrayOf(profile, checkinId, day))[checkinId]
+        ResultRows.query(db.sql, "profile_id = ? AND checkin_id = ? AND day = ?", profile, checkinId, day)[checkinId]
             ?.get(day)?.mapValues { it.value.result } ?: emptyMap()
 
     /**
@@ -170,7 +169,7 @@ class Store(context: Context) {
      */
     fun allResults(checkinId: String, includeSoft: Boolean = false): Map<String, Map<String, SlotResult>> {
         if (!includeSoft && checkin(checkinId)?.counted == false) return emptyMap()
-        val all = ResultRows.query(db.read, "profile_id = ? AND checkin_id = ?", arrayOf(profile, checkinId))[checkinId] ?: return emptyMap()
+        val all = ResultRows.query(db.sql, "profile_id = ? AND checkin_id = ?", profile, checkinId)[checkinId] ?: return emptyMap()
         val out = sortedMapOf<String, Map<String, SlotResult>>()
         all.forEach { (day, slots) ->
             val r = slots.mapValues { it.value.result }.filterValues { includeSoft || !it.soft }
@@ -200,7 +199,7 @@ class Store(context: Context) {
         put(day, checkinId, time, SlotResult(SlotResult.DONE, early = early, took = took))
 
     /** The alarm rang (at [at]). Doesn't overwrite a time that's already rung, finished or skipped. */
-    fun markRang(day: String, checkinId: String, time: String, at: Long = System.currentTimeMillis()) {
+    fun markRang(day: String, checkinId: String, time: String, at: Long = clock.now()) {
         if (result(day, checkinId, time) == null) put(day, checkinId, time, SlotResult(SlotResult.RANG, rangAt = at))
     }
 
@@ -220,7 +219,7 @@ class Store(context: Context) {
     }
 
     /** Marks task [id] done now: it turns off (no more rings) and moves to Done tasks. */
-    fun completeTask(id: String, at: Long = System.currentTimeMillis()) {
+    fun completeTask(id: String, at: Long = clock.now()) {
         updateCheckin(id) { if (it.isTask) it.copy(enabled = false, doneAt = at) else it }
         pending = pending.filter { it.checkinId != id || it.practice }
     }
@@ -273,7 +272,7 @@ class Store(context: Context) {
 
     /** Every answer on [day], all check-ins and times merged. Handy for tests. */
     fun entry(day: String): Answers? {
-        val d = ResultRows.query(db.read, "profile_id = ? AND day = ?", arrayOf(profile, day))
+        val d = ResultRows.query(db.sql, "profile_id = ? AND day = ?", profile, day)
         var merged: Answers = emptyMap()
         d.values.forEach { days -> days[day]?.values?.forEach { merged = merged + it.result.answers } }
         return merged.ifEmpty { null }
@@ -283,7 +282,7 @@ class Store(context: Context) {
     private fun put(day: String, checkinId: String, time: String, r: SlotResult) {
         val soft = r.soft || checkin(checkinId)?.counted == false
         // When: the later answer wins between your devices.
-        val slot = ResultRows.Slot(r.copy(soft = soft), if (tracking) System.currentTimeMillis() else null)
+        val slot = ResultRows.Slot(r.copy(soft = soft), if (tracking) clock.now() else null)
         db.tx { ResultRows.put(it, profile, checkinId, day, time, slot) }
         // Doing a task once completes it.
         if (r.status in TASK_DONE_STATUSES) {
@@ -372,7 +371,7 @@ class Store(context: Context) {
 
     /** The "In…" / "Ring again in…" minutes last picked, offered first next time (this phone only). */
     var quickMinutes: Int
-        get() = prefs.getInt(K_QUICK, QuickTime.DEFAULT).takeIf { it in 1..QuickTime.MAX } ?: QuickTime.DEFAULT
+        get() = prefs.getInt(K_QUICK, QUICK_DEFAULT).takeIf { it in 1..QUICK_MAX } ?: QUICK_DEFAULT
         set(v) { prefs.edit().putInt(K_QUICK, v).commit() }
 
     /** Your name as your connections see it (shared by your devices). */
@@ -388,11 +387,11 @@ class Store(context: Context) {
      * this device or where you are on it (Ring on this device, the open tab and card) aren't
      * shared: see [SYNCED_SETTINGS].
      */
-    private fun putSetting(key: String, put: android.content.SharedPreferences.Editor.() -> Unit) {
+    private fun putSetting(key: String, put: Prefs.Editor.() -> Unit) {
         val before = settingJson(key)
         val e = prefs.edit().apply(put)
         e.commit()
-        if (tracking && settingJson(key) != before) setSettingAt(key, System.currentTimeMillis())
+        if (tracking && settingJson(key) != before) setSettingAt(key, clock.now())
     }
 
     private fun settingsAt(): Map<String, Long> = prefs.getString(K_SETTINGS_AT, null)?.let { s ->
@@ -406,7 +405,7 @@ class Store(context: Context) {
     /** Setting [key]'s value as JSON (a number, text, or list for a set), or null when not set. */
     private fun settingJson(key: String): String? {
         if (!prefs.contains(key)) return null
-        return when (val v = prefs.all[key]) {
+        return when (val v = prefs.getAll()[key]) {
             is Set<*> -> JSONArray(v.map { it.toString() }.sorted()).toString()
             is String -> JSONObject.quote(v)
             null -> null
@@ -444,7 +443,7 @@ class Store(context: Context) {
      * Starting to sync (as the first device): your list's order and the shared settings
      * you've set count as changed now, so the devices that join take them.
      */
-    fun stampForSync(now: Long = System.currentTimeMillis()) {
+    fun stampForSync(now: Long = clock.now()) {
         prefs.edit().putLong(K_ORDER_AT, now).commit()
         SYNCED_SETTINGS.filter { prefs.contains(it) }.forEach { setSettingAt(it, now) }
     }
@@ -454,7 +453,7 @@ class Store(context: Context) {
     /** All results as JSON (day → check-in → time → result), as backups and your devices have them. */
     fun entriesJson(): JSONObject {
         val out = JSONObject()
-        ResultRows.query(db.read, "profile_id = ?", arrayOf(profile)).forEach { (id, days) ->
+        ResultRows.query(db.sql, "profile_id = ?", profile).forEach { (id, days) ->
             days.forEach { (day, slots) ->
                 val d = out.optJSONObject(day) ?: JSONObject().also { out.put(day, it) }
                 d.put(id, JSONObject().apply { slots.forEach { (time, slot) -> put(time, ResultRows.toJson(slot)) } })
@@ -474,7 +473,7 @@ class Store(context: Context) {
     /** One check-in's history as JSON: day → time → result. */
     fun historyJson(checkinId: String): JSONObject {
         val out = JSONObject()
-        ResultRows.query(db.read, "profile_id = ? AND checkin_id = ?", arrayOf(profile, checkinId))[checkinId]?.forEach { (day, slots) ->
+        ResultRows.query(db.sql, "profile_id = ? AND checkin_id = ?", profile, checkinId)[checkinId]?.forEach { (day, slots) ->
             out.put(day, JSONObject().apply { slots.forEach { (time, slot) -> put(time, ResultRows.toJson(slot)) } })
         }
         return out
@@ -502,8 +501,8 @@ class Store(context: Context) {
     }
 
     /** Deletes this profile's check-ins, results, waiting list, deletions and settings (for tests). */
-    internal fun wipe() = synchronized(db) {
-        db.tx { w -> listOf("checkin", "slot_result", "pending", "deleted_item", "comment").forEach { w.delete(it, "profile_id = ?", arrayOf(profile)) } }
+    fun wipe() = synchronized(lock) {
+        db.tx { w -> listOf("checkin", "slot_result", "pending", "deleted_item", "comment").forEach { w.delete(it, "profile_id = ?", profile) } }
         prefs.edit().clear().commit()
         db.checkinCache.remove(profile)
     }
@@ -680,11 +679,11 @@ class Store(context: Context) {
         /** The settings' name in [DbPrefs] (and the old preferences file's). */
         const val PREFS = "gist"
         /** Where the old preferences file kept these (see LegacyImport). */
-        internal const val K_CHECKINS = "checkins"
-        internal const val K_PENDING = "pendingList"
-        internal const val K_ENTRIES = "results"
+        const val K_CHECKINS = "checkins"
+        const val K_PENDING = "pendingList"
+        const val K_ENTRIES = "results"
         /** Set once check-ins have been saved (until then: the examples). */
-        internal const val K_CHECKINS_SAVED = "checkinsSaved"
+        const val K_CHECKINS_SAVED = "checkinsSaved"
         private const val K_THEME = "theme"
         private const val K_PAUSE = "pauseSeconds"
         private const val K_QUICK = "quickMinutes"
@@ -707,7 +706,7 @@ class Store(context: Context) {
         }
         /** The old Cards / Compact layout setting, read once to carry it over. */
         private const val K_STYLE = "style"
-        internal const val K_DELETED = "deleted"
+        const val K_DELETED = "deleted"
         private const val K_RING_HERE = "ringHere"
         private const val K_TRACKING = "trackChanges"
         private const val K_EXPANDED_CHECKIN = "expandedCheckin"
@@ -725,6 +724,10 @@ class Store(context: Context) {
             TABS.flatMap { tab -> listOf(K_VIEW, K_SORT).map { if (tab == TAB_CHECKINS) it else "$it.$tab" } }
 
         const val DEFAULT_PAUSE = 45
+
+        /** "In…" / "Ring again in…": the minutes offered first, and the most "Other…" allows (a day). */
+        const val QUICK_DEFAULT = 30
+        const val QUICK_MAX = 24 * 60
 
         val PAUSE_CHOICES = listOf(15, 30, 45, 60)
 
