@@ -16,3 +16,5 @@ dependencyResolutionManagement {
 
 rootProject.name = "Gist"
 include(":app")
+// The logic, in plain Kotlin (no Android): see core/build.gradle.kts.
+include(":core")

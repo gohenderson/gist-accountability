@@ -191,7 +191,7 @@ class VoiceService : Service() {
         }
 
         /** The text it says: the check-in's line, or its name if there's none. */
-        fun spokenText(c: Checkin): String = c.voiceText.trim().ifEmpty { c.name }
+        fun spokenText(c: Checkin): String = CheckinText.spoken(c)
 
         /** Wired, USB, Bluetooth or hearing-aid audio is connected (not the phone's speaker). */
         fun headphonesConnected(context: Context): Boolean {

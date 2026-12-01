@@ -48,7 +48,7 @@ data class StepConfig(
             val kind = o.optString("kind").takeIf { it in Steps.ALL } ?: return null
             val qs = o.optJSONArray("questions") ?: JSONArray()
             return StepConfig(
-                id = o.optString("id", "").ifEmpty { Store.newId() },
+                id = o.optString("id", "").ifEmpty { Ids.newId() },
                 kind = kind,
                 mathCount = o.optInt("mathCount", 3).coerceIn(0, 100),
                 mathLevel = o.optInt("mathLevel", 2).coerceIn(1, MathGen.LEVELS.size),
@@ -58,7 +58,7 @@ data class StepConfig(
                 questions = (0 until qs.length()).mapNotNull { i ->
                     qs.optJSONObject(i)?.let { q ->
                         q.optString("text", "").takeIf { it.isNotBlank() }?.let {
-                            Question.fromJson(q, q.optString("id", "").ifEmpty { Store.newId() })
+                            Question.fromJson(q, q.optString("id", "").ifEmpty { Ids.newId() })
                         }
                     }
                 },
@@ -77,10 +77,10 @@ object Steps {
     const val MAX_STEPS = 100
     const val MAX_PROBLEMS = 100
 
-    fun math(count: Int = 3, level: Int = 2) = StepConfig(Store.newId(), MATH, mathCount = count, mathLevel = level)
-    fun scan(code: String?, label: String = "") = StepConfig(Store.newId(), SCAN, scanCode = code, scanLabel = label)
-    fun questions(vararg qs: Question) = StepConfig(Store.newId(), QUESTIONS, questions = qs.toList())
-    fun questions(qs: List<Question>) = StepConfig(Store.newId(), QUESTIONS, questions = qs)
+    fun math(count: Int = 3, level: Int = 2) = StepConfig(Ids.newId(), MATH, mathCount = count, mathLevel = level)
+    fun scan(code: String?, label: String = "") = StepConfig(Ids.newId(), SCAN, scanCode = code, scanLabel = label)
+    fun questions(vararg qs: Question) = StepConfig(Ids.newId(), QUESTIONS, questions = qs.toList())
+    fun questions(qs: List<Question>) = StepConfig(Ids.newId(), QUESTIONS, questions = qs)
 
     fun title(kind: String): String = when (kind) {
         MATH -> "Math problems"
@@ -110,7 +110,7 @@ object Steps {
 
     /** Adds a [kind] step at the end, with defaults (math: 3 medium problems). */
     fun add(c: Checkin, kind: String): Checkin =
-        if (c.steps.size >= MAX_STEPS) c else c.copy(steps = c.steps + StepConfig(Store.newId(), kind))
+        if (c.steps.size >= MAX_STEPS) c else c.copy(steps = c.steps + StepConfig(Ids.newId(), kind))
 
     /** Removes the step with [stepId] (a scan's code, or its questions, go with it; logged answers stay). */
     fun remove(c: Checkin, stepId: String): Checkin = c.copy(steps = c.steps.filter { it.id != stepId })
@@ -121,7 +121,7 @@ object Steps {
         if (i < 0 || c.steps.size >= MAX_STEPS) return c
         val src = c.steps[i]
         // Questions get new ids: each question is logged separately.
-        val copy = src.copy(id = Store.newId(), questions = src.questions.map { it.copy(id = Store.newId()) })
+        val copy = src.copy(id = Ids.newId(), questions = src.questions.map { it.copy(id = Ids.newId()) })
         return c.copy(steps = c.steps.toMutableList().apply { add(i + 1, copy) })
     }
 

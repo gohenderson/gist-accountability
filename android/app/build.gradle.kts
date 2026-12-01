@@ -80,6 +80,9 @@ android {
         // Lint runs as its own CI step and its report is uploaded; it doesn't block builds.
         abortOnError = false
         checkReleaseBuilds = false
+        // The core module too (../core): it runs on the same oldest Android, so its calls get
+        // the same NewApi check (CI's library check skips the app's own package).
+        checkDependencies = true
         // Play Store target-SDK deadlines don't apply to a sideloaded app.
         disable += "ExpiredTargetSdkVersion"
         // Plain-text report; CI prints it into the build log.
@@ -95,13 +98,13 @@ kotlin {
 }
 
 dependencies {
-    // Two small pure-Java libraries, no network access, no Google Play services:
-    // ZXing's barcode decoder (Apache-2.0, https://github.com/zxing/zxing) for scanning,
+    // The app's logic, in plain Kotlin (../core): models, schedules, scores, backups' format.
+    // It brings SnakeYAML Engine (Apache-2.0, https://bitbucket.org/snakeyaml/snakeyaml-engine),
+    // the YAML 1.2 parser/emitter for backup files.
+    implementation(project(":core"))
+    // A small pure-Java library, no network access, no Google Play services: ZXing's barcode
+    // decoder (Apache-2.0, https://github.com/zxing/zxing) for scanning.
     implementation("com.google.zxing:core:3.5.4")
-    // and SnakeYAML Engine (Apache-2.0, https://bitbucket.org/snakeyaml/snakeyaml-engine),
-    // a YAML 1.2 parser/emitter for backup files. It stays on 2.x: 3.x targets Java 11,
-    // whose library methods older Android versions (this app supports 10+) don't have.
-    implementation("org.snakeyaml:snakeyaml-engine:3.2")
 
     // Test-only libraries: used to build and run the tests, never included in the app APK.
     testImplementation("junit:junit:4.13.2")

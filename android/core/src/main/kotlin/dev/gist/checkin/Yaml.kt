@@ -1,6 +1,6 @@
 package dev.gist.checkin
 
-import android.util.Base64
+import java.util.Base64
 import org.json.JSONArray
 import org.json.JSONObject
 import org.snakeyaml.engine.v2.api.Dump
@@ -60,7 +60,7 @@ object Yaml {
         is Boolean, is String, is Int, is Long, is Double -> v
         is BigInteger -> v.toLong()
         is Number -> v.toDouble()
-        is ByteArray -> Base64.encodeToString(v, Base64.NO_WRAP) // a !!binary value
+        is ByteArray -> Base64.getEncoder().encodeToString(v) // a !!binary value
         else -> v.toString()
     }
 }
