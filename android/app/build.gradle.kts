@@ -29,7 +29,7 @@ android {
     // CI (.github/scripts/build-syncthing.sh) at android/syncthing/gistsync.aar and run in Gist's
     // own process. Without it the app still builds, against a stand-in (src/nosyncthing), and
     // automatic connections aren't offered (the release workflow checks the signed APK has it).
-    if (!hasSyncthing) sourceSets["main"].java.srcDir("src/nosyncthing/java")
+    if (!hasSyncthing) sourceSets["main"].kotlin.srcDir("src/nosyncthing/kotlin")
     // Syncthing's own program, for the emulator tests only (the other phone): in the test APK.
     sourceSets["androidTest"].jniLibs.srcDir("../syncthing/peer")
 
