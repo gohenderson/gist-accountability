@@ -31,8 +31,21 @@ final class GistUITests: XCTestCase {
     /// Scrolls the current screen until [e] is on it.
     func scrollTo(_ e: XCUIElement, file: StaticString = #filePath, line: UInt = #line) {
         // A cold simulator (the first test) can be slow to lay out what's below the fold.
-        for _ in 0..<12 where !(e.waitForExistence(timeout: 1) && e.isHittable) { app.swipeUp() }
+        for _ in 0..<12 {
+            if e.waitForExistence(timeout: 1) && e.isHittable { break }
+            app.swipeUp()
+        }
         XCTAssertTrue(e.exists && e.isHittable, "couldn't scroll to \(e)", file: file, line: line)
+    }
+
+    /// Taps [e] until [shows] appears: a cold, slow simulator can lose a tap. Only taps again
+    /// while [e] is still there, so a tap that did land (and moved on) isn't repeated.
+    func tap(_ e: XCUIElement, until shows: XCUIElement, file: StaticString = #filePath, line: UInt = #line) {
+        for _ in 0..<3 {
+            if e.exists && e.isHittable { e.tap() }
+            if shows.waitForExistence(timeout: 10) { return }
+        }
+        XCTAssertTrue(shows.exists, "\(shows) didn't appear after tapping \(e)", file: file, line: line)
     }
 
     /// Opens a card on a check-in's page (they open one at a time), unless it's open.
@@ -156,8 +169,7 @@ final class GistUITests: XCTestCase {
         let open = element("comments:morning")
         scrollTo(open)
         XCTAssertEqual(open.label, "💬 Comment")
-        open.tap()
-        waitFor(element("no-comments"))
+        tap(open, until: element("no-comments"))
         let box = element("comment-new")
         box.tap()
         box.typeText("Did it before coffee")
@@ -194,8 +206,7 @@ final class GistUITests: XCTestCase {
         let open = element("comments:morning")
         scrollTo(open)
         XCTAssertEqual(open.label, "💬 1 · 1 new")
-        open.tap()
-        waitFor(element("comment-text:jess1"))
+        tap(open, until: element("comment-text:jess1"))
         XCTAssertTrue(element("comment-by:jess1").label.hasPrefix("Jess · "))
         XCTAssertFalse(app.buttons["comment-edit:jess1"].exists, "only yours can be edited")
         back()
