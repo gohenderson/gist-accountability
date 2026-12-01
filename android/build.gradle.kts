@@ -12,7 +12,7 @@ buildscript {
         constraints {
             classpath("com.google.guava:guava:33.8.0-jre") { because("GHSA-xxph-c9ww-hj94") }
             classpath("org.apache.commons:commons-lang3:3.22.0") { because("GHSA-j288-q9x7-2f5v") }
-            classpath("org.bitbucket.b_c:jose4j:0.9.6") { because("GHSA-3677-xxcr-wjqv") }
+            classpath("org.bitbucket.b_c:jose4j:0.9.7") { because("GHSA-3677-xxcr-wjqv") }
             classpath("org.bouncycastle:bcprov-jdk18on:1.87") { because("GHSA-9pwp-9qqc-pr26, GHSA-qp49-qgx5-5m26") }
             classpath("org.bouncycastle:bcpkix-jdk18on:1.87") { because("GHSA-wg6q-6289-32hp") }
             classpath("org.bouncycastle:bcutil-jdk18on:1.87") { because("kept with bcprov and bcpkix") }
