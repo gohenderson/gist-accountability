@@ -201,7 +201,7 @@ class EditCheckinTest {
         assertEquals("Ask about the boat.\nAnd the dog.", c.description)
         assertEquals("hours", c.timeCommitment)
         // Kept in a backup.
-        val back = Backup.parse(TestEnv.ctx, Backup.export(TestEnv.ctx)).checkins.single()
+        val back = Backup(TestEnv.ctx).parse(Backup(TestEnv.ctx).export()).checkins.single()
         assertEquals(c.description, back.description)
         assertEquals("hours", back.timeCommitment)
         // And it opens with them filled in.

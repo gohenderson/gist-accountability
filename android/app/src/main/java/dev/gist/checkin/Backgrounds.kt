@@ -18,7 +18,7 @@ import java.io.File
  */
 object Backgrounds {
     private const val MAX_SIDE = 1600
-    const val MAX_PHOTOS = 20
+    const val MAX_PHOTOS = Background.MAX_PHOTOS
     const val MAX_VIDEO_BYTES = 30L * 1024 * 1024
 
     private fun root(context: Context) = File(Profiles.filesDir(context), "backgrounds")

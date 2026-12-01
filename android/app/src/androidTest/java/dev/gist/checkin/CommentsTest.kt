@@ -26,8 +26,9 @@ import org.junit.runner.RunWith
 import java.io.File
 
 /**
- * Comments: writing, editing and deleting yours; on your devices; and with a connection (the test
- * plays Jess, the other copy, through the protocol), where each side can only change its own.
+ * Comments through a real connection (the test plays Jess, the other copy, through the
+ * protocol), and on the screens. Writing, editing, deleting, your devices, the shared samples
+ * and the rules for each side are tested on the JVM (core's CommentsTest).
  */
 @RunWith(AndroidJUnit4::class)
 class CommentsTest {
@@ -96,80 +97,11 @@ class CommentsTest {
     private fun herTask(id: String, name: String) = Library.task(id).copy(name = name, enabled = true, linkedAssignee = Store.LINK_ANYONE)
 
     @Test
-    fun yoursCanBeWrittenEditedAndDeleted() {
-        TestEnv.reset(listOf(TestEnv.checkin("c", "Daily")))
-        val c = comments.add("c", "  Good start  ", now = 1_000)!!
-        assertEquals("Good start", c.text)
-        assertNull("not an empty one", comments.add("c", "   "))
-        assertEquals(listOf("Good start"), comments.on("c").map { it.text })
-        assertEquals("yours aren't new to you", 0, comments.unread("c"))
-        assertTrue(comments.edit(c.id, "Great start", now = 2_000))
-        assertEquals("Great start", comments.get(c.id)!!.text)
-        assertTrue(comments.delete(c.id, now = 3_000))
-        assertTrue(comments.on("c").isEmpty())
-        assertTrue("kept as a tombstone, so the delete spreads", comments.get(c.id)!!.deleted)
-        // Deleting the check-in takes its comments with it.
-        comments.add("c", "Again")
-        TestEnv.store.checkins = emptyList()
-        assertTrue(comments.all().none { it.thread == "c" })
-    }
-
-    @Test
-    fun yourDevicesTakeTheLaterChange() {
-        TestEnv.reset(listOf(TestEnv.checkin("c", "Daily")))
-        val mine = Comment("k1", "c", "From my tablet", "Alex", mine = true, at = 1_000)
-        val hers = Comment("k2", "c", "From Jess", "Jess", mine = false, via = "l1", at = 1_100)
-        val items = mapOf("k:k1" to Comments.toJson(mine).toString(), "k:k2" to Comments.toJson(hers).toString())
-        val news = comments.takeDeviceItems(items, now = 5_000)!!
-        assertEquals("only someone else's is news", listOf("k2"), news.map { it.id })
-        assertEquals(listOf("From my tablet", "From Jess"), comments.on("c").map { it.text })
-        assertTrue(comments.get("k1")!!.mine)
-        assertEquals(1, comments.unread("c"))
-        comments.markSeen("c", now = 6_000)
-        assertEquals(0, comments.unread("c"))
-        // An older copy changes nothing; a newer one wins.
-        assertNull(comments.takeDeviceItems(items))
-        val edited = mine.copy(text = "Edited on my tablet", updatedAt = 2_000)
-        assertNotNull(comments.takeDeviceItems(mapOf("k:k1" to Comments.toJson(edited).toString())))
-        assertEquals("Edited on my tablet", comments.get("k1")!!.text)
-        // Every comment goes out to your devices.
-        assertEquals(setOf("k:k1", "k:k2"), comments.deviceItems().keys)
-    }
-
-    /** shared/sync/files/comments.json: comments as each app sends them (the iPhone app's CommentsTests reads it too). */
-    @Test
-    fun theSharedSamples() {
-        TestEnv.reset(emptyList())
-        val assets = androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().context.assets
-        val v = JSONObject(assets.open("comments.json").bufferedReader().use { it.readText() })
-        fun items(k: String): Map<String, String> = v.getJSONObject(k).let { o -> o.keys().asSequence().associateWith { o.getJSONObject(it).toString() } }
-        val mine = v.getJSONArray("mine").let { a ->
-            (0 until a.length()).map { i ->
-                val o = a.getJSONObject(i)
-                val ids = o.getJSONArray("sharedWith").let { s -> (0 until s.length()).map { s.getString(it) }.toSet() }
-                TestEnv.checkin(o.getString("id"), o.getString("id")).copy(sharedWith = ids)
-            }
-        }
-        val l = Link(id = v.getString("linkId"), folder = "", side = "me", publicKey = "", privateKey = "")
-        assertNotNull(comments.takeLinkItems(l, items("link"), mine))
-        val expect = v.getJSONObject("expect")
-        expect.keys().forEach { thread ->
-            val texts = expect.getJSONArray(thread).let { a -> (0 until a.length()).map { a.getString(it) } }
-            assertEquals(thread, texts, comments.on(thread).map { it.text })
-        }
-        assertTrue(comments.get("j3")!!.deleted)
-        // From your other device: yours stays yours; one already here from the connection is only updated if newer.
-        assertNotNull(comments.takeDeviceItems(items("device")))
-        assertTrue(comments.get("k1")!!.mine)
-        assertEquals(listOf("From my tablet", "Nice walk"), comments.on("walk").map { it.text })
-    }
-
-    @Test
     fun onSomethingTheyShareYouSendOnlyYours() {
         connect()
         jessShares(listOf(herTask("t", "Call the plumber")),
             mapOf("~c:j1" to jessComment("t", "sender", "Call before 5")))
-        val thread = comments.threadOf(link, links.shared(link).single())
+        val thread = comments.threadOf(link.id, links.shared(link).single())
         assertEquals("${link.id}/t", thread)
         assertEquals("comments aren't shared check-ins", listOf("t"), links.shared(link).map { it.id })
         val got = comments.on(thread).single()

@@ -293,7 +293,7 @@ class MainActivity : BaseActivity() {
         if (c.isTask) add(muted(CheckinText.assigned(c, who), 13f).apply { tag = "assigned:${l.id}:${c.id}" }, dp(2))
         add(row().apply {
             gravity = Gravity.END or Gravity.CENTER_VERTICAL
-            addWrapped(commentsButton(Comments(this@MainActivity).threadOf(l, c), c.name, "${l.id}:${c.id}"))
+            addWrapped(commentsButton(Comments(this@MainActivity).threadOf(l.id, c), c.name, "${l.id}:${c.id}"))
         }, dp(4))
         if (c.youCanDo) {
             add(outlineButton("Add to my list") {

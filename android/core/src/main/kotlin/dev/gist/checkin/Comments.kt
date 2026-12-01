@@ -1,8 +1,6 @@
 package dev.gist.checkin
 
-import android.content.ContentValues
-import android.content.Context
-import android.view.View
+import org.json.JSONArray
 import org.json.JSONObject
 
 /**
@@ -35,29 +33,36 @@ data class Comment(
  *   those from everyone it's shared with), so everyone it's shared with sees the same thread.
  * - On something a connection shares with you, you send only yours.
  * - A comment only changes through the side it came from: nobody can edit someone else's.
+ *
+ * [myName] is your name as others see it on your comments (the app's: your connections' name,
+ * else this device's). On Android, `Comments(context)` makes one for the context's profile.
  */
-class Comments(private val context: Context) {
-    private val db = Db.get(context)
-    private val profile = Profiles.of(context)
-    private val seen = SharedPrefs(db.core.prefs(profile, SEEN_NS))
+class Comments(
+    private val db: GistDb,
+    private val profile: String,
+    private val myName: () -> String,
+    private val clock: Clock = Clock.SYSTEM,
+) {
+    private val seen = db.prefs(profile, SEEN_NS)
+    private val store get() = Store(db, profile, clock)
 
     /** The thread for [c]: its connection's item for one you added, else its own id. */
     fun threadOf(c: Checkin): String = c.linkedFrom ?: c.id
 
-    /** The thread for [item], shared with you by [l]. */
-    fun threadOf(l: Link, item: Checkin): String = "${l.id}/${item.id}"
+    /** The thread for [item], shared with you by connection [linkId]. */
+    fun threadOf(linkId: String, item: Checkin): String = "$linkId/${item.id}"
 
     /** Every comment, tombstones too. */
     fun all(): List<Comment> =
-        db.read.query("comment", null, "profile_id = ?", arrayOf(profile), null, null, "created_at, id").rows { read(it) }
+        db.sql.query("SELECT * FROM comment WHERE profile_id = ? ORDER BY created_at, id", profile).map { read(it) }
 
     /** The comments on [thread], oldest first (not the deleted ones). */
     fun on(thread: String): List<Comment> =
-        db.read.query("comment", null, "profile_id = ? AND thread = ? AND deleted = 0", arrayOf(profile, thread), null, null, "created_at, id")
-            .rows { read(it) }
+        db.sql.query("SELECT * FROM comment WHERE profile_id = ? AND thread = ? AND deleted = 0 ORDER BY created_at, id", profile, thread)
+            .map { read(it) }
 
     fun get(id: String): Comment? =
-        db.read.query("comment", null, "profile_id = ? AND id = ?", arrayOf(profile, id), null, null, null).rows { read(it) }.firstOrNull()
+        db.sql.query("SELECT * FROM comment WHERE profile_id = ? AND id = ?", profile, id).firstOrNull()?.let { read(it) }
 
     fun count(thread: String): Int = on(thread).size
 
@@ -68,12 +73,12 @@ class Comments(private val context: Context) {
     }
 
     /** You've seen [thread]'s comments (on this device). */
-    fun markSeen(thread: String, now: Long = System.currentTimeMillis()) {
+    fun markSeen(thread: String, now: Long = clock.now()) {
         seen.edit().putLong(thread, now).commit()
     }
 
     /** Adds your comment [text] on [thread]. */
-    fun add(thread: String, text: String, now: Long = System.currentTimeMillis()): Comment? {
+    fun add(thread: String, text: String, now: Long = clock.now()): Comment? {
         val t = text.trim()
         if (t.isEmpty()) return null
         val c = Comment(Store.newId() + Store.newId(), thread, t, myName(), mine = true, at = now, gotAt = now)
@@ -82,7 +87,7 @@ class Comments(private val context: Context) {
     }
 
     /** Changes your comment [id] to [text]. */
-    fun edit(id: String, text: String, now: Long = System.currentTimeMillis()): Boolean {
+    fun edit(id: String, text: String, now: Long = clock.now()): Boolean {
         val c = get(id)?.takeIf { it.mine && !it.deleted } ?: return false
         val t = text.trim()
         if (t.isEmpty() || t == c.text) return false
@@ -91,33 +96,23 @@ class Comments(private val context: Context) {
     }
 
     /** Deletes your comment [id] (everyone who has it loses it too). */
-    fun delete(id: String, now: Long = System.currentTimeMillis()): Boolean {
+    fun delete(id: String, now: Long = clock.now()): Boolean {
         val c = get(id)?.takeIf { it.mine && !it.deleted } ?: return false
         put(c.copy(text = "", deleted = true, updatedAt = maxOf(now, c.updatedAt + 1)))
         return true
     }
 
-    private fun myName(): String = Connections(context).myName.ifEmpty { Devices(context).name }
-
     private fun put(c: Comment) {
         db.tx { w ->
-            w.insertWithOnConflict("comment", null, ContentValues().apply {
-                put("profile_id", profile)
-                put("id", c.id)
-                put("thread", c.thread)
-                put("text", c.text)
-                put("author_name", c.authorName)
-                putBool("mine", c.mine)
-                put("via", c.via)
-                put("created_at", c.at)
-                put("updated_at", c.updatedAt)
-                putBool("deleted", c.deleted)
-                put("got_at", c.gotAt)
-            }, android.database.sqlite.SQLiteDatabase.CONFLICT_REPLACE)
+            w.insert("comment", mapOf(
+                "profile_id" to profile, "id" to c.id, "thread" to c.thread, "text" to c.text, "author_name" to c.authorName,
+                "mine" to bit(c.mine), "via" to c.via, "created_at" to c.at, "updated_at" to c.updatedAt,
+                "deleted" to bit(c.deleted), "got_at" to c.gotAt,
+            ), replace = true)
         }
     }
 
-    private fun read(r: android.database.Cursor) = Comment(
+    private fun read(r: Row) = Comment(
         id = r.str("id"), thread = r.str("thread"), text = r.str("text"), authorName = r.str("author_name"),
         mine = r.bool("mine"), via = r.str("via"), at = r.long("created_at"), updatedAt = r.long("updated_at"),
         deleted = r.bool("deleted"), gotAt = r.long("got_at"),
@@ -126,8 +121,8 @@ class Comments(private val context: Context) {
     // ------------------------------------------------------------ backups
 
     /** [thread]'s comments for a backup, oldest first: {id, text, name, mine, via, at, updatedAt}. */
-    fun backup(thread: String): org.json.JSONArray {
-        val out = org.json.JSONArray()
+    fun backup(thread: String): JSONArray {
+        val out = JSONArray()
         on(thread).forEach { c ->
             out.put(JSONObject().put("id", c.id).put("text", c.text).put("name", if (c.mine) myName() else c.authorName)
                 .put("mine", c.mine).put("via", c.via).put("at", c.at).put("updatedAt", c.updatedAt))
@@ -140,7 +135,7 @@ class Comments(private val context: Context) {
      * file's is newer. [keepIds] false (a copy, on another thread) gives them new ids. They don't
      * count as new. Returns how many it wrote.
      */
-    fun restore(thread: String, list: org.json.JSONArray, keepIds: Boolean, now: Long = System.currentTimeMillis()): Int {
+    fun restore(thread: String, list: JSONArray, keepIds: Boolean, now: Long = clock.now()): Int {
         var n = 0
         for (i in 0 until list.length()) {
             val o = list.optJSONObject(i) ?: continue
@@ -168,10 +163,10 @@ class Comments(private val context: Context) {
      * Takes in your other devices' comments ([items]): the later change of each wins. Returns
      * the ones new here written by someone else (to tell you about); null when nothing changed.
      */
-    fun takeDeviceItems(items: Map<String, String>, now: Long = System.currentTimeMillis()): List<Comment>? {
+    fun takeDeviceItems(items: Map<String, String>, now: Long = clock.now()): List<Comment>? {
         var changed = false
         val news = mutableListOf<Comment>()
-        val store = Store(context)
+        val store = this.store
         val gone = store.deleted.keys
         items.filterKeys { it.startsWith(DEVICE_PREFIX) }.forEach { (_, text) ->
             val c = runCatching { fromJson(JSONObject(text)) }.getOrNull() ?: return@forEach
@@ -189,12 +184,12 @@ class Comments(private val context: Context) {
     // ------------------------------------------------------------ connections
 
     /**
-     * What [l] gets: every comment on your things shared with it ([mine]: your check-ins now),
-     * and yours on what it shares with you.
+     * What connection [linkId] gets: every comment on your things shared with it ([mine]: your
+     * check-ins now), and yours on what it shares with you.
      */
-    fun linkItems(l: Link, mine: List<Checkin>): Map<String, String> {
-        val sharedIds = mine.filter { l.id in it.sharedWith && !it.isLinked }.map { it.id }.toSet()
-        val theirs = "${l.id}/"
+    fun linkItems(linkId: String, mine: List<Checkin>): Map<String, String> {
+        val sharedIds = mine.filter { linkId in it.sharedWith && !it.isLinked }.map { it.id }.toSet()
+        val theirs = "$linkId/"
         val out = LinkedHashMap<String, String>()
         for (c in all()) {
             val o = when {
@@ -210,12 +205,12 @@ class Comments(private val context: Context) {
     }
 
     /**
-     * Takes in the comments [l] sends ([got], its items): on its own things, and on yours that are
-     * shared with it ([mine]: your check-ins). Only ones that came from [l] can change. Returns the
-     * new ones (to tell you about); null when nothing changed.
+     * Takes in the comments connection [linkId] sends ([got], its items): on its own things, and on
+     * yours that are shared with it ([mine]: your check-ins). Only ones that came from it can
+     * change. Returns the new ones (to tell you about); null when nothing changed.
      */
-    fun takeLinkItems(l: Link, got: Map<String, String>, mine: List<Checkin>, now: Long = System.currentTimeMillis()): List<Comment>? {
-        val sharedIds = mine.filter { l.id in it.sharedWith && !it.isLinked }.map { it.id }.toSet()
+    fun takeLinkItems(linkId: String, got: Map<String, String>, mine: List<Checkin>, now: Long = clock.now()): List<Comment>? {
+        val sharedIds = mine.filter { linkId in it.sharedWith && !it.isLinked }.map { it.id }.toSet()
         var changed = false
         val news = mutableListOf<Comment>()
         got.filterKeys { it.startsWith(LINK_PREFIX) }.forEach { (k, text) ->
@@ -224,32 +219,22 @@ class Comments(private val context: Context) {
             val on = o.optString("on")
             if (on.isEmpty() || id.isEmpty()) return@forEach
             val thread = when (o.optString("item")) {
-                ITEM_SENDERS -> "${l.id}/$on"
+                ITEM_SENDERS -> "$linkId/$on"
                 ITEM_YOURS -> on.takeIf { it in sharedIds } ?: return@forEach // only what you share with them
                 else -> return@forEach
             }
             val cur = get(id)
-            if (cur != null && (cur.mine || cur.via != l.id || cur.thread != thread)) return@forEach
+            if (cur != null && (cur.mine || cur.via != linkId || cur.thread != thread)) return@forEach
             val updatedAt = o.optLong("updatedAt", o.optLong("at"))
             if (cur != null && cur.updatedAt >= updatedAt) return@forEach
             val deleted = o.optBoolean("deleted")
             val c = Comment(id, thread, if (deleted) "" else o.optString("text").take(MAX_LENGTH), o.optString("name").take(100),
-                mine = false, via = l.id, at = o.optLong("at"), updatedAt = updatedAt, deleted = deleted, gotAt = cur?.gotAt ?: now)
+                mine = false, via = linkId, at = o.optLong("at"), updatedAt = updatedAt, deleted = deleted, gotAt = cur?.gotAt ?: now)
             put(c)
             changed = true
             if (cur == null && !deleted) news += c
         }
         return if (changed) news else null
-    }
-
-    /** What [thread] is on, by name (for a notification), or null. */
-    fun titleOf(thread: String): String? {
-        val store = Store(context)
-        store.checkin(thread)?.let { return it.name }
-        store.checkins.firstOrNull { it.linkedFrom == thread }?.let { return it.name }
-        val linkId = thread.substringBefore('/', "")
-        val l = Connections(context).get(linkId) ?: return null
-        return Connections(context).shared(l).firstOrNull { it.id == thread.substringAfter('/') }?.name
     }
 
     companion object {
@@ -270,26 +255,5 @@ class Comments(private val context: Context) {
             mine = o.optBoolean("mine"), via = o.optString("via"), at = o.optLong("at"),
             updatedAt = o.optLong("updatedAt", o.optLong("at")), deleted = o.optBoolean("deleted"),
         )
-    }
-}
-
-/**
- * "💬 Comment" (none yet), "💬 3" or "💬 3 · 1 new": opens [thread]'s comments ([title]: what they're on).
- * Tagged "comments:<key>".
- */
-fun Context.commentsButton(thread: String, title: String, key: String): View {
-    val comments = Comments(this)
-    val n = comments.count(thread)
-    val new = comments.unread(thread)
-    val text = when {
-        n == 0 -> "💬 Comment"
-        new > 0 -> "💬 $n · $new new"
-        else -> "💬 $n"
-    }
-    return textButton(text, if (new > 0) colorOf(R.color.primary) else null) {
-        startActivity(CommentsActivity.intent(this, thread, title))
-    }.apply {
-        tag = "comments:$key"
-        contentDescription = if (n == 0) "Comment" else (if (n == 1) "1 comment" else "$n comments") + if (new > 0) ", $new new" else ""
     }
 }

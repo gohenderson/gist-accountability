@@ -35,6 +35,18 @@ its database tests on a desktop SQLite, `JdbcSql`), and `android/app/src/test` f
 still in the app (the database schema, Quick time, Easy Connect codes, the Gist folder,
 diagnostics). They cover:
 
+- **Backups** (`BackupTest`, with media and alarms in memory; the emulator's `BackupTest`
+  does a round trip with real photo and video files and real alarms, and the dialogs):
+  - every sample in `shared/backups/` imports with every setting intact (times with their
+    own days, a place condition, all step kinds, place and run triggers, soft and voice
+    check-ins, history with every status, tasks, notes and comments), and survives an
+    export and re-import as version 4, 5 or 6; the iOS app's tests import the same files;
+  - photos, video and a voice clip round-trip; a background whose media is missing is off;
+  - choosing what to export; update, replace and copy (with or without history), and
+    check-ins not chosen left alone; hand-edited YAML; bad files rejected with a message.
+- **Comments** (`CommentsTest`): writing, editing and deleting yours; your devices (the
+  later change wins); the shared `comments.json`; what goes to a connection and what's taken
+  from one (each side changes only its own); backups keeping or renewing ids.
 - **The database and Store** (`GistDbTest`, `StoreTest`):
   - a new database has every table and the first profile; versions 1 and 2 upgrade;
   - every check-in field round-trips, in the database and as JSON; results round-trip as
@@ -73,10 +85,6 @@ diagnostics). They cover:
 
 `android/app/src/androidTest`: Espresso and UI Automator on an Android 15 emulator. By area:
 
-- **Shared backups:** every sample in `shared/backups/` imports with every setting intact
-  (times with their own days, a place condition, all step kinds, place and run triggers,
-  soft and voice check-ins, history with every status), and survives an export and
-  re-import. The iOS app's tests import the same files.
 
 - **End to end:** a real alarm fires while the screen is off, the alarm screen takes
   over, the alarm rings until the question is answered, and the answer is saved.
@@ -232,18 +240,18 @@ diagnostics). They cover:
 - **Starting My devices over** (`DevicesTest`, `ConnectionsWizardTest`): leftovers cleared
   when nobody else is in; other devices named, with Start over; dot files kept; a device
   whose group was started over elsewhere stops syncing and keeps its data.
-- **Notes** (`NotesTest`, `DbUpgradeTest`, `SharedBackupTest` with `notes.yaml`): the
+- **Notes** (`NotesTest`, the core's `GistDbTest`, the core's `BackupTest` with `notes.yaml`): the
   Notes tab last, + making a note whose page is details only, never ringing, the tabs each
   item belongs on, a task pointing to a note (picked on its page, See: on its card, gone
   when the note is), JSON and database round trips, and a version 1 database gaining the
   columns.
-- **Comments** (`CommentsTest`, `DbUpgradeTest`, the shared `comments.json`): writing,
+- **Comments** (the core's `CommentsTest` and `GistDbTest`, the shared `comments.json`; on the emulator, `CommentsTest` through a real connection and the card): writing,
   editing and deleting yours from a card (and the card's count, new ones, and none new once
   opened); deleting a check-in taking its comments; your devices (the later change wins,
   someone else's being news); and with a connection played through the protocol: on what
   they share you send only yours, on yours everything goes to everyone it's shared with,
   they can't change yours or comment on what you don't share with them, edits and deletes
-  spread; a version 2 database gaining the table; backups (`SharedBackupTest`: the
+  spread; a version 2 database gaining the table; backups (the core's `BackupTest`: the
   `notes.yaml` sample's comments, a version 6 round trip, none without history, copies
   getting new ids and pointing to the note's copy).
 - **Full-screen descriptions** (`EditAndHistoryTest`): editing full screen (Cancel drops,
@@ -320,7 +328,7 @@ to Android or other CI files don't run it):
 The GistCore tests cover:
 
 - **Shared backups:** every sample in `shared/backups/` parses, `every-feature.yaml`
-  imports with every setting intact (the same checks as Android's `SharedBackupTest`), and
+  imports with every setting intact (the same checks as Android's `BackupTest`, in the core), and
   import → export → import loses nothing.
 - **YAML:** the YAML 1.2 core schema (`20:09` and `2026-11-08` stay text), quoting text
   that would read back as something else, key order, comments, bad or duplicate-key files.

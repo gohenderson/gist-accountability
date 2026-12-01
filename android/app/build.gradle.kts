@@ -20,9 +20,6 @@ android {
     namespace = "dev.gist.checkin"
     compileSdk = 36
 
-    // Sample backups shared with the iOS app (repo root shared/backups): the UI tests
-    // import them (SharedBackupTest), so both apps read the same files the same way.
-    sourceSets["androidTest"].assets.srcDir("../../shared/backups")
     // Sync test files shared with the iOS app (shared/sync): SyncVectorsTest.
     sourceSets["androidTest"].assets.srcDir("../../shared/sync/files")
     // Syncthing (automatic connections): Gist's bridge with Syncthing in it, a library built by

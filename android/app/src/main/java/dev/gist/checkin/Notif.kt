@@ -215,10 +215,9 @@ object Notif {
                 description = "New comments on your check-ins, tasks and notes, and on what's shared with you"
             }
         )
-        val comments = Comments(context)
         for ((thread, list) in news.groupBy { it.thread }) {
             val last = list.maxBy { it.at }
-            val on = comments.titleOf(thread) ?: "a check-in"
+            val on = commentTitle(context, thread) ?: "a check-in"
             val who = last.authorName.ifBlank { "Someone" }
             val title = (if (list.size > 1) "${list.size} comments on $on" else "$who on $on") +
                 if (Profiles.several(context)) " · ${Profiles.name(context, Profiles.of(context))}" else ""

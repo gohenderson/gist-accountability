@@ -88,12 +88,12 @@ class TaskTest {
     @Test
     fun backupsSayVersion5OnlyWithATask() {
         TestEnv.reset(listOf(TestEnv.checkin("daily", "Daily")))
-        assertTrue(Backup.export(TestEnv.ctx).contains("version: 4"))
+        assertTrue(Backup(TestEnv.ctx).export().contains("version: 4"))
         TestEnv.reset(listOf(TestEnv.checkin("daily", "Daily"), task(date = LocalDate.of(2026, 12, 24))))
-        val text = Backup.export(TestEnv.ctx)
+        val text = Backup(TestEnv.ctx).export()
         assertTrue(text.contains("version: 5"))
         // And it comes back as a task, on its date.
-        val c = Backup.parse(TestEnv.ctx, text).checkins.single { it.name == "Call John" }
+        val c = Backup(TestEnv.ctx).parse(text).checkins.single { it.name == "Call John" }
         assertTrue(c.isTask)
         assertEquals(Repeat.once(LocalDate.of(2026, 12, 24)), c.times.single().days)
     }

@@ -213,7 +213,7 @@ class BackupActivity : BaseActivity() {
                     return@setPositiveButton
                 }
                 try {
-                    val done = Backup.import(this, contents, choices)
+                    val done = Backup(this).import(contents, choices)
                     toast("Imported ${done.size} check-in${if (done.size == 1) "" else "s"}: ${done.joinToString { it.name }}. Alarms are set.")
                 } catch (e: Exception) {
                     toast("Import failed: ${e.message}")
@@ -292,15 +292,15 @@ class BackupActivity : BaseActivity() {
         try {
             when (requestCode) {
                 REQ_EXPORT_BACKUP -> {
-                    val choices = pendingExport ?: Backup.allChoices(this)
+                    val choices = pendingExport ?: Backup(this).allChoices()
                     pendingExport = null
-                    contentResolver.openOutputStream(uri, "wt")?.use { it.write(Backup.export(this, choices).toByteArray()) }
+                    contentResolver.openOutputStream(uri, "wt")?.use { it.write(Backup(this).export(choices).toByteArray()) }
                     toast("Backup saved")
                 }
                 REQ_IMPORT_BACKUP -> {
                     val text = contentResolver.openInputStream(uri)?.use { it.readBytes().toString(Charsets.UTF_8) }
                         ?: throw IllegalArgumentException("Couldn't read the file.")
-                    showImportChoices(Backup.parse(this, text))
+                    showImportChoices(Backup(this).parse(text))
                 }
                 REQ_EXPORT_CSV -> {
                     contentResolver.openOutputStream(uri, "wt")?.use { it.write(buildCsv().toByteArray()) }
