@@ -7,7 +7,8 @@ name: "Release: iOS"
 #   - Actions → Release: iOS → Run workflow, with a tag that already exists: rebuilds it.
 # The workflow never makes tags: GitHub won't let its own token tag a commit whose history
 # changed a workflow file.
-# Like Release: Android: the whole Build: iOS workflow runs first, on that commit; if it
+# Like Release: Android: the whole Build: iOS workflow runs first, on the commit this run
+# started from (the tag; for a rebuild, pick the tag under "Use workflow from"); if it
 # passes, and once you approve the run in the "release" environment, the release job builds
 # Gist.ipa from the tag (with the tag's version) and publishes it. Screenshots: iOS then
 # attaches screenshots to the release.
@@ -74,8 +75,6 @@ jobs:
     needs: version
     # The build (with CodeQL), unit tests and UI tests must all pass before anything is released.
     uses: ./.github/workflows/ios.yml
-    with:
-      ref: ${{ needs.version.outputs.ref }}
     permissions:
       contents: read
       security-events: write   # its CodeQL findings

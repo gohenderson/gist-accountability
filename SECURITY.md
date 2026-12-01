@@ -88,6 +88,9 @@ Gist is designed to have as little to protect as possible:
   - known vulnerabilities in every resolved dependency, using the free OSV database;
   - open CodeQL alerts.
 
+  Vulnerable libraries that only the build tools use (never the APK) are raised to a fixed
+  version in `android/build.gradle.kts` until the Android Gradle plugin ships one itself.
+
   If it finds anything, it opens (or updates) an issue labeled `security-report`,
   assigned to the repo owner, and GitHub emails you. It closes the issue when everything
   is clear. Run it any time from **Actions → Security report → Run workflow**.
