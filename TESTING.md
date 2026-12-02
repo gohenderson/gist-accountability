@@ -102,7 +102,7 @@ diagnostics). They cover:
   times kept in order without repeats (a changed one keeps its days); a new trigger an hour
   after the last (a task's once, today or tomorrow); a time becoming a place or run event
   (keeping its days and place) and back (at its window's start); sharing changing only the
-  connections listed; a new note in the same category; questions added, changed, moved and
+  connections listed (unshared from the one who could do it, anyone can); a new note in the same category; questions added, changed, moved and
   removed; deleting taking it off what's waiting.
 - **An alarm going off** (`RingingTest`): sounding and waiting (logged as rang), a deleted or
   closed one quiet, a test logging nothing, silent without a sound or when this device
@@ -395,6 +395,11 @@ The GistCore tests cover:
 - **Logic** (ports of the Android unit tests): the 4 AM rollover, repeat rules, each time's
   own days, the next alarm, daylight saving, monthly dates, math answers, day marks,
   scores and colors, the logging rules, sorting and grouping.
+- **The check-in page's rules** (`CheckinEditsTests`, as Android's core `CheckinEditsTest`):
+  a task turned back on is back on the list, a new time an hour after the last (skipping
+  taken ones), a time keeping its days and forgetting its place for "anywhere", up to ten
+  places and ten runs, unsharing from the one who could do it letting anyone, and empty
+  questions dropped.
 - **Rings from places, runs and voice** (`RingingTests`, as Android's core `RingingTest`):
   logged and waiting once, a closed time quiet, No alarm silent, a voice said and logged
   done (again for a place), arriving and leaving once a day, a run starting, finishing
