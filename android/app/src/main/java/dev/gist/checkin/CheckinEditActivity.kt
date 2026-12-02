@@ -187,13 +187,13 @@ class CheckinEditActivity : BaseActivity() {
         val sw = styledSwitch("Alarm on").apply {
             isChecked = c.enabled
             // Turning a done task back on puts it back on the list.
-            setOnCheckedChangeListener { _, on -> change { it.copy(enabled = on, doneAt = if (on) null else it.doneAt) } }
+            setOnCheckedChangeListener { _, on -> change { CheckinEdits.setEnabled(it, on) } }
         }
         col.add(sw, dp(4))
         col.add(styledSwitch("One-time task").apply {
             isChecked = c.isTask
             tag = "task-switch"
-            setOnCheckedChangeListener { _, on -> change { it.copy(task = on, doneAt = null) } }
+            setOnCheckedChangeListener { _, on -> change { CheckinEdits.setTask(it, on) } }
         }, dp(4))
         if (c.isTask) taskSection(col, c)
         // Triggers: each is one way this check-in rings, with its own conditions.
@@ -210,7 +210,7 @@ class CheckinEditActivity : BaseActivity() {
         c.times.forEachIndexed { i, tm -> col.add(timeTriggerCard(c, i, tm, i), dp(10)) }
         c.events.forEachIndexed { j, ev -> col.add(eventTriggerCard(c, j, ev, c.times.size + j), dp(10)) }
         val adds = row()
-        adds.addWeighted(button("+ Add trigger") { addTrigger(c) }.apply { tag = "add-trigger" })
+        adds.addWeighted(button("+ Add trigger") { change { CheckinEdits.addTrigger(it) } }.apply { tag = "add-trigger" })
         adds.addWeighted(outlineButton("⏱ Ring in…") { pickRingIn() }.apply {
             tag = "ring-in"
             contentDescription = "Ring in a few minutes, once"
@@ -613,8 +613,7 @@ class CheckinEditActivity : BaseActivity() {
             .setMultiChoiceItems(links.map { it.peerName.ifEmpty { "Someone" } }.toTypedArray(), checked) { _, i, on -> checked[i] = on }
             .setPositiveButton("Done") { _, _ ->
                 val chosen = links.filterIndexed { i, _ -> checked[i] }.map { it.id }.toSet()
-                val others = c.sharedWith - links.map { it.id }.toSet() // ones not listed here stay as they are
-                change { it.copy(sharedWith = others + chosen) }
+                change { CheckinEdits.shareWith(it, links.map { l -> l.id }.toSet(), chosen) }
                 Connections.syncInBackground(this)
             }
             .setNegativeButton("Cancel", null)
@@ -657,18 +656,10 @@ class CheckinEditActivity : BaseActivity() {
 
     /** Change the time at [index], or add a new one when [index] is null. */
     private fun pickTime(c: Checkin, index: Int?) {
-        val start = index?.let { c.times.getOrNull(it) } ?: AlarmTime(((c.times.lastOrNull()?.hour ?: 6) + 1) % 24, 0)
+        val start = index?.let { c.times.getOrNull(it) } ?: CheckinEdits.newTimeStart(c)
         TimePickerDialog(
             this,
-            { _, h, m ->
-                change { cur ->
-                    val list = cur.times.toMutableList()
-                    // A changed time keeps its own days; a new one rings on the check-in's days.
-                    if (index != null && index < list.size) list[index] = list[index].copy(hour = h, minute = m)
-                    else list += AlarmTime(h, m)
-                    cur.copy(times = list.distinct().sorted(), enabled = true)
-                }
-            },
+            { _, h, m -> change { CheckinEdits.setTime(it, index, h, m) } },
             start.hour,
             start.minute,
             DateFormat.is24HourFormat(this)
@@ -677,7 +668,7 @@ class CheckinEditActivity : BaseActivity() {
 
     // ---------------------------------------------------------------- triggers
 
-    private val kinds = listOf(Trigger.TIME, Trigger.ARRIVE, Trigger.LEAVE, Trigger.RUN_START, Trigger.RUN_END, Trigger.RUN_FOR)
+    private val kinds = CheckinEdits.KINDS
 
     private fun kindText(kind: String) = when (kind) {
         Trigger.ARRIVE -> "When I arrive"
@@ -721,7 +712,7 @@ class CheckinEditActivity : BaseActivity() {
 
     private fun timeTriggerCard(c: Checkin, i: Int, tm: AlarmTime, n: Int): LinearLayout {
         val card = dialogCard().apply { tag = "trigger:$n" }
-        triggerHeader(card, n) { change { cur -> cur.copy(times = cur.times.filterIndexed { k, _ -> k != i }) } }
+        triggerHeader(card, n) { change { CheckinEdits.removeTime(it, i) } }
         field(card, "When", kindText(Trigger.TIME), "trigger-when:$n") { pickKind(c, n) }
         field(card, "Time", Days.time(tm.hour, tm.minute), "trigger-time:$n") { pickTime(c, i) }
         field(card, "Days", c.daysFor(tm).describe(), "trigger-days:$n") {
@@ -760,7 +751,7 @@ class CheckinEditActivity : BaseActivity() {
 
     private fun eventTriggerCard(c: Checkin, j: Int, ev: Trigger, n: Int): LinearLayout {
         val card = dialogCard().apply { tag = "trigger:$n" }
-        triggerHeader(card, n) { change { cur -> cur.copy(events = cur.events.filterIndexed { k, _ -> k != j }) } }
+        triggerHeader(card, n) { change { CheckinEdits.removeEvent(it, j) } }
         field(card, "When", kindText(ev.kind), "trigger-when:$n") { pickKind(c, n) }
         if (ev.isPlace) {
             field(card, "Where", placeText(ev.place), "trigger-place:$n") {
@@ -806,13 +797,6 @@ class CheckinEditActivity : BaseActivity() {
         col.add(outlineButton("Create follow-up") { FollowUp.ask(this, c) }.apply { tag = "create-follow-up" }, dp(8))
     }
 
-    /** Today if [time] is still ahead, else tomorrow. */
-    private fun nextDate(time: AlarmTime?): java.time.LocalDate {
-        val today = java.time.LocalDate.now()
-        return if (time == null || java.time.LocalTime.of(time.hour, time.minute).isAfter(java.time.LocalTime.now())) today
-        else today.plusDays(1)
-    }
-
     private fun pickDate(cur: java.time.LocalDate, onPick: (java.time.LocalDate) -> Unit) {
         android.app.DatePickerDialog(this, { _, y, m, d -> onPick(java.time.LocalDate.of(y, m + 1, d)) },
             cur.year, cur.monthValue - 1, cur.dayOfMonth).apply {
@@ -822,14 +806,9 @@ class CheckinEditActivity : BaseActivity() {
 
     private fun placeText(p: Place?) = if (p == null) "Choose a place…" else "${p.name} · ${p.radiusM} m"
 
-    private fun setTime(i: Int, f: (AlarmTime) -> AlarmTime) = change { cur ->
-        if (i !in cur.times.indices) cur
-        else cur.copy(times = cur.times.toMutableList().apply { this[i] = f(this[i]) }.distinct().sorted())
-    }
+    private fun setTime(i: Int, f: (AlarmTime) -> AlarmTime) = change { CheckinEdits.editTime(it, i, f) }
 
-    private fun setEvent(j: Int, f: (Trigger) -> Trigger) = change { cur ->
-        if (j !in cur.events.indices) cur else cur.copy(events = cur.events.toMutableList().apply { this[j] = f(this[j]) })
-    }
+    private fun setEvent(j: Int, f: (Trigger) -> Trigger) = change { CheckinEdits.editEvent(it, j, f) }
 
     /** "Ring in…": a one-off time a while from now ([QuickTime]). */
     private fun pickRingIn() {
@@ -848,19 +827,9 @@ class CheckinEditActivity : BaseActivity() {
         }
     }
 
-    /** A new trigger: a time an hour after the last one, every day (change anything after). */
-    private fun addTrigger(c: Checkin) {
-        val last = c.times.lastOrNull()
-        val hour = ((last?.hour ?: 7) + if (last == null) 0 else 1) % 24
-        // A task's new time rings once (on the next day it can); others repeat like the rest.
-        val t = AlarmTime(hour, 0, days = if (c.isTask) Repeat.once(nextDate(AlarmTime(hour, 0))) else c.repeat)
-        change { cur -> cur.copy(times = (cur.times + t).distinct().sorted(), enabled = true) }
-    }
-
     /** Changes trigger [n]'s kind, keeping its days (a time becomes an event or back). */
     private fun pickKind(c: Checkin, n: Int) {
-        val isTime = n < c.times.size
-        val current = if (isTime) Trigger.TIME else c.events[n - c.times.size].kind
+        val current = CheckinEdits.kindOf(c, n)
         val options = listOf(
             DialogOption("At a set time", "Like an alarm clock", "kind:time"),
             DialogOption("When I arrive at a place", "Uses the phone's location", "kind:arrive"),
@@ -873,34 +842,7 @@ class CheckinEditActivity : BaseActivity() {
             val kind = kinds[k]
             if (kind == current) return@pickDialog
             var eventIndex = -1
-            change { cur ->
-                when {
-                    isTime && kind != Trigger.TIME -> {
-                        val tm = cur.times[n]
-                        eventIndex = cur.events.size
-                        cur.copy(
-                            times = cur.times.filterIndexed { k2, _ -> k2 != n },
-                            events = cur.events + Trigger(kind = kind, days = cur.daysFor(tm),
-                                minRunMinutes = if (kind == Trigger.RUN_FOR) Trigger.DEFAULT_RUN_FOR else 0,
-                                place = if (kind == Trigger.ARRIVE || kind == Trigger.LEAVE) tm.place else null),
-                        )
-                    }
-                    !isTime && kind == Trigger.TIME -> {
-                        val j = n - cur.times.size
-                        val ev = cur.events[j]
-                        val t = AlarmTime(ev.windowStart?.hour ?: 7, ev.windowStart?.minute ?: 0, days = ev.days)
-                        cur.copy(times = (cur.times + t).distinct().sorted(), events = cur.events.filterIndexed { k2, _ -> k2 != j })
-                    }
-                    else -> {
-                        val j = n - cur.times.size
-                        eventIndex = j
-                        cur.copy(events = cur.events.toMutableList().apply {
-                            // "Partway into a run" needs a time in; the minimum run length doesn't carry over.
-                            this[j] = this[j].copy(kind = kind, minRunMinutes = if (kind == Trigger.RUN_FOR) Trigger.DEFAULT_RUN_FOR else 0)
-                        })
-                    }
-                }
-            }
+            change { cur -> CheckinEdits.changeKind(cur, n, kind).also { eventIndex = it.second ?: -1 }.first }
             val now = store.checkin(checkinId) ?: return@pickDialog
             val ev = now.events.getOrNull(eventIndex)
             when {
@@ -967,7 +909,7 @@ class CheckinEditActivity : BaseActivity() {
                 i == 0 -> change { it.copy(seeNote = null) }
                 i <= notes.size -> { val id = notes[i - 1].id; change { it.copy(seeNote = id) } }
                 else -> {
-                    val n = Library.note(Store.newId()).copy(name = "Note for ${c.name}", category = c.category)
+                    val n = CheckinEdits.newNote(c)
                     store.checkins = store.checkins + n
                     change { it.copy(seeNote = n.id) }
                     startActivity(intent(this, n.id))
@@ -1216,8 +1158,7 @@ class CheckinEditActivity : BaseActivity() {
             .setPositiveButton("Delete") { _, _ ->
                 AlarmScheduler.cancel(this, checkinId)
                 Backgrounds.delete(this, checkinId)
-                store.checkins = store.checkins.filter { it.id != checkinId }
-                store.prunePending()
+                CheckinEdits.delete(store, checkinId)
                 finish()
             }
             .setNegativeButton("Cancel", null)

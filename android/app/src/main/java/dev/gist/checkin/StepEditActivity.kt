@@ -258,35 +258,20 @@ class StepEditActivity : BaseActivity() {
             .setTitle(if (q == null) "New question for ${c.name}" else "Edit question")
             .setView(box)
             .setPositiveButton("Save") { _, _ ->
-                val text = input.text.toString().trim()
-                if (text.isNotEmpty()) {
-                    change { cur ->
-                        val list = cur.questions.toMutableList()
-                        if (q == null) {
-                            list += Question(Store.newId(), text, yesGood.isChecked, type)
-                        } else {
-                            val i = list.indexOfFirst { it.id == q.id }
-                            if (i >= 0) list[i] = q.copy(text = text, yesIsGood = yesGood.isChecked, type = type)
-                        }
-                        cur.copy(questions = list)
-                    }
-                }
+                val text = input.text.toString()
+                if (text.isNotBlank()) change { CheckinEdits.saveQuestion(it, q, text, yesGood.isChecked, type) }
             }
             .setNegativeButton("Cancel", null)
         if (q != null) {
             dialog.setNeutralButton("Delete") { _, _ ->
-                change { cur -> cur.copy(questions = cur.questions.filter { it.id != q.id }) }
+                change { CheckinEdits.removeQuestion(it, q.id) }
             }
         }
         dialog.show()
     }
 
     private fun moveQuestionUp(index: Int) {
-        change { cur ->
-            val list = cur.questions.toMutableList()
-            if (index > 0 && index < list.size) list.add(index - 1, list.removeAt(index))
-            cur.copy(questions = list)
-        }
+        change { CheckinEdits.moveQuestionUp(it, index) }
     }
 
     // ---------------------------------------------------------------- remove
