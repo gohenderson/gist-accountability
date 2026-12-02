@@ -184,9 +184,7 @@ final class AppModel {
         }
         // Answered on another device: stop waiting (and ringing) for it here.
         if !result.closed.isEmpty {
-            let closed = Set(result.closed.map { "\($0.checkinId)|\($0.day)|\($0.time)" })
-            func isClosed(_ p: Pending) -> Bool { !p.practice && closed.contains("\(p.checkinId)|\(p.day)|\(p.time)") }
-            waiting.removeAll(where: isClosed)
+            let isClosed = Ringing.closedElsewhere(result.closed, waiting: &waiting)
             if let r = running, isClosed(r.pending) { running = nil }
             save()
             Task { await ProfileSession.shared.clearQuiet() }
@@ -399,7 +397,7 @@ final class AppModel {
         let practiceDue = AlarmPlan.duePractice(practice, now: now, calendar: calendar)
         practice.removeAll { $0.at <= now }
         var all: [Pending] = []
-        for p in waiting + due + practiceDue where stillWaiting(p) && !all.contains(p) { all.append(p) }
+        for p in waiting + due + practiceDue where Ringing.stillWaiting(p, data: data) && !all.contains(p) { all.append(p) }
         waiting = all
         speakDueVoices()
         save()
@@ -413,19 +411,11 @@ final class AppModel {
         await refresh()
     }
 
-    private func stillWaiting(_ p: Pending) -> Bool {
-        guard let c = data.checkin(p.checkinId) else { return false }
-        if p.practice { return true }
-        return c.enabled && !data.isClosed(day: p.day, checkinId: p.checkinId, time: p.time)
-    }
-
     /// Strict check-ins and test rings open full screen by themselves; soft and No alarm ones
     /// wait on the start page.
     func presentNext() {
         guard !ProfileSession.shared.anyRunning else { return }
-        if let p = waiting.first(where: { p in
-            p.practice || (ringHere && (data.checkin(p.checkinId).map { $0.counted && !$0.isQuiet } ?? false))
-        }) {
+        if let p = waiting.first(where: { Ringing.opensFullScreen($0, data: data, ringHere: ringHere) }) {
             running = RunRequest(pending: p, early: false)
         }
     }
@@ -470,11 +460,7 @@ final class AppModel {
 
     private func ringForPlace(_ crossing: PlaceCrossing) {
         let now = Date()
-        for c in data.checkins {
-            let day = Days.forAlarm(aboutYesterday: c.aboutYesterday, at: now, calendar: calendar)
-            let rang = Places.rang(data, checkinId: c.id, day: day, waiting: waiting)
-            guard Places.eventRings(c, key: crossing.key, entering: crossing.inside, now: now,
-                                    rangToday: rang, calendar: calendar) != nil else { continue }
+        for (c, day) in Ringing.forCrossing(crossing, data: data, waiting: waiting, now: now, calendar: calendar) {
             ringNow(c, day: day, at: now)
         }
     }
@@ -483,21 +469,16 @@ final class AppModel {
     /// alarm; a voice check-in just speaks. (A voice one can speak again within the same
     /// minute: places and runs have their own once-a-day / once-per-run rules.)
     private func ringNow(_ c: Checkin, day: String, at now: Date) {
-        let time = AlarmTime(calendar.component(.hour, from: now), calendar.component(.minute, from: now)).description
-        if c.isVoice {
-            data.markDone(day: day, checkinId: c.id, time: time) // not counted; for "once a day"
-            VoicePlayer.shared.play(c)
-            return
-        }
-        guard !data.isClosed(day: day, checkinId: c.id, time: time) else { return }
-        data.markRang(day: day, checkinId: c.id, time: time)
-        let p = Pending(checkinId: c.id, day: day, time: time)
-        if !waiting.contains(p) { waiting.append(p) }
-        if c.isQuiet {
+        let time = Ringing.timeNow(now, calendar: calendar)
+        switch Ringing.ring(c, day: day, time: time, data: &data, waiting: &waiting,
+                            at: Int(now.timeIntervalSince1970 * 1000)) {
+        case nil: return
+        case let .speak(c)?: VoicePlayer.shared.play(c)
+        case let .silent(c, p)?:
             let session = ProfileSession.shared
             let name = session.several ? "\(c.name) · \(Profiles.name(AppDB.shared, profile))" : c.name
             Task { await QuietNotifier.showNow(p, name: name) } // no alarm: a quiet reminder
-        } else {
+        case let .sound(c, _)?:
             OneOffStore.add(OneOffRing(checkinId: c.id, day: day, time: time, at: now.addingTimeInterval(3)))
         }
     }
@@ -507,15 +488,9 @@ final class AppModel {
     /// A run started ([finishedMinutes] nil) or finished: ring every check-in that wants it.
     func runEvent(finishedMinutes: Int?) {
         let now = Date()
-        var rang = false
-        for c in data.checkins {
-            let day = Days.forAlarm(aboutYesterday: c.aboutYesterday, at: now, calendar: calendar)
-            let today = Places.rang(data, checkinId: c.id, day: day, waiting: waiting)
-            guard Runs.eventRings(c, finishedMinutes: finishedMinutes, now: now, rangToday: today, calendar: calendar) else { continue }
-            ringNow(c, day: day, at: now)
-            rang = true
-        }
-        if rang { afterEventRings() }
+        let due = Ringing.forRun(finishedMinutes: finishedMinutes, data: data, waiting: waiting, now: now, calendar: calendar)
+        for (c, day) in due { ringNow(c, day: day, at: now) }
+        if !due.isEmpty { afterEventRings() }
     }
 
     /// The current run has lasted [minutes]: rings "N minutes into a run" check-ins not rung
@@ -523,11 +498,8 @@ final class AppModel {
     func runProgress(minutes: Int, fired: Set<String>) -> [String] {
         let now = Date()
         var keys: [String] = []
-        for c in data.checkins {
-            let day = Days.forAlarm(aboutYesterday: c.aboutYesterday, at: now, calendar: calendar)
-            let today = Places.rang(data, checkinId: c.id, day: day, waiting: waiting)
-            let due = Runs.progressRings(c, minutes: minutes, fired: fired, now: now, rangToday: today, calendar: calendar)
-            guard !due.isEmpty else { continue }
+        for (c, day, due) in Ringing.forRunProgress(minutes: minutes, fired: fired, data: data, waiting: waiting,
+                                                    now: now, calendar: calendar) {
             ringNow(c, day: day, at: now)
             keys += due
         }
@@ -537,12 +509,9 @@ final class AppModel {
 
     /// Voice check-ins whose time just came: speak them (called while Gist is awake).
     func speakDueVoices() {
-        let due = Voice.due(data, now: Date(), calendar: calendar)
+        let due = Ringing.speakDue(data: &data, now: Date(), calendar: calendar)
         guard !due.isEmpty else { return }
-        for p in due {
-            data.markDone(day: p.day, checkinId: p.checkinId, time: p.time)
-            if let c = data.checkin(p.checkinId) { VoicePlayer.shared.play(c) }
-        }
+        for c in due { VoicePlayer.shared.play(c) }
         save()
     }
 

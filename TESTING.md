@@ -395,6 +395,12 @@ The GistCore tests cover:
 - **Logic** (ports of the Android unit tests): the 4 AM rollover, repeat rules, each time's
   own days, the next alarm, daylight saving, monthly dates, math answers, day marks,
   scores and colors, the logging rules, sorting and grouping.
+- **Rings from places, runs and voice** (`RingingTests`, as Android's core `RingingTest`):
+  logged and waiting once, a closed time quiet, No alarm silent, a voice said and logged
+  done (again for a place), arriving and leaving once a day, a run starting, finishing
+  (long enough) and partway in once per run, a timed voice said once, what still waits and
+  what opens full screen (not soft, No alarm or when this device doesn't ring; always a
+  test), and answers from another device.
 - **Doing a check-in** (`CheckingInTests`, as Android's core `CheckingInTest`): its steps
   (a scan without a camera or code as hard math; a pick step left out with nothing to
   pick), math (a wrong answer gets a new problem), the registered code (a UPC either way)
