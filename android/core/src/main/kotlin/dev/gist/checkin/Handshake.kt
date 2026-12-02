@@ -76,15 +76,6 @@ object Handshake {
         folder.read(DECLINED)?.let { MessageDigest.isEqual(it, declineMark(token)) } ?: false
     }.getOrDefault(false)
 
-    /**
-     * The side that showed manual codes: withdraws any someone turned down (their "no" has
-     * arrived in its folder). Who each was for (a person's folder name, or "your device").
-     * Every sync does this first too ([Connections.sync], [Devices.sync]), so a turned-down code
-     * can't be used once its "no" has arrived, whether or not this page is open.
-     */
-    fun withdrawDeclined(context: android.content.Context): List<String> =
-        Connections(context).withdrawDeclined() + (if (Devices(context).withdrawDeclined()) listOf("your device") else emptyList())
-
     /** Takes the preview and any "no" out of [folder] (the code's used or withdrawn). */
     fun clear(folder: LinkFolder) {
         runCatching { folder.delete(PREVIEW) }

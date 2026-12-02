@@ -47,6 +47,23 @@ diagnostics). They cover:
 - **Comments** (`CommentsTest`): writing, editing and deleting yours; your devices (the
   later change wins); the shared `comments.json`; what goes to a connection and what's taken
   from one (each side changes only its own); backups keeping or renewing ids.
+- **Connections** (`ConnectionsTest`, `InvitesTest`, `ConnectionsLinkedTest`, playing the
+  other phone through the protocol in a plain folder; the emulator's tests of the same names
+  have the pages, and your devices' invites):
+  - both sides work out the same key and code; sealed files open only with the key, under
+    the name they were written to; numbered changes, and a snapshot catching up; paths
+    can't leave the folder;
+  - invite, join, share both ways (only what's shared, nothing readable on disk), rename,
+    stop sharing; removing a connection unshares;
+  - invite codes however they're typed; a proof needs the token and the time; only the one
+    with the invite is let in, once; an expired invite renewed; joining checks the invite
+    is from that folder; connections made before invites;
+  - adding what's shared to your list (your alarms set; their name and description follow
+    theirs), who can do a task as they see it, and done going back both ways.
+- **Sync files** (`SyncVectorsTest`, the shared `shared/sync/` files the iPhone app checks
+  too): keys, sealing, invite codes and proofs, previews and "not this one", and reading a
+  folder the iPhone would write; the emulator's `SyncVectorsTest` has your devices' folder
+  and automatic codes.
 - **The database and Store** (`GistDbTest`, `StoreTest`):
   - a new database has every table and the first profile; versions 1 and 2 upgrade;
   - every check-in field round-trips, in the database and as JSON; results round-trip as
