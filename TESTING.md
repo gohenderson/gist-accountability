@@ -91,6 +91,12 @@ diagnostics). They cover:
 - **Next alarm:** with several times, the next alarm is the soonest one ahead and wraps to
   tomorrow's first. Daylight-saving changes are handled.
 - **Math:** problems always have the right answer.
+- **An alarm going off** (`RingingTest`): sounding and waiting (logged as rang), a deleted or
+  closed one quiet, a test logging nothing, silent without a sound or when this device
+  doesn't ring, a voice spoken and logged done (again for a place), checking where you are
+  only when that time is due (skipped when you're not there), the time and day as armed or
+  the nearest, Snooze and Dismiss for soft ones (a soft task done; a strict one only when
+  asked), and answers from another device.
 - **Doing a check-in** (`CheckingInTest`): its steps in order (or just Dismiss; a pick step
   left out with enough tasks on), math (a wrong answer gets a new problem), the registered
   code or hard math instead, questions (all yes/no answered, a number that's a number,
