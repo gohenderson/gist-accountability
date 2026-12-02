@@ -1,7 +1,5 @@
 package dev.gist.checkin
 
-import android.content.Context
-import android.content.SharedPreferences
 import org.json.JSONObject
 import java.io.File
 import java.security.MessageDigest
@@ -23,8 +21,9 @@ import java.security.MessageDigest
  * downscaled, videos and clips capped.
  */
 class DeviceMedia(
-    private val context: Context,
-    private val prefs: SharedPreferences,
+    /** The profile's media: a folder per check-in (Android: its files' backgrounds/). */
+    private val root: File,
+    private val prefs: Prefs,
     /** The devices' key generation: files are named for it, so a new key means new copies. */
     private val epoch: Int = 0,
 ) {
@@ -87,7 +86,7 @@ class DeviceMedia(
                 got[name] = bytes
             }
             if (missing) continue
-            val dir = Backgrounds.dir(context, id)
+            val dir = File(root, id).apply { mkdirs() }
             got.forEach { (name, bytes) ->
                 val tmp = File(dir, "$name.sync")
                 tmp.writeBytes(bytes)
@@ -122,7 +121,7 @@ class DeviceMedia(
         }
         save(K_MEDIA, next)
         // Hashes of files no longer here aren't needed.
-        val paths = ids.flatMap { id -> current(id).keys.map { File(File(root(), id), it).path } }.toSet()
+        val paths = ids.flatMap { id -> current(id).keys.map { File(File(root, id), it).path } }.toSet()
         prefs.edit().putString(K_HASHES, JSONObject(hashes().filterKeys { it in paths } as Map<*, *>).toString()).commit()
     }
 
@@ -134,7 +133,7 @@ class DeviceMedia(
             for ((name, hash) in s.files) {
                 val blob = blobName(hash, epoch)
                 if (blob in there) continue
-                val f = File(File(root(), id), name)
+                val f = File(File(root, id), name)
                 if (!f.exists()) continue
                 val bytes = f.readBytes()
                 if (sha256(bytes) != hash) continue // changed since: the next sync stamps the new one
@@ -170,11 +169,9 @@ class DeviceMedia(
         return null
     }
 
-    private fun root() = File(Profiles.filesDir(context), "backgrounds")
-
     /** The media files check-in [id] has here now: name → hash. */
     private fun current(id: String): Map<String, String> {
-        val dir = File(root(), id)
+        val dir = File(root, id)
         val files = dir.listFiles()?.filter { it.isFile && NAME.matches(it.name) && it.length() > 0 } ?: return emptyMap()
         if (files.isEmpty()) return emptyMap()
         val cache = hashes().toMutableMap()

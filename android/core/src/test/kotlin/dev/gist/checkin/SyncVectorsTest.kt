@@ -15,8 +15,8 @@ import java.util.Base64
 /**
  * The shared sync test files (repo root shared/sync, made by make_vectors.py), the same ones
  * the iPhone app's SyncVectorsTests checks: keys, encryption, invite codes, previews and a
- * sample folder, so an iPhone and an Android phone read and write the same sync files. The
- * emulator's SyncVectorsTest has your devices' folder and automatic codes.
+ * sample connection and devices folders, so an iPhone and an Android phone read and write the
+ * same sync files. The emulator's SyncVectorsTest has automatic codes.
  */
 class SyncVectorsTest {
     @get:Rule
@@ -80,6 +80,34 @@ class SyncVectorsTest {
         val expected = obj("folder.items")
         assertEquals(expected.keys().asSequence().toSet(), items.keys)
         items.forEach { (id, json) -> assertEquals(expected.getJSONObject(id).toString(), JSONObject(json).toString()) }
+    }
+
+    @Test
+    fun readsAMyDevicesFolderTheIPhoneWouldWrite() {
+        val f = FileFolder(tmp.newFolder("devices").also { File(files, "devices").copyRecursively(it, true) })
+        val group = s("devices.group")
+        assertEquals(group, Devices.groupOf(f))
+        val inv = LinkInvite('d', hex(s("devices.invite.fingerprintHex")), hex(s("devices.invite.tokenHex")))
+        assertEquals(s("devices.invite.code"), inv.code)
+        assertEquals(s("devices.invite.qr"), inv.qr)
+        assertArrayEquals(inv.fingerprint, LinkInvites.fingerprint(s("a.public")))
+        val b = LinkProtocol.hello(f, "sideb")!!
+        assertEquals(s("devices.proof"), b.proof)
+        assertTrue(LinkInvites.proves(b, inv.token, group, Long.MAX_VALUE))
+        // A let B in: the group key, sealed for B.
+        val pair = LinkCrypto.sharedKey(s("b.private"), s("a.public"), group)
+        val name = "from-sidea/key-sideb.gist"
+        val body = JSONObject(String(LinkCrypto.open(pair, "$group/$name", f.read(name)!!)!!))
+        assertArrayEquals(hex(s("devices.groupKeyHex")), Base64.getDecoder().decode(body.getString("key")))
+        assertEquals(0, body.getInt("epoch"))
+        val (seq, items) = LinkProtocol.receive(f, group, "sidea", hex(s("devices.groupKeyHex")), 0, emptyMap())
+        assertEquals(1, seq)
+        val expected = obj("devices.items")
+        assertEquals(expected.keys().asSequence().toSet(), items.keys)
+        items.forEach { (id, json) -> assertEquals(expected.getJSONObject(id).toString(), JSONObject(json).toString()) }
+        // A's preview for whoever has the code.
+        assertEquals(s("preview.device"), Handshake.preview(f, inv.token)!!.device)
+        assertNull("another code's", Handshake.preview(f, hex(s("invite.tokenHex"))))
     }
 
     @Test

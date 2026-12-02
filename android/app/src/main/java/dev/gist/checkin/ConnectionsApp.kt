@@ -10,12 +10,24 @@ import android.graphics.Bitmap
 fun Connections(context: Context, openFolder: (String) -> LinkFolder = { LinkFolder.open(context, it) }): Connections =
     Connections(Db.get(context).core, Profiles.of(context), openFolder, PhoneHost(context))
 
-/** The phone, for the core: alarms, comment notifications, your profile's picture and this device's name. */
+/**
+ * The phone, for the core: alarms, notifications, your profile's picture, the check-ins'
+ * media, this device's name and model, and automatic connections.
+ */
 class PhoneHost(private val context: Context) : Host {
     override val alarms: Alarms = PhoneAlarms(context)
     override fun showComments(news: List<Comment>) = Notif.showComments(context, news)
     override fun sharedPicture(): ByteArray? = ProfilePicture.shared(context)
+    override fun pictureChangedAt(): Long = ProfilePicture.changedAt(context, Profiles.of(context))
+    override fun takePicture(jpeg: ByteArray?, at: Long): Boolean = ProfilePicture.take(context, jpeg, at)
     override fun deviceName(): String = Devices(context).name
+    override fun model(): String = android.os.Build.MODEL.orEmpty()
+    override fun mediaDir(): java.io.File = Backgrounds.root(context)
+    override fun answeredElsewhere(done: List<Pending>) = SoftAlarm.closedElsewhere(context, done)
+    override fun leftDevices(group: String) {
+        val auto = EasyConnect.folderId(group)
+        if (EasyConnect.isAuto(context, auto)) EasyConnect.unshareAfterSending(context, auto)
+    }
 }
 
 /** The picture [l]'s person shares (their profile's), or null; decoded once per picture. */

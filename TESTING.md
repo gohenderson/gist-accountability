@@ -49,7 +49,7 @@ diagnostics). They cover:
   from one (each side changes only its own); backups keeping or renewing ids.
 - **Connections** (`ConnectionsTest`, `InvitesTest`, `ConnectionsLinkedTest`, playing the
   other phone through the protocol in a plain folder; the emulator's tests of the same names
-  have the pages, and your devices' invites):
+  have the pages):
   - both sides work out the same key and code; sealed files open only with the key, under
     the name they were written to; numbered changes, and a snapshot catching up; paths
     can't leave the folder;
@@ -60,10 +60,26 @@ diagnostics). They cover:
     is from that folder; connections made before invites;
   - adding what's shared to your list (your alarms set; their name and description follow
     theirs), who can do a task as they see it, and done going back both ways.
+- **Your devices** (`DevicesTest`, `ConnectionsOnDevicesTest`, playing your tablet through
+  the protocol, the phone's picture, media and alarms in memory; the emulator's `DevicesTest`
+  has the pages, a real picture and Ring on this device):
+  - joining: only the device with the invite is let in, once, and takes the key only from its
+    inviter; it gets everything, and a device joining takes the others' order and settings;
+  - the later edit wins, deletions go everywhere (with alarms and media), an answer made
+    elsewhere stops waiting and ringing here, the later reorder and the later change of each
+    setting win (Ring on this device never travels), the profile's picture both ways;
+  - photos, videos and clips: sent once each, encrypted, waiting for their files, checked
+    against their hash, the later change winning, cleaned up once read;
+  - how far behind a device is and when it was last heard from; leaving, starting over
+    (dot files kept), a group started over elsewhere; removing a device switches to a new
+    key (two removed at once too), and a device that left isn't waited for; read changes
+    and picked-up keys cleaned out;
+  - connections on your devices: kept on one home device, shown on the others, removed
+    everywhere, forgotten when their device leaves or is removed, taken over from the folder.
 - **Sync files** (`SyncVectorsTest`, the shared `shared/sync/` files the iPhone app checks
   too): keys, sealing, invite codes and proofs, previews and "not this one", and reading a
-  folder the iPhone would write; the emulator's `SyncVectorsTest` has your devices' folder
-  and automatic codes.
+  connection's folder and a My devices folder the iPhone would write; the emulator's
+  `SyncVectorsTest` has automatic codes.
 - **The database and Store** (`GistDbTest`, `StoreTest`):
   - a new database has every table and the first profile; versions 1 and 2 upgrade;
   - every check-in field round-trips, in the database and as JSON; results round-trip as
@@ -252,9 +268,9 @@ diagnostics). They cover:
     the code's setup folder; a known device offering any other folder isn't.
   - **A person** (two profiles standing in for two people's phones): a scanned code makes
     their folder and connects once it arrives.
-- **Connections kept on a device no longer yours** (`ConnectionsOnDevicesTest`, GistCore
+- **Connections kept on a device no longer yours** (the core's `ConnectionsOnDevicesTest`, GistCore
   `ConnectionsTests`): forgotten when that device leaves or is removed, or this one leaves.
-- **Starting My devices over** (`DevicesTest`, `ConnectionsWizardTest`): leftovers cleared
+- **Starting My devices over** (the core's `DevicesTest`, `ConnectionsWizardTest`): leftovers cleared
   when nobody else is in; other devices named, with Start over; dot files kept; a device
   whose group was started over elsewhere stops syncing and keeps its data.
 - **Notes** (`NotesTest`, the core's `GistDbTest`, the core's `BackupTest` with `notes.yaml`): the
@@ -284,7 +300,7 @@ diagnostics). They cover:
   then This device, the setup link on Connections until both names
   are set, the tabs in the order Tasks, Backlog, Check-ins, and leaving Home folding
   everything and going back to Tasks.
-- **How your devices are doing** (`DevicesTest`): a device's card and details say how many
+- **How your devices are doing** (`DevicesTest`, the core's too): a device's card and details say how many
   changes it still has to read, then Up to date once its receipt says so, and when it was
   last heard from (its newest file's time).
 

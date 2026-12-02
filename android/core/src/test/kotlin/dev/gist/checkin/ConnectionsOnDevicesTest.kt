@@ -1,9 +1,6 @@
 package dev.gist.checkin
 
-import android.content.Context
-import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.json.JSONObject
-import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -12,7 +9,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
-import org.junit.runner.RunWith
+import org.junit.rules.TemporaryFolder
 import java.io.File
 
 /**
@@ -21,17 +18,16 @@ import java.io.File
  * over. The test plays your tablet (through the devices folder) and Jess (through the
  * connection's folder).
  */
-@RunWith(AndroidJUnit4::class)
 class ConnectionsOnDevicesTest {
     @get:Rule
-    val failureScreenshot = FailureScreenshot()
+    val tmp = TemporaryFolder()
 
+    private val phone = LinkPhone()
     private lateinit var devDir: File
     private lateinit var linkDir: File
-    private val ctx get() = TestEnv.ctx
-    private val devices get() = Devices(ctx) { FileFolder(File(it)) }
-    private val links get() = Connections(ctx) { FileFolder(File(it)) }
-    private val store get() = Store(ctx)
+    private val devices get() = phone.devices
+    private val links get() = phone.links
+    private val store get() = phone.store
     private val dev get() = FileFolder(devDir)
     private val lf get() = FileFolder(linkDir)
     private val tab = "tablet"
@@ -42,25 +38,9 @@ class ConnectionsOnDevicesTest {
 
     @Before
     fun setUp() {
-        clear()
-        devDir = File(ctx.cacheDir, "devices-${System.nanoTime()}").apply { mkdirs() }
-        linkDir = File(ctx.cacheDir, "link-${System.nanoTime()}").apply { mkdirs() }
-        TestEnv.reset(listOf(TestEnv.checkin("a", "Alpha")))
-        links.myName = "Alex"
-    }
-
-    @After
-    fun tearDown() {
-        clear()
-        devDir.deleteRecursively()
-        linkDir.deleteRecursively()
-        TestEnv.reset(emptyList())
-    }
-
-    private fun clear() {
-        Profiles.prefs(ctx, "gist-devices").edit().clear().commit()
-        Profiles.prefs(ctx, "gist-links").edit().clear().commit()
-        store.tracking = false
+        devDir = tmp.newFolder("devices")
+        linkDir = tmp.newFolder("link")
+        store.checkins = listOf(phone.daily("a", "Alpha"))
     }
 
     private fun group() = JSONObject(String(File(devDir, Devices.MARKER).readBytes())).getString("group")
@@ -69,7 +49,7 @@ class ConnectionsOnDevicesTest {
     private fun withTablet(): ByteArray {
         devices.setUp(devDir.path)
         val inv = devices.invitation()!!.first
-        val now = System.currentTimeMillis()
+        val now = phone.clock.now()
         LinkProtocol.writeHello(dev, LinkHello(tab, "Tablet", tabKeys.first, LinkInvites.proof(inv.token, group(), tab, tabKeys.first, now), now))
         devices.sync()
         val phone = LinkProtocol.hello(dev, devices.side)!!
@@ -90,7 +70,7 @@ class ConnectionsOnDevicesTest {
     private fun connectedWithJess(): Pair<Link, ByteArray> {
         val link = links.invite(linkDir.path)
         val inv = links.invitation(link)!!.first
-        val now = System.currentTimeMillis()
+        val now = phone.clock.now()
         LinkProtocol.writeHello(lf, LinkHello("jess", "Jess", jessKeys.first, LinkInvites.proof(inv.token, link.id, "jess", jessKeys.first, now), now))
         links.sync()
         val l = links.get(link.id)!!
@@ -116,7 +96,7 @@ class ConnectionsOnDevicesTest {
     @Test
     fun aConnectionKeptHereGoesToYourOtherDevices() {
         val (link, jessKey) = connectedWithJess()
-        jessShares(link, jessKey, 1, mapOf("j1" to TestEnv.checkin("j1", "Jess's walk")))
+        jessShares(link, jessKey, 1, mapOf("j1" to phone.daily("j1", "Jess's walk")))
         links.sync()
         val key = withTablet()
         devices.sync()
@@ -134,7 +114,7 @@ class ConnectionsOnDevicesTest {
     @Test
     fun aConnectionKeptOnAnotherDeviceShowsHere() {
         val key = withTablet()
-        tabletHas(key, mapOf("l:L1" to keptOnTablet("L1", 5, mapOf("j1" to TestEnv.checkin("j1", "Jess's walk")))))
+        tabletHas(key, mapOf("l:L1" to keptOnTablet("L1", 5, mapOf("j1" to phone.daily("j1", "Jess's walk")))))
         assertTrue(devices.sync())
         val l = links.all.single()
         assertFalse(l.isHere)
@@ -162,10 +142,10 @@ class ConnectionsOnDevicesTest {
     @Test
     fun aConnectionRemovedOnItsHomeGoesEverywhere() {
         val key = withTablet()
-        tabletHas(key, mapOf("l:L1" to keptOnTablet("L1", 5, mapOf("j1" to TestEnv.checkin("j1", "Walk")))))
+        tabletHas(key, mapOf("l:L1" to keptOnTablet("L1", 5, mapOf("j1" to phone.daily("j1", "Walk")))))
         devices.sync()
         assertEquals(1, links.all.size)
-        tabletHas(key, mapOf("l:L1" to JSONObject().put("gone", true).put("at", System.currentTimeMillis()).toString()))
+        tabletHas(key, mapOf("l:L1" to JSONObject().put("gone", true).put("at", phone.clock.now()).toString()))
         assertTrue(devices.sync())
         assertTrue(links.all.isEmpty())
     }
@@ -222,7 +202,7 @@ class ConnectionsOnDevicesTest {
         devices.sync()
         assertTrue(links.get(link.id)!!.isHere)
         // A later one: the tablet keeps it now; this phone stops reading and publishing for it.
-        tabletHas(key, mapOf("l:${link.id}" to keptOnTablet(link.id, link.homeAt + 1000, mapOf("j1" to TestEnv.checkin("j1", "Walk")))))
+        tabletHas(key, mapOf("l:${link.id}" to keptOnTablet(link.id, link.homeAt + 1000, mapOf("j1" to phone.daily("j1", "Walk")))))
         assertTrue(devices.sync())
         val l = links.get(link.id)!!
         assertFalse(l.isHere)
@@ -230,7 +210,7 @@ class ConnectionsOnDevicesTest {
         assertTrue(links.here.isEmpty())
         val before = lf.names("from-${link.side}").sorted()
         store.updateCheckin("a") { it.copy(sharedWith = setOf(link.id)) }
-        jessShares(link, jessKey, 1, mapOf("j2" to TestEnv.checkin("j2", "New")))
+        jessShares(link, jessKey, 1, mapOf("j2" to phone.daily("j2", "New")))
         links.sync()
         assertEquals("nothing published here", before, lf.names("from-${link.side}").sorted())
         assertEquals("what the tablet says they share", listOf("Walk"), links.shared(l).map { it.name })
@@ -244,18 +224,18 @@ class ConnectionsOnDevicesTest {
         store.updateCheckin("a") { it.copy(sharedWith = emptySet()) }
         val (link, jessKey) = connectedWithJess()
         store.updateCheckin("a") { it.copy(sharedWith = setOf(link.id)) }
-        jessShares(link, jessKey, 1, mapOf("j1" to TestEnv.checkin("j1", "Walk")))
+        jessShares(link, jessKey, 1, mapOf("j1" to phone.daily("j1", "Walk")))
         links.sync()
         val seq = links.get(link.id)!!.sentSeq
         assertTrue(seq >= 2)
         val item = JSONObject(links.deviceItems("tabside", "Tablet").getValue("l:${link.id}")).put("home", tab).put("at", link.homeAt)
-        Profiles.prefs(ctx, "gist-links").edit().clear().commit()
+        phone.db.prefs("", Connections.PREFS).edit().clear().commit()
         links.myName = "Alex"
         assertTrue(links.takeDeviceItems(mapOf("l:${link.id}" to item.toString()), "phone"))
         assertFalse(links.get(link.id)!!.isHere)
 
         // Not its folder: refused.
-        assertEquals(Connections.AdoptProblem.NOT_ITS_FOLDER, links.adopt(link.id, File(ctx.cacheDir, "x-${System.nanoTime()}").apply { mkdirs() }.path))
+        assertEquals(Connections.AdoptProblem.NOT_ITS_FOLDER, links.adopt(link.id, tmp.newFolder("x").path))
         assertNull(links.adopt(link.id, linkDir.path))
         val l = links.get(link.id)!!
         assertTrue(l.isHere)
@@ -265,7 +245,7 @@ class ConnectionsOnDevicesTest {
         // Nothing new to say: nothing published; then a change goes out as the next one.
         links.sync()
         assertEquals(seq, links.get(link.id)!!.sentSeq)
-        store.checkins = store.checkins + TestEnv.checkin("b", "Beta").copy(sharedWith = setOf(link.id))
+        store.checkins = store.checkins + phone.daily("b", "Beta").copy(sharedWith = setOf(link.id))
         links.sync()
         assertEquals(seq + 1, links.get(link.id)!!.sentSeq)
         val (_, jessSees) = LinkProtocol.receive(lf, link.id, link.side, jessKey, 0, emptyMap())
