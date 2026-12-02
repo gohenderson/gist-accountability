@@ -358,6 +358,7 @@ class DevicesTest {
         val key = tabletJoins()
         store.theme = Store.THEME_LIGHT
         store.pauseSeconds = Store.PAUSE_CHOICES.last()
+        val startTab = store.startTab
         val now = now()
         // The tablet changed the theme earlier (loses) and the sort and folded groups later (win).
         // Ring on this device, and anything not shared, is never taken.
@@ -374,7 +375,7 @@ class DevicesTest {
         assertEquals(Grouping.SORTS.last(), store.sortFor(Store.TAB_CHECKINS))
         assertEquals(setOf("Work", "Home"), store.collapsed)
         assertTrue(store.ringHere)
-        assertEquals(Store.TAB_CHECKINS, store.startTab)
+        assertEquals("per device", startTab, store.startTab)
         // Taken in, not changed here: sent on with the tablet's time, not a new one.
         devices.sync()
         assertEquals(now + 60_000, JSONObject(phoneHas(key).getValue("s:sort")).getLong("at"))

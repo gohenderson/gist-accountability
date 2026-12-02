@@ -236,6 +236,7 @@ class ConnectionsOnDevicesTest {
 
         // Not its folder: refused.
         assertEquals(Connections.AdoptProblem.NOT_ITS_FOLDER, links.adopt(link.id, tmp.newFolder("x").path))
+        phone.clock.advance(1000)
         assertNull(links.adopt(link.id, linkDir.path))
         val l = links.get(link.id)!!
         assertTrue(l.isHere)
