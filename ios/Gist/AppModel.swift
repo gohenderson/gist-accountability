@@ -600,46 +600,23 @@ final class AppModel {
         }
     }
 
-    /// The pick-tasks step: turns [ids] on (out of the backlog, onto today's list). A test
+    /// The pick-tasks step: the ticked tasks go on today's list (out of the backlog). A test
     /// changes nothing.
-    func pickTasks(_ ids: [String], practice: Bool) {
-        guard !practice, !ids.isEmpty else { return }
-        for id in ids { data.update(id) { if $0.inBacklog { $0.enabled = true } } }
+    func pickTasks(_ run: inout CheckingIn) {
+        guard !run.addPicked(data: &data).isEmpty else { return }
         save()
         rescheduleSoon()
     }
 
-    /// The steps are done: log the answers (nothing for a test), and how long it took, from
-    /// [startedAt] (Start check-in, or the steps opening).
-    /// [values]: typed answers as typed; every typed question is saved, "" when left empty.
-    func finish(_ r: RunRequest, answers: [String: Bool], values: [String: String] = [:], startedAt: Date? = nil) {
-        let p = r.pending
-        if !p.practice, let c = data.checkin(p.checkinId) {
-            let now = Date()
-            let took = data.took(day: p.day, checkinId: p.checkinId, time: p.time,
-                                 startedAt: Int((startedAt ?? now).timeIntervalSince1970 * 1000),
-                                 doneAt: Int(now.timeIntervalSince1970 * 1000))
-            if c.questions.isEmpty {
-                data.markDone(day: p.day, checkinId: p.checkinId, time: p.time, early: r.early, took: took)
-            } else {
-                var typed: [String: String] = [:]
-                for q in c.questions where q.takesValue {
-                    let v = (values[q.id] ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
-                    typed[q.id] = q.type == Question.number ? (Question.cleanNumber(v) ?? "") : v
-                }
-                data.saveAnswers(day: p.day, checkinId: p.checkinId, time: p.time, answers: answers, early: r.early,
-                                 values: typed, took: took)
-            }
-        }
+    /// The steps are done: log them (nothing for a test), and how long it took.
+    func finish(_ r: RunRequest, _ run: CheckingIn) {
+        run.complete(data: &data)
         close(r)
     }
 
     /// A soft check-in dismissed without its steps, or a test ended.
     func dismiss(_ r: RunRequest) {
-        let p = r.pending
-        if !p.practice, !r.early, data.checkin(p.checkinId)?.isSoft == true {
-            data.markDismissed(day: p.day, checkinId: p.checkinId, time: p.time)
-        }
+        CheckingIn.dismissed(r.pending, early: r.early, data: &data)
         close(r)
     }
 

@@ -284,6 +284,7 @@ What iOS changes:
 | File | What it is |
 |---|---|
 | `Models.swift`, `GistData.swift` | Check-ins, triggers, steps, results and the rules for logging them |
+| `CheckingIn.swift` | One check-in being done: its steps, math, scans, questions, picking today's tasks, how long it took, and what's logged (as Android's core `CheckingIn`) |
 | `Logic.swift`, `Timing.swift`, `StartTabs.swift`, `Library.swift`, `QuickTime.swift` | Dates and the 4 AM rollover, scheduling, math, scores, stats, sorting, the start page's tabs, ready-made check-ins, Ring in |
 | `AlarmPlan.swift`, `Places.swift`, `Runs.swift` | What to ring when, place crossings, run detection |
 | `GistDB.swift`, `GistStore.swift`, `Profiles.swift` | `gist.db` on the system SQLite, a profile's rows, profiles |
