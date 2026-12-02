@@ -91,6 +91,12 @@ diagnostics). They cover:
 - **Next alarm:** with several times, the next alarm is the soonest one ahead and wraps to
   tomorrow's first. Daylight-saving changes are handled.
 - **Math:** problems always have the right answer.
+- **Doing a check-in** (`CheckingInTest`): its steps in order (or just Dismiss; a pick step
+  left out with enough tasks on), math (a wrong answer gets a new problem), the registered
+  code or hard math instead, questions (all yes/no answered, a number that's a number,
+  typed ones cleaned), picking today's tasks, how long it took (not for soft, test or
+  history ones), done logged without questions, a task done, early only when it isn't
+  ringing, a test logging nothing, and fixing a past day from what was answered.
 - **Dates:** the before-4 AM rollover, and "previous day" check-ins across months and
   years.
 - **Repeat rules:**

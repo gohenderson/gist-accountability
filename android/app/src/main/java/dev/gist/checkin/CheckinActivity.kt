@@ -40,6 +40,7 @@ import java.time.format.DateTimeFormatter
 import java.time.LocalTime
 import android.view.Gravity
 import android.util.TypedValue
+import dev.gist.checkin.CheckingIn.Step
 
 /**
  * The alarm screen. When opened by an alarm ("forced") it shows over the lock screen,
@@ -51,14 +52,6 @@ import android.util.TypedValue
 class CheckinActivity : BaseActivity() {
     override val hasMenu get() = false // the alarm screen / the scanner: no menu
 
-    private sealed class Step {
-        data class Math(val count: Int, val level: Int) : Step()
-        data class Scan(val code: String, val label: String) : Step()
-        data class Survey(val questions: List<Question>) : Step()
-        data class PickTasks(val count: Int) : Step()
-        object Dismiss : Step()
-    }
-
     private lateinit var store: Store
 
     /**
@@ -67,21 +60,18 @@ class CheckinActivity : BaseActivity() {
      */
     private var profile: String? = null
     override val profileId: String get() = profile ?: super.profileId
-    private lateinit var target: Pending
-    private lateinit var checkin: Checkin
-    private var forced = false
-    private var early = false                  // resolving an upcoming ring ahead of time
+    /** The check-in on screen: its steps, where you are, and the answers (in the core). */
+    private lateinit var run: CheckingIn
+    private val target get() = run.target
+    private val checkin get() = run.checkin
+    private val forced get() = run.forced
+    private val early get() = run.early                  // resolving an upcoming ring ahead of time
     private var earlyRequested = false
-    private var steps: MutableList<Step> = mutableListOf()
-    private var stepIndex = 0
-    private var solved = 0                     // math problems solved in the current step
-    private var problem: MathGen.Problem? = null
-    private val fallbacks = mutableSetOf<Int>() // scan steps swapped for math ("can't scan")
-    private val answers = mutableMapOf<String, Boolean>()
-    /** Typed answers (number and text questions), as typed. */
-    private val values = mutableMapOf<String, String>()
-    /** Backlog tasks ticked on a pick-tasks step, in the order ticked. */
-    private val picked = linkedSetOf<String>()
+    private val steps get() = run.steps
+    private val stepIndex get() = run.stepIndex
+    private val answers get() = run.answers
+    private val values get() = run.values
+    private val picked get() = run.picked
     private var scanner: ScannerView? = null
     private val ui = Handler(Looper.getMainLooper())
 
@@ -92,8 +82,6 @@ class CheckinActivity : BaseActivity() {
     private val slides = Handler(Looper.getMainLooper())
     private var video: MediaPlayer? = null
     private var showingRinging = false
-    /** When the steps first showed (Start check-in), epoch ms; for how long it took. */
-    private var startedAt: Long? = null
     private var seenChanges = 0 // SoftAlarm.changes when last checked
     /** Showing "Task done" (with Create follow-up): stays put until you choose. */
     private var taskDoneShown = false
@@ -126,20 +114,15 @@ class CheckinActivity : BaseActivity() {
         }
 
         // Pre-fill when editing a past day.
-        if (!forced && !early) store.result(target.day, checkin.id, slot)?.let {
-            answers.putAll(it.answers)
-            values.putAll(it.values)
-        }
+        run.prefill()
         savedInstanceState?.let { s ->
-            stepIndex = s.getInt(STATE_STEP, 0).coerceIn(0, steps.size - 1)
-            solved = s.getInt(STATE_SOLVED, 0)
-            s.getIntArray(STATE_FALLBACK)?.forEach { useScanFallback(it) }
+            run.restore(s.getInt(STATE_STEP, 0), s.getInt(STATE_SOLVED, 0), s.getIntArray(STATE_FALLBACK)?.toList().orEmpty())
             answers.clear()
             s.getStringArrayList(STATE_YES)?.forEach { answers[it] = true }
             s.getStringArrayList(STATE_NO)?.forEach { answers[it] = false }
             values.clear()
             s.getBundle(STATE_VALUES)?.let { b -> b.keySet().forEach { k -> b.getString(k)?.let { values[k] = it } } }
-            startedAt = s.getLong(STATE_STARTED, 0L).takeIf { it > 0 }
+            run.startedAt = s.getLong(STATE_STARTED, 0L).takeIf { it > 0 }
             picked.clear()
             s.getStringArrayList(STATE_PICKED)?.let { picked.addAll(it) }
         }
@@ -160,7 +143,7 @@ class CheckinActivity : BaseActivity() {
 
     override fun onResume() {
         super.onResume()
-        if (!::checkin.isInitialized || taskDoneShown || againShown) return
+        if (!::run.isInitialized || taskDoneShown || againShown) return
         // Snoozed or dismissed from the notification while this screen was away: move on.
         if (forced && target !in store.pending && !moveOn()) return
         seenChanges = SoftAlarm.changes
@@ -274,7 +257,6 @@ class CheckinActivity : BaseActivity() {
         store.removePending(target)
         val next = nextWaiting()
         if (next != null && load(next)) {
-            answers.clear()
             AlarmService.refreshNotification(this)
             showStep()
             ticks.post(ticker)
@@ -296,7 +278,7 @@ class CheckinActivity : BaseActivity() {
         SoftAlarm.dismiss(this, target)
         seenChanges = SoftAlarm.changes
         // Dismissing a soft task completes it: offer a follow-up first.
-        if (checkin.isTask && !target.practice && store.checkin(checkin.id)?.taskDone == true) {
+        if (run.taskDone) {
             showTaskDone { if (moveOn()) showStep() }
             return
         }
@@ -321,7 +303,7 @@ class CheckinActivity : BaseActivity() {
             then()
         }
         col.add(primaryButton("Create follow-up") {
-            FollowUp.ask(this, store.checkin(checkin.id) ?: checkin) { carryOn() }
+            FollowUp.ask(this, run.latest) { carryOn() }
         }.apply { tag = "create-follow-up" }, dp(20))
         col.add(outlineButton("Close") { carryOn() }.apply { tag = "task-done-close" }, dp(10))
         setScreen(col, withBar = false)
@@ -334,10 +316,7 @@ class CheckinActivity : BaseActivity() {
     private fun moveOn(): Boolean {
         store.prunePending()
         val next = nextWaiting()
-        if (next != null && load(next)) {
-            answers.clear()
-            return true
-        }
+        if (next != null && load(next)) return true
         ticks.removeCallbacksAndMessages(null)
         finish()
         return false
@@ -369,36 +348,24 @@ class CheckinActivity : BaseActivity() {
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         outState.putInt(STATE_STEP, stepIndex)
-        outState.putInt(STATE_SOLVED, solved)
-        outState.putIntArray(STATE_FALLBACK, fallbacks.toIntArray())
+        outState.putInt(STATE_SOLVED, run.solved)
+        outState.putIntArray(STATE_FALLBACK, run.fallbacks.toIntArray())
         outState.putStringArrayList(STATE_YES, ArrayList(answers.filterValues { it }.keys))
         outState.putStringArrayList(STATE_NO, ArrayList(answers.filterValues { !it }.keys))
         outState.putBundle(STATE_VALUES, Bundle().apply { values.forEach { (k, v) -> putString(k, v) } })
-        startedAt?.let { outState.putLong(STATE_STARTED, it) }
+        run.startedAt?.let { outState.putLong(STATE_STARTED, it) }
         outState.putStringArrayList(STATE_PICKED, ArrayList(picked))
     }
 
     // ------------------------------------------------------------ flow
 
-    /** The time ("HH:mm") these answers are saved under; the first time if unknown. */
-    private val slot: String
-        get() = target.time.ifEmpty { AlarmScheduler.nearestTime(checkin).toString() }
+    /** The time ("HH:mm") these answers are saved under. */
+    private val slot: String get() = run.slot
 
     /** Point the screen at [t]. Returns false if its check-in no longer exists. */
     private fun load(t: Pending): Boolean {
-        val c = store.checkin(t.checkinId) ?: return false
-        target = t
-        checkin = c
-        forced = t in store.pending
-        early = earlyRequested && !forced
+        run = CheckingIn.of(store, t, earlyRequested) ?: return false
         earlyRequested = false
-        steps = buildSteps(c)
-        stepIndex = 0
-        startedAt = null
-        picked.clear()
-        solved = 0
-        problem = null
-        fallbacks.clear()
         if (forced) {
             setShowWhenLocked(true)
             setTurnScreenOn(true)
@@ -407,59 +374,28 @@ class CheckinActivity : BaseActivity() {
         return true
     }
 
-    private fun buildSteps(c: Checkin): MutableList<Step> {
-        if (!forced && !early) return mutableListOf(Step.Survey(c.questions)) // editing history: questions only
-        // A pick-tasks step with enough tasks already active is satisfied: left out.
-        val list: MutableList<Step> = Steps.active(c).mapNotNull { st ->
-            when (st.kind) {
-                Steps.MATH -> Step.Math(st.mathCount, st.mathLevel)
-                Steps.SCAN -> Step.Scan(st.scanCode!!, st.scanLabel)
-                Steps.PICK_TASKS -> Step.PickTasks(st.pickCount).takeIf { store.activeTasks.size < st.pickCount }
-                else -> Step.Survey(st.questions)
-            }
-        }.toMutableList()
-        if (list.isEmpty()) list += Step.Dismiss
-        return list
-    }
-
-    /**
-     * How long this check-in took: from its first ring to Start check-in, and from then to now.
-     * Only for real check-ins that count (not tests, soft ones, or fixing a day in History).
-     */
-    private fun took(): Took? {
-        if (target.practice || !checkin.counted || !(forced || early)) return null
-        val now = System.currentTimeMillis()
-        val begun = startedAt ?: now
-        val rang = if (early) null else store.result(target.day, checkin.id, slot)?.rangAt
-        return Took(rang?.let { ((begun - it) / 1000).coerceAtLeast(0).toInt() }, ((now - begun) / 1000).coerceAtLeast(0).toInt())
-    }
-
     /** "Can't scan?": this scan step becomes very hard math. */
-    private fun useScanFallback(i: Int = stepIndex) {
-        if (i in steps.indices && steps[i] is Step.Scan) steps[i] = Step.Math(FALLBACK_PROBLEMS, 4)
-        fallbacks += i
-    }
+    private fun useScanFallback() = run.useScanFallback()
 
     private fun nextStep() {
-        stepIndex++
-        solved = 0
-        problem = null
-        if (stepIndex >= steps.size) complete() else showStep()
+        run.nextStep()
+        advance()
+    }
+
+    /** After a step: the next one, or finish. */
+    private fun advance() {
+        if (run.step == null) complete() else showStep()
     }
 
     private fun complete() {
         ticks.removeCallbacksAndMessages(null) // no more countdown redraws while finishing
-        if (checkin.questions.isEmpty() && (forced || early) && !target.practice) {
-            store.markDone(target.day, checkin.id, slot, early, took())
-        }
         // A task done (here or by its answers): stop its alarm and any place / run watching,
         // and offer a follow-up before carrying on.
-        if (checkin.isTask && !target.practice && store.checkin(checkin.id)?.taskDone == true) {
-            AlarmScheduler.schedule(this, store.checkin(checkin.id)!!)
+        if (run.complete()) {
+            AlarmScheduler.schedule(this, run.latest)
             if (!early) { // it's done: no more ringing for it while the screen asks
-                store.removePending(target)
+                run.close()
                 Notif.clearQuiet(this, checkin.id)
-                store.prunePending()
                 stopIfNothingPending()
             }
             showTaskDone { finishUp() }
@@ -471,7 +407,7 @@ class CheckinActivity : BaseActivity() {
     /** After the steps (and any task-done screen): the next alarm, or close. */
     private fun finishUp() {
         if (early) {
-            AlarmScheduler.schedule(this, store.checkin(checkin.id) ?: checkin) // skip this ring; arm the one after (a done task: none)
+            AlarmScheduler.schedule(this, run.latest) // skip this ring; arm the one after (a done task: none)
             if (!checkin.isTask) toast("Done early. No alarm at ${Days.timeOf(slot)}.")
             finish()
             return
@@ -481,12 +417,11 @@ class CheckinActivity : BaseActivity() {
         val offerAgain = forced && !target.practice && !checkin.isTask && QuickTime.wasOneOff(checkin, slot)
         val againIn = Profiles.scoped(this, profileId)
         val again = checkin
-        store.removePending(target)
+        val wasForced = forced
+        run.close()
         Notif.clearQuiet(this, checkin.id)
-        store.prunePending()
-        val next = if (forced) nextWaiting() else null
+        val next = if (wasForced) nextWaiting() else null
         if (next != null && load(next)) {
-            answers.clear()
             AlarmService.refreshNotification(this) // Snooze / Dismiss buttons if the next one is soft
             showStep()
             ticks.post(ticker)
@@ -569,7 +504,7 @@ class CheckinActivity : BaseActivity() {
             return
         }
 
-        if (startedAt == null) startedAt = System.currentTimeMillis() // Start check-in tapped (or no ringing screen)
+        run.begin() // Start check-in tapped (or no ringing screen)
 
         val col = column()
         val title = when {
@@ -850,9 +785,9 @@ class CheckinActivity : BaseActivity() {
     }
 
     private fun mathUi(col: LinearLayout, step: Step.Math) {
-        val p = problem ?: MathGen.make(step.level).also { problem = it }
+        val p = run.problem()
         val box = card()
-        box.add(muted("Problem ${solved + 1} of ${step.count}", 14f))
+        box.add(muted("Problem ${run.solved + 1} of ${step.count}", 14f))
         box.add(label("${p.text} = ?", 34f, bold = true).apply { tag = "math-problem" }, dp(10))
 
         val input = EditText(this).apply {
@@ -864,17 +799,14 @@ class CheckinActivity : BaseActivity() {
             tag = "math-answer"
         }
         val check = {
-            val entered = input.text.toString().trim()
-            if (entered.isNotEmpty()) {
-                if (entered.toLongOrNull() == p.answer) {
-                    solved++
-                    problem = null
-                    if (solved >= step.count) nextStep() else showStep()
-                } else {
+            when (run.answer(input.text.toString())) {
+                CheckingIn.MathResult.EMPTY -> {}
+                CheckingIn.MathResult.WRONG -> {
                     toast("Wrong. Here's a new one.")
-                    problem = MathGen.make(step.level)
                     showStep()
                 }
+                CheckingIn.MathResult.NEXT_PROBLEM -> showStep()
+                CheckingIn.MathResult.STEP_DONE -> advance()
             }
         }
         input.addTextChangedListener(object : TextWatcher {
@@ -907,7 +839,7 @@ class CheckinActivity : BaseActivity() {
         col.add(sv, dp(14))
 
         // Early: the code must really be scanned. Not near it? Go back and use Skip instead.
-        val fallback: Button? = if (early) null else outlineButton("Can't scan? Solve $FALLBACK_PROBLEMS very hard problems instead") {
+        val fallback: Button? = if (early) null else outlineButton("Can't scan? Solve ${CheckingIn.FALLBACK_PROBLEMS} very hard problems instead") {
             useScanFallback()
             showStep()
         }.apply {
@@ -923,9 +855,9 @@ class CheckinActivity : BaseActivity() {
 
         sv.start(
             onCode = { code ->
-                if (code == step.code) {
+                if (run.scanned(code)) {
                     toast("Got it.")
-                    nextStep()
+                    advance()
                 } else {
                     status.text = "That's not the registered code. Keep looking."
                     ui.postDelayed({ scanner?.rearm() }, 1500)
@@ -946,7 +878,7 @@ class CheckinActivity : BaseActivity() {
         val backlog = store.backlog
         picked.retainAll(backlog.map { it.id }.toSet())
         val active = store.activeTasks.size
-        val need = minOf((count - active).coerceAtLeast(0), backlog.size)
+        val need = run.toPick(count)
         val already = if (active == 0) "" else "You have $active active already. "
         if (need == 0) {
             col.add(label(if (count <= active) "You already have $active active tasks." else "Your backlog is empty: nothing to pick today.", 17f), dp(8))
@@ -983,15 +915,11 @@ class CheckinActivity : BaseActivity() {
         }
         col.add(list, dp(10))
         go = primaryButton("") {
-            if (!target.practice) {
-                for (id in picked) {
-                    store.updateCheckin(id) { it.copy(enabled = true) }
-                    store.checkin(id)?.let { AlarmScheduler.schedule(this, it) }
-                }
-                toast("Added ${picked.size} task${if (picked.size == 1) "" else "s"} to today")
-            }
-            picked.clear()
-            nextStep()
+            val practice = target.practice
+            val added = run.addPicked()
+            added.forEach { AlarmScheduler.schedule(this, it) }
+            if (!practice) toast("Added ${added.size} task${if (added.size == 1) "" else "s"} to today")
+            advance()
         }.apply { tag = "pick-go" }
         col.add(go, dp(16))
         refresh()
@@ -1002,13 +930,11 @@ class CheckinActivity : BaseActivity() {
         lateinit var submit: Button
         // Yes/no questions must be answered; typed ones are optional (empty is off track).
         fun refresh() {
-            val left = qs.count { !it.takesValue && !answers.containsKey(it.id) }
-            val badNumber = qs.any { it.type == Question.NUMBER && !values[it.id].isNullOrBlank() &&
-                Question.cleanNumber(values.getValue(it.id)) == null }
-            submit.isEnabled = left == 0 && !badNumber
+            val state = run.survey(qs)
+            submit.isEnabled = state.canSubmit
             submit.text = when {
-                left > 0 -> "$left left to answer"
-                badNumber -> "Fix the number"
+                state.left > 0 -> "${state.left} left to answer"
+                state.badNumber -> "Fix the number"
                 else -> "Submit"
             }
         }
@@ -1057,20 +983,10 @@ class CheckinActivity : BaseActivity() {
         }
 
         submit = primaryButton("Submit") {
-            val clean = qs.filter { !it.takesValue }.associate { it.id to answers.getValue(it.id) }
-            // Every typed question, empty ones as "" (clears a value saved before).
-            val typed = qs.filter { it.takesValue }.associate { q ->
-                val v = values[q.id].orEmpty().trim()
-                q.id to (if (q.type == Question.NUMBER) Question.cleanNumber(v) ?: "" else v)
-            }
-            val good = qs.count { q -> if (q.takesValue) typed[q.id].orEmpty().isNotEmpty() else q.isGood(clean.getValue(q.id)) }
-            if (target.practice) {
-                toast("Test: $good of ${qs.size} on track (not logged)")
-            } else {
-                store.saveAnswers(target.day, checkin.id, slot, clean, early, typed, took())
-                toast("Logged: $good of ${qs.size} on track")
-            }
-            nextStep()
+            val practice = target.practice
+            val good = run.submit(qs)
+            toast(if (practice) "Test: $good of ${qs.size} on track (not logged)" else "Logged: $good of ${qs.size} on track")
+            advance()
         }
         col.add(submit, dp(24))
         refresh()
@@ -1110,7 +1026,6 @@ class CheckinActivity : BaseActivity() {
         private const val STATE_VALUES = "values"
         private const val STATE_STARTED = "started"
         private const val STATE_PICKED = "picked"
-        private const val FALLBACK_PROBLEMS = 5
         private const val FALLBACK_DELAY_MS = 2 * 60 * 1000L
 
         /** Opens whichever check-in is waiting. */
