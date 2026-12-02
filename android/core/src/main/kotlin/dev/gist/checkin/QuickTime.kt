@@ -1,10 +1,5 @@
 package dev.gist.checkin
 
-import android.app.Activity
-import android.app.AlertDialog
-import android.content.Context
-import android.text.InputType
-import android.widget.EditText
 import java.time.ZonedDateTime
 
 /**
@@ -55,18 +50,16 @@ object QuickTime {
     }
 
     /**
-     * Adds a one-off time [minutes] from now to check-in [id] in [context]'s profile and sets its
-     * alarm; remembers [minutes] as the one to offer first. Returns the time, or null if it
-     * already rings then (or the check-in is gone).
+     * Adds a one-off time [minutes] from [now] to check-in [id] in [store], and remembers
+     * [minutes] as the one to offer first. The check-in as it is now (to arm its alarm) and the
+     * time, null if it already rings then; null altogether if the check-in is gone.
      */
-    fun add(context: Context, id: String, minutes: Int): AlarmTime? {
-        val store = Store(context)
+    fun add(store: Store, id: String, minutes: Int, now: ZonedDateTime = ZonedDateTime.now()): Pair<Checkin, AlarmTime?>? {
         val c = store.checkin(id) ?: return null
-        val (changed, t) = added(c, minutes)
+        val (changed, t) = added(c, minutes, now)
         store.updateCheckin(id) { changed }
-        store.checkin(id)?.let { AlarmScheduler.schedule(context, it) }
         store.quickMinutes = minutes
-        return t
+        return (store.checkin(id) ?: changed) to t
     }
 
     /** "Rings at 10:30" (or that it already does), for a toast. */
@@ -78,25 +71,4 @@ object QuickTime {
         c.times.any { tm ->
             tm.toString() == slot && moment(tm, now)?.let { !it.isAfter(now.plusMinutes(1)) && it.isAfter(now.minusDays(1)) } == true
         }
-
-    /** Asks for a number of minutes (1 to a day), then [onPick]. */
-    fun askOther(activity: Activity, onPick: (Int) -> Unit) {
-        val field = EditText(activity).apply {
-            hint = "Minutes"
-            tag = "quick-other-minutes"
-            inputType = InputType.TYPE_CLASS_NUMBER
-            isSingleLine = true
-        }
-        AlertDialog.Builder(activity)
-            .setTitle("In how many minutes?")
-            .setView(activity.column().apply { setPadding(activity.dp(24), activity.dp(8), activity.dp(24), activity.dp(8)); add(field) })
-            .setPositiveButton("Set") { _, _ ->
-                val m = field.text.toString().toIntOrNull()
-                if (m == null || m < 1 || m > MAX) {
-                    android.widget.Toast.makeText(activity, "Between 1 and $MAX minutes.", android.widget.Toast.LENGTH_SHORT).show()
-                } else onPick(m)
-            }
-            .setNegativeButton("Cancel", null)
-            .show()
-    }
 }

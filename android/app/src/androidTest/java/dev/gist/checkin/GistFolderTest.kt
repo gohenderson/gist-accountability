@@ -15,8 +15,8 @@ import org.junit.runner.RunWith
 import java.io.File
 
 /**
- * Your Gist folder: picked once, with My devices and a folder per person under People, made
- * when you set up or invite and found when you join.
+ * Finding the Gist folder on the phone's storage (All files access, or a folder picked before).
+ * Each profile's folder in it, My devices and People are tested on the JVM (core's GistFolderTest).
  */
 @RunWith(AndroidJUnit4::class)
 class GistFolderTest {
@@ -48,41 +48,6 @@ class GistFolderTest {
     private fun clear() {
         for (p in listOf("gist-folder", "gist-links", "gist-devices")) Profiles.prefs(ctx, p).edit().clear().commit()
         Store(ctx).tracking = false
-    }
-
-    @Test
-    fun foldersInsideAreReachedByName() {
-        assertEquals("content://x/tree/y#People/Jess", GistFolder.at("content://x/tree/y", "People/Jess"))
-        assertEquals("/a/b/My devices", GistFolder.at("/a/b", "My devices"))
-        assertEquals("${dir.path}/My devices", gist.devices())
-        // A folder inside another works as a folder of its own.
-        val sub = SubFolder(FileFolder(dir), "People/Jess")
-        sub.write("from-a/hello.json", "hi".toByteArray())
-        assertEquals("hi", String(File(dir, "People/Jess/from-a/hello.json").readBytes()))
-        assertEquals("hi", String(sub.read("from-a/hello.json")!!))
-        assertEquals(listOf("from-a"), sub.names())
-        sub.delete("from-a/hello.json")
-        assertNull(sub.read("from-a/hello.json"))
-    }
-
-    @Test
-    fun eachProfileHasItsOwnFolderInTheGistFolder() {
-        assertEquals("content://x/tree/y#Gist/Work - abcd/People/Jess", GistFolder.at("content://x/tree/y#Gist/Work - abcd", "People/Jess"))
-        // The name made safe for a folder, and a code from the profile's id: two names that
-        // come out the same as folder names still get two folders.
-        val a = Profiles.add(ctx, "John:")
-        val b = Profiles.add(ctx, "John;")
-        val c = Profiles.add(ctx, "john")
-        val names = listOf(a, b, c).map { GistFolder(Profiles.scoped(ctx, it.id)).folderName() }
-        names.take(2).forEach { assertTrue(it, it.matches(Regex("John - [a-km-np-z2-9]{4}"))) }
-        assertTrue(names[2], names[2].startsWith("john - "))
-        assertEquals("all different, whatever the case", 3, names.map { it.lowercase() }.toSet().size)
-        names.forEach { LinkPath.parts(it) } // a folder name Gist accepts
-        assertEquals("the same code every time", GistFolder.code(a.id, 4), names[0].takeLast(4))
-        // Renaming the profile keeps its folder (whatever shares the folders in it points there).
-        Profiles.rename(ctx, a.id, "Johnny")
-        assertEquals(names[0], GistFolder(Profiles.scoped(ctx, a.id)).folderName())
-        assertTrue(GistFolder(Profiles.scoped(ctx, Profiles.add(ctx, "///").id)).folderName().startsWith("Profile - "))
     }
 
     @Test
@@ -157,29 +122,4 @@ class GistFolderTest {
         }
     }
 
-    @Test
-    fun eachPersonGetsTheirOwnFolder() {
-        assertEquals("Jess", GistFolder.safeName("  Jess  "))
-        assertEquals("Jo Ann", GistFolder.safeName("Jo/Ann"))
-        assertEquals("x", GistFolder.safeName("../x"))
-        val first = gist.newPerson("Jess")!!
-        assertEquals("${dir.path}/People/Jess", first)
-        links.invite(first)
-        assertEquals("${dir.path}/People/Jess 2", gist.newPerson("Jess"))
-        assertEquals("taken whatever the case", "${dir.path}/People/jess 2", gist.newPerson("jess"))
-        assertEquals("${dir.path}/People/Someone", gist.newPerson("///"))
-        assertEquals(mapOf("Jess" to first), gist.people())
-    }
-
-    @Test
-    fun yourDevicesSyncInMyDevices() {
-        TestEnv.reset(listOf(TestEnv.checkin("a", "Alpha")))
-        val loc = gist.devices()!!
-        devices.setUp(loc)
-        assertTrue(File(dir, "My devices/${Devices.MARKER}").isFile)
-        assertNotNull(Devices.groupOf(FileFolder(File(loc))))
-        devices.sync()
-        assertTrue(File(dir, "My devices/from-${devices.side}/snapshot.gist").isFile)
-        assertFalse("not a person", gist.people().containsKey("My devices"))
-    }
 }
