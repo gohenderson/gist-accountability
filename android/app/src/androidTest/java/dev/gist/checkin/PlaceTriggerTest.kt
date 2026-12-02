@@ -23,7 +23,6 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
-import java.time.LocalTime
 
 /** Place triggers: arriving / leaving, the conditions, and "only when at / away from" for timed ones. */
 @RunWith(AndroidJUnit4::class)
@@ -79,23 +78,6 @@ class PlaceTriggerTest {
         TestEnv.ctx.stopService(Intent(TestEnv.ctx, AlarmService::class.java))
         TestEnv.store.pending = emptyList()
         TestEnv.eventually { assertFalse(AlarmService.running) }
-        proximity(entering = true)
-        quietFor(3_000)
-    }
-
-    @Test
-    fun leavingDoesntRingAnArrivalTrigger() {
-        TestEnv.reset(listOf(arriveCheckin()))
-        proximity(entering = false)
-        quietFor(3_000)
-    }
-
-    @Test
-    fun outsideTheTimeWindowNothingRings() {
-        val now = LocalTime.now()
-        val start = now.plusHours(2)
-        val end = now.plusHours(3)
-        TestEnv.reset(listOf(arriveCheckin(AlarmTime(start.hour, start.minute) to AlarmTime(end.hour, end.minute))))
         proximity(entering = true)
         quietFor(3_000)
     }

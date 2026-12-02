@@ -66,32 +66,14 @@ object MovementWatch {
      * and not in [fired] yet (keys from [milestoneKey]; the caller clears it when a run starts).
      */
     fun onRunProgress(context: Context, minutes: Int, fired: MutableSet<String>, now: LocalDateTime = LocalDateTime.now()) {
-        val store = Store(context)
-        for (c in store.checkins) {
-            c.runEvents.forEachIndexed { i, t ->
-                if (t.kind != Trigger.RUN_FOR || minutes < t.minRunMinutes.coerceAtLeast(1)) return@forEachIndexed
-                val key = Profiles.of(context) + "/" + milestoneKey(c, i, t)
-                if (!fired.add(key)) return@forEachIndexed // once per run
-                val day = Days.forAlarmNow(c.aboutYesterday, now)
-                val rangToday = store.results(day, c.id).values.any { it.status != SlotResult.SKIPPED } ||
-                    store.pending.any { it.checkinId == c.id && !it.practice }
-                if (Trigger.runProgressRings(c, t, minutes, now, rangToday)) LocationTriggers.ringNow(context, c)
-            }
-        }
+        Ringing(Store(context)).runProgress(minutes, fired, Profiles.of(context) + "/", now).forEach { LocationTriggers.ringNow(context, it) }
     }
 
-    fun milestoneKey(c: Checkin, index: Int, t: Trigger) = "${c.id}:$index:${t.minRunMinutes}"
+    fun milestoneKey(c: Checkin, index: Int, t: Trigger) = Ringing.milestoneKey(c, index, t)
 
     /** A run started ([finishedMinutes] = null) or finished: ring every check-in that wants it. */
     fun onRun(context: Context, finishedMinutes: Int?, now: LocalDateTime = LocalDateTime.now()) {
-        val store = Store(context)
-        for (c in store.checkins) {
-            if (c.runEvents.isEmpty()) continue
-            val day = Days.forAlarmNow(c.aboutYesterday, now)
-            val rangToday = store.results(day, c.id).values.any { it.status != SlotResult.SKIPPED } ||
-                store.pending.any { it.checkinId == c.id && !it.practice }
-            if (c.runEvents.any { Trigger.runEventRings(c, it, finishedMinutes, now, rangToday) }) LocationTriggers.ringNow(context, c)
-        }
+        Ringing(Store(context)).runEvent(finishedMinutes, now).forEach { LocationTriggers.ringNow(context, it) }
     }
 }
 

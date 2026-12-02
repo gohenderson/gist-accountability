@@ -97,26 +97,6 @@ class VoiceTest {
     }
 
     @Test
-    fun milestonesFireOncePerRun() {
-        val c = voice().copy(times = emptyList(), events = listOf(Trigger(Trigger.RUN_FOR, minRunMinutes = 30, oncePerDay = false)))
-        TestEnv.reset(listOf(c))
-        val fired = mutableSetOf<String>()
-        val before = VoiceService.plays
-        MovementWatch.onRunProgress(TestEnv.ctx, 29, fired)
-        Thread.sleep(3_000)
-        assertEquals("not yet", before, VoiceService.plays)
-        MovementWatch.onRunProgress(TestEnv.ctx, 30, fired)
-        TestEnv.eventually(20_000) { assertEquals(before + 1, VoiceService.plays) }
-        MovementWatch.onRunProgress(TestEnv.ctx, 31, fired)
-        Thread.sleep(3_000)
-        assertEquals("once per run", before + 1, VoiceService.plays)
-        // The next run (the service clears the set when a run starts) hears it again.
-        fired.clear()
-        MovementWatch.onRunProgress(TestEnv.ctx, 30, fired)
-        TestEnv.eventually(20_000) { assertEquals(before + 2, VoiceService.plays) }
-    }
-
-    @Test
     fun theClipGoesIntoBackups() {
         TestEnv.reset(listOf(voice().copy(voiceSource = Checkin.VOICE_CLIP)))
         val clip = beep()

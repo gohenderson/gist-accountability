@@ -109,6 +109,10 @@ still in the app (the database schema, Easy Connect codes, diagnostics). They co
   (keeping its days and place) and back (at its window's start); sharing changing only the
   connections listed (unshared from the one who could do it, anyone can); a new note in the same category; questions added, changed, moved and
   removed; deleting taking it off what's waiting.
+- **Places and runs** (`RingingEventsTest`, as the iPhone's `RingingTests`): arriving
+  rings an arrival once a day (not leaving, not outside its window, again the next day), a
+  skip isn't "rung" but waiting is, a run starting or finishing long enough, "N minutes into
+  a run" once per run, and the day and time such a ring is for.
 - **An alarm going off** (`RingingTest`): sounding and waiting (logged as rang), a deleted or
   closed one quiet, a test logging nothing, silent without a sound or when this device
   doesn't ring, a voice spoken and logged done (again for a place), checking where you are
