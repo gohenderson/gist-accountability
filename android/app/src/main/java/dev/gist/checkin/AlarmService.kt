@@ -87,10 +87,7 @@ class AlarmService : Service(), ProfileScoped {
         if (!Settings.canDrawOverlays(this)) return
         if (!getSystemService(PowerManager::class.java).isInteractive) return // screen off: the lock screen shows it
         // A test ring can be left, and so can a soft alarm (it has Snooze / Dismiss instead).
-        val mustAnswer = Profiles.contexts(this).any { ctx ->
-            val store = Store(ctx)
-            store.alarmPending.any { !it.practice && !store.isSoft(it) }
-        }
+        val mustAnswer = Profiles.contexts(this).any { Ringing(Store(it)).mustAnswer }
         if (!mustAnswer) return
         try {
             startActivity(CheckinActivity.alarmIntent(this).addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT))

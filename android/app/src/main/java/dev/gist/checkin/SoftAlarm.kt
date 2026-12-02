@@ -19,23 +19,16 @@ object SoftAlarm {
      * [evenStrict]: a strict one too (this device doesn't ring, so it's dismissed from its card).
      */
     fun dismiss(context: Context, p: Pending, evenStrict: Boolean = false) {
-        val store = Store(context)
-        if (!store.isSoft(p) && !evenStrict) return
-        val c = store.checkin(p.checkinId) ?: return
-        if (!p.practice) store.markDismissed(p.day, c.id, p.time.ifEmpty { AlarmScheduler.nearestTime(c).toString() })
-        store.removePending(p)
+        val c = Ringing(Store(context)).dismiss(p, evenStrict) ?: return
         Notif.clearQuiet(context, c.id)
         // Dismissing a soft task completes it: stop watching its places / runs too.
-        store.checkin(c.id)?.takeIf { it.taskDone }?.let { AlarmScheduler.schedule(context, it) }
+        if (c.taskDone) AlarmScheduler.schedule(context, c)
         settle(context)
     }
 
     /** Ring [p] again after its check-in's snooze length. Returns when (epoch millis). */
     fun snooze(context: Context, p: Pending): Long? {
-        val store = Store(context)
-        if (!store.isSoft(p)) return null
-        val c = store.checkin(p.checkinId) ?: return null
-        store.removePending(p)
+        val c = Ringing(Store(context)).snooze(p) ?: return null
         Notif.clearQuiet(context, c.id)
         val at = AlarmScheduler.snooze(context, p, c.snoozeMinutes)
         settle(context)
@@ -48,11 +41,8 @@ object SoftAlarm {
      */
     fun closedElsewhere(context: Context, done: List<Pending>) {
         if (done.isEmpty()) return
-        val store = Store(context)
-        done.forEach {
-            store.removePending(it)
-            Notif.clearQuiet(context, it.checkinId)
-        }
+        Ringing(Store(context)).closedElsewhere(done)
+        done.forEach { Notif.clearQuiet(context, it.checkinId) }
         settle(context)
     }
 

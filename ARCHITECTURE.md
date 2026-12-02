@@ -111,8 +111,8 @@ How Gist is put together, for anyone reading or changing the code. To build it, 
     automatic connections: `PhoneHost`). `Store(context)`, `Comments(context)`,
     `Backup(context)`, `Connections(context)` and `Devices(context)` make them for the
     context's profile.
-  - **More moves there step by step:** doing a check-in is there (`CheckingIn`); next,
-    the logic still in ringing and the edit page's rules.
+  - **More moves there step by step:** doing a check-in (`CheckingIn`) and what an alarm
+    does when it goes off (`Ringing`) are there; next, the edit page's rules.
   - **Then a shared core in Go.** The core's API, and its tests, are the boundary a core
     shared with the iPhone app will provide. It's planned in Go, built in the same library
     as Syncthing's bridge (`shared/syncthing`), which both apps already link: one Go runtime
@@ -156,6 +156,7 @@ is in `android/app/src/main/java/dev/gist/checkin/`, and its plain-Kotlin logic 
 | `CheckinEditActivity.kt` | a check-in's page: name, triggers, sound, background, commitment, steps, voice |
 | `StepEditActivity.kt` | one step's page: math level, scan code, questions |
 | `CheckinActivity.kt` | the alarm screen: ringing, pause, the steps in order; also for editing a past day and "Do it now" |
+| `Ringing.kt` (**core**) | an alarm going off: closed, checking where you are, sounding, silent or spoken, and what's logged and waits; Snooze and Dismiss for soft ones |
 | `CheckingIn.kt` (**core**) | one check-in being done: its steps, math, scans, questions, picking today's tasks, how long it took, and what's logged |
 | `HistoryActivity.kt` | one check-in's last 30 days: stats, per-question counts, day grid |
 | `LibraryActivity.kt` | "Add a check-in": the template library, or start blank |
