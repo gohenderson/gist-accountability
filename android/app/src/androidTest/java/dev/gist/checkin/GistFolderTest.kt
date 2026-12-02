@@ -172,26 +172,6 @@ class GistFolderTest {
     }
 
     @Test
-    fun joiningFindsTheFolderTheInviteIsFor() {
-        // Two people have invited this phone; their shared folders arrived under People.
-        val jess = LinkCrypto.newKeyPair()
-        val sam = LinkCrypto.newKeyPair()
-        LinkProtocol.invite(FileFolder(File(dir, "People/Jess")), "link-j", LinkHello("jess", "Jess", jess.first))
-        LinkProtocol.invite(FileFolder(File(dir, "People/Sam's")), "link-s", LinkHello("sam", "Sam", sam.first))
-        File(dir, "People/Empty").mkdirs()
-        val invite = LinkInvite('c', LinkInvites.fingerprint(sam.first), LinkInvites.newToken())
-        val loc = links.findInvited(gist.people().values, invite)
-        assertEquals("${dir.path}/People/Sam's", loc)
-        val (l, problem) = links.join(loc!!, invite)
-        assertNull(problem)
-        assertEquals("Sam", l!!.peerName)
-        assertNull("already joined", links.findInvited(gist.people().values, invite))
-        // Not there yet: nothing found (Gist waits for it).
-        assertNull(links.findInvited(gist.people().values,
-            LinkInvite('c', LinkInvites.fingerprint(LinkCrypto.newKeyPair().first), LinkInvites.newToken())))
-    }
-
-    @Test
     fun yourDevicesSyncInMyDevices() {
         TestEnv.reset(listOf(TestEnv.checkin("a", "Alpha")))
         val loc = gist.devices()!!

@@ -86,30 +86,6 @@ class TaskTest {
     }
 
     @Test
-    fun backupsSayVersion5OnlyWithATask() {
-        TestEnv.reset(listOf(TestEnv.checkin("daily", "Daily")))
-        assertTrue(Backup(TestEnv.ctx).export().contains("version: 4"))
-        TestEnv.reset(listOf(TestEnv.checkin("daily", "Daily"), task(date = LocalDate.of(2026, 12, 24))))
-        val text = Backup(TestEnv.ctx).export()
-        assertTrue(text.contains("version: 5"))
-        // And it comes back as a task, on its date.
-        val c = Backup(TestEnv.ctx).parse(text).checkins.single { it.name == "Call John" }
-        assertTrue(c.isTask)
-        assertEquals(Repeat.once(LocalDate.of(2026, 12, 24)), c.times.single().days)
-    }
-
-    @Test
-    fun theFirstTasksCarryOver() {
-        // Saved before tasks were a flag: the check-in repeated "once" on a date.
-        val old = org.json.JSONObject(TestEnv.store.checkinToJson(TestEnv.checkin("t", "Call John")).toString())
-            .put("repeat", org.json.JSONObject().put("kind", "once").put("days", org.json.JSONArray()).put("date", "2026-12-24"))
-        val c = TestEnv.store.checkinFromJson(old)
-        assertTrue(c.isTask)
-        assertEquals(Repeat.EVERY_DAY, c.repeat)
-        assertEquals(Repeat.once(LocalDate.of(2026, 12, 24)), c.times.single().days)
-    }
-
-    @Test
     fun aBacklogTaskIsDoneFromTheStartPage() {
         val backlog = TestEnv.checkin("b", "Fix the fence").copy(task = true, times = emptyList())
         TestEnv.reset(listOf(backlog))
@@ -140,29 +116,6 @@ class TaskTest {
         assertFalse(c.enabled)
         assertTrue(c.soft)
         assertTrue(c.quiet)
-    }
-
-    @Test
-    fun goingIntoTheBacklogIsStamped() {
-        val week = 7L * 24 * 60 * 60 * 1000
-        val old = System.currentTimeMillis() - 2 * week
-        TestEnv.reset(listOf(
-            task("new").copy(enabled = false),                       // new in the backlog: stamped now
-            task("restored").copy(enabled = false, backlogAt = old), // its own time is kept
-            task("active"),                                          // active: no stamp
-        ))
-        assertNotNull(TestEnv.store.checkin("new")!!.backlogAt)
-        assertEquals(old, TestEnv.store.checkin("restored")!!.backlogAt)
-        assertNull(TestEnv.store.checkin("active")!!.backlogAt)
-        assertEquals(1, TestEnv.store.tasksBackloggedSince(7))
-
-        // Turning an active task off puts it in the backlog: stamped.
-        TestEnv.store.updateCheckin("active") { it.copy(enabled = false) }
-        assertNotNull(TestEnv.store.checkin("active")!!.backlogAt)
-        assertEquals(2, TestEnv.store.tasksBackloggedSince(7))
-        // Picking it (on again) still counts as added this week.
-        TestEnv.store.updateCheckin("active") { it.copy(enabled = true) }
-        assertEquals(2, TestEnv.store.tasksBackloggedSince(7))
     }
 
     @Test

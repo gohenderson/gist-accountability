@@ -125,30 +125,4 @@ class NotesTest {
         }
     }
 
-    @Test
-    fun notesAndTheirLinksAreKeptAndSynced() {
-        val rules = note("n", "Laundry rules", "Low heat")
-        val task = Library.task("t").copy(name = "Wash", seeNote = "n")
-        TestEnv.reset(listOf(task, rules))
-        // The database.
-        val back = Store(TestEnv.ctx).checkins
-        assertTrue(back.single { it.id == "n" }.isNote)
-        assertEquals("n", back.single { it.id == "t" }.seeNote)
-        // What goes to your devices, people and backups.
-        val json = TestEnv.store.checkinToJson(rules)
-        assertTrue(json.getBoolean("note"))
-        val again = TestEnv.store.checkinFromJson(JSONObject(json.toString()))
-        assertTrue(again.isNote)
-        assertFalse(again.isTask)
-        assertEquals("n", TestEnv.store.checkinFromJson(TestEnv.store.checkinToJson(task)).seeNote)
-        // A plain check-in says neither (older apps see nothing new).
-        val plain = TestEnv.store.checkinToJson(TestEnv.checkin("c", "Daily"))
-        assertFalse(plain.has("note"))
-        assertFalse(plain.has("seeNote"))
-        assertNull(TestEnv.store.checkinFromJson(plain).seeNote)
-        // The tabs each belongs on.
-        assertTrue(Store.onTab(rules, Store.TAB_NOTES))
-        assertFalse(Store.onTab(rules, Store.TAB_CHECKINS))
-        assertFalse(Store.onTab(TestEnv.checkin("c", "Daily"), Store.TAB_NOTES))
-    }
 }

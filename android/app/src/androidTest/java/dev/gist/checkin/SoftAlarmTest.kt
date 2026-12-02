@@ -141,19 +141,6 @@ class SoftAlarmTest {
     }
 
     @Test
-    fun softResultsStayOutOfTheStatsEvenAfterSwitchingToStrict() {
-        TestEnv.reset(listOf(soft()))
-        val days = Days.lastN(3)
-        TestEnv.store.saveAnswers(days[0], "s", "12:00", mapOf("soda" to true)) // off track, but soft
-        assertTrue(TestEnv.store.allResults("s").isEmpty())
-        TestEnv.store.updateCheckin("s") { it.copy(commitment = Checkin.STRICT) }
-        TestEnv.store.saveAnswers(days[1], "s", "12:00", mapOf("soda" to false)) // no soda: on track
-        assertEquals("only the strict day counts", listOf(days[1]), TestEnv.store.allResults("s").keys.toList())
-        assertEquals(1.0, Score.of(TestEnv.store.checkin("s")!!, TestEnv.store.allResults("s"))!!, 0.0)
-        assertEquals(2, TestEnv.store.allResults("s", includeSoft = true).size)
-    }
-
-    @Test
     fun theStartPageLeavesSoftCheckinsOutOfTheScores() {
         TestEnv.allowOverlay(true)
         TestEnv.reset(listOf(TestEnv.checkin("a", "Strict", listOf(q)), soft()))

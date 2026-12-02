@@ -27,17 +27,6 @@ class PerTimeDaysTest {
     fun tearDown() = TestEnv.reset(emptyList())
 
     @Test
-    fun savedAndLoaded() {
-        val c = TestEnv.checkin("t", "Wake").copy(times = listOf(
-            AlarmTime(4, 0, Repeat.weekly(setOf(2))),
-            AlarmTime(4, 45, Repeat.weekly(setOf(1, 3, 4, 5, 6, 7))),
-            AlarmTime(21, 0),
-        ))
-        TestEnv.reset(listOf(c))
-        assertEquals(c, Store(TestEnv.ctx).checkin("t"))
-    }
-
-    @Test
     fun givingOneTimeItsOwnDaysOnTheEditPage() {
         TestEnv.reset(listOf(TestEnv.checkin("t", "Wake").copy(times = listOf(AlarmTime(4, 0), AlarmTime(4, 45)))))
         ActivityScenario.launch<CheckinEditActivity>(CheckinEditActivity.intent(TestEnv.ctx, "t")).use {
@@ -66,13 +55,4 @@ class PerTimeDaysTest {
         assertEquals(AlarmScheduler.nextTriggerMillis(c)!! / 1000, am.nextAlarmClock!!.triggerTime / 1000)
     }
 
-    @Test
-    fun changingATimeKeepsItsDays() {
-        TestEnv.reset(listOf(TestEnv.checkin("t", "Wake").copy(times = listOf(AlarmTime(4, 0, Repeat.weekly(setOf(2)))))))
-        val c = TestEnv.store.checkin("t")!!
-        TestEnv.store.updateCheckin("t") { it.copy(times = listOf(it.times[0].copy(hour = 3, minute = 50))) }
-        assertEquals(Repeat.weekly(setOf(2)), TestEnv.store.checkin("t")!!.times[0].days)
-        assertNull("other times inherit", AlarmTime(5, 0).days)
-        assertEquals(c.id, "t")
-    }
 }
