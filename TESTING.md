@@ -91,6 +91,12 @@ diagnostics). They cover:
 - **Next alarm:** with several times, the next alarm is the soonest one ahead and wraps to
   tomorrow's first. Daylight-saving changes are handled.
 - **Math:** problems always have the right answer.
+- **The edit pages' rules** (`CheckinEditsTest`): a task turned back on is back on the list;
+  times kept in order without repeats (a changed one keeps its days); a new trigger an hour
+  after the last (a task's once, today or tomorrow); a time becoming a place or run event
+  (keeping its days and place) and back (at its window's start); sharing changing only the
+  connections listed; a new note in the same category; questions added, changed, moved and
+  removed; deleting taking it off what's waiting.
 - **An alarm going off** (`RingingTest`): sounding and waiting (logged as rang), a deleted or
   closed one quiet, a test logging nothing, silent without a sound or when this device
   doesn't ring, a voice spoken and logged done (again for a place), checking where you are
