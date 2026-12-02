@@ -1,6 +1,5 @@
 package dev.gist.checkin
 
-import android.content.Context
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -45,15 +44,16 @@ data class ConnectPreview(
             )
         }.getOrNull()
 
-        /** What this side shows: [kind] 'd' your devices (with a sample), 'c' a person. */
-        fun of(context: Context, kind: Char): ConnectPreview {
-            val me = Connections(context).myName.trim().ifEmpty { null }
-            val device = Devices(context).name.trim().ifEmpty { android.os.Build.MODEL }
-            if (kind != 'd') return ConnectPreview(name = me, device = device)
-            val all = Store(context).checkins
-            val shown = (all.filter { it.enabled } + all.filterNot { it.enabled }).take(SAMPLE)
+        /**
+         * What this side shows: [kind] 'd' your devices (with a sample of [checkins]), 'c' a
+         * person. [me]: your name; [device]: this device's.
+         */
+        fun of(me: String, device: String, checkins: List<Checkin>, kind: Char): ConnectPreview {
+            val name = me.trim().ifEmpty { null }
+            if (kind != 'd') return ConnectPreview(name = name, device = device)
+            val shown = (checkins.filter { it.enabled } + checkins.filterNot { it.enabled }).take(SAMPLE)
                 .map { it.name.trim().let { n -> if (n.length > NAME_MAX) n.take(NAME_MAX - 1) + "…" else n } }
-            return ConnectPreview(name = me, device = device, sample = shown, count = all.size)
+            return ConnectPreview(name = name, device = device, sample = shown, count = checkins.size)
         }
     }
 }

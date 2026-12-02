@@ -1,6 +1,5 @@
 package dev.gist.checkin
 
-import android.content.Context
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -58,21 +57,29 @@ data class Link(
 /**
  * Connections: inviting and joining, publishing what you share with each (check-ins and tasks
  * whose "Share with" includes it), and reading what each shares with you (read-only). Kept in
- * their own preferences file, apart from the check-ins.
+ * their own settings ([PREFS]), apart from the check-ins.
+ *
+ * [openFolder] opens a connection's folder by its location (tests use plain folders); [host] is
+ * what the phone does for it (alarms, telling you about comments, your profile's picture). On
+ * Android, `Connections(context)` makes one for the context's profile.
  */
 class Connections(
-    private val context: Context,
-    /** Opens a connection's folder (tests use plain folders). */
-    private val openFolder: (String) -> LinkFolder = { LinkFolder.open(context, it) },
+    private val db: GistDb,
+    private val profile: String,
+    private val openFolder: (String) -> LinkFolder,
+    private val host: Host,
+    private val clock: Clock = Clock.SYSTEM,
 ) {
-    private val prefs = Profiles.prefs(context, PREFS)
+    private val prefs = db.prefs(profile, PREFS)
+    private val store: Store get() = Store(db, profile, clock)
+    private val comments: Comments get() = Comments(db, profile, { myName.ifEmpty { host.deviceName() } }, clock)
 
     /** Your name, as the other side sees it (the same on all your devices). */
     var myName: String
-        get() = Store(context).linkName.ifEmpty { prefs.getString(K_NAME, "") ?: "" }
+        get() = store.linkName.ifEmpty { prefs.getString(K_NAME, "") ?: "" }
         set(v) {
             prefs.edit().putString(K_NAME, v.trim()).commit()
-            Store(context).linkName = v.trim() // for your other devices
+            store.linkName = v.trim() // for your other devices
         }
 
     /** Every connection: those kept here, then those kept on your other devices. */
@@ -110,13 +117,13 @@ class Connections(
      * Forgets connection [id] (and what it shared), and stops sharing with it; your other
      * devices forget it too. Only on its home. The folder is left as it is.
      */
-    fun remove(id: String, now: Long = System.currentTimeMillis()) {
+    fun remove(id: String, now: Long = clock.now()) {
         synchronized(LOCK) {
             if (here.none { it.id == id }) return
             save(here.filter { it.id != id })
             prefs.edit().remove(K_GOT + id).putString(K_GONE, JSONObject((gone() + (id to now)) as Map<*, *>).toString()).commit()
         }
-        val store = Store(context)
+        val store = this.store
         store.checkins.filter { id in it.sharedWith }.forEach { c ->
             store.updateCheckin(c.id) { it.copy(sharedWith = it.sharedWith - id) }
         }
@@ -126,7 +133,7 @@ class Connections(
      * Starts a connection in [folder] (empty, or not yet a connection), with an invite (a QR
      * code or text code, see [invitation]) to pass to the other person outside the folder.
      */
-    fun invite(folder: String, now: Long = System.currentTimeMillis()): Link {
+    fun invite(folder: String, now: Long = clock.now()): Link {
         val f = openFolder(folder)
         val (pub, priv) = LinkCrypto.newKeyPair()
         val link = Link(id = Store.newId() + Store.newId(), folder = folder, side = Store.newId(), publicKey = pub, privateKey = priv,
@@ -138,7 +145,7 @@ class Connections(
     }
 
     /** [l]'s invite to show (a new one if it ran out), or null once someone's joined. */
-    fun invitation(l: Link, now: Long = System.currentTimeMillis()): Pair<LinkInvite, Long>? {
+    fun invitation(l: Link, now: Long = clock.now()): Pair<LinkInvite, Long>? {
         if (l.connected || !l.isHere) return null
         var cur = get(l.id) ?: l
         if (cur.inviteToken == null || cur.inviteExpires < now) {
@@ -173,7 +180,7 @@ class Connections(
      * Joins the connection waiting in [folder] with [invite] (scanned or typed): only if the
      * inviting side's key there is the one the invite names. Proves to them it had the invite.
      */
-    fun join(folder: String, invite: LinkInvite, now: Long = System.currentTimeMillis()): Pair<Link?, JoinProblem?> {
+    fun join(folder: String, invite: LinkInvite, now: Long = clock.now()): Pair<Link?, JoinProblem?> {
         val f = openFolder(folder)
         val id = LinkProtocol.linkId(f) ?: return null to JoinProblem.NOT_A_CONNECTION
         if (all.any { it.id == id }) return null to JoinProblem.ALREADY_YOURS
@@ -211,23 +218,15 @@ class Connections(
         return out
     }
 
-    /** The picture [l]'s person shares (their profile's), or null. */
-    fun picture(l: Link): android.graphics.Bitmap? {
+    /** The picture [l]'s person shares (their profile's), as JPEG, or null. */
+    fun pictureJpeg(l: Link): ByteArray? {
         val text = received(l.id)[PICTURE_KEY] ?: return null
-        val jpeg = runCatching { java.util.Base64.getDecoder().decode(JSONObject(text).getString("jpg")) }.getOrNull() ?: return null
-        val key = "${l.id}:${jpeg.size}:${jpeg.contentHashCode()}"
-        synchronized(pictures) {
-            pictures[key]?.let { return it }
-            return ProfilePicture.decode(jpeg)?.also { b ->
-                pictures.keys.removeAll { it.startsWith("${l.id}:") }
-                pictures[key] = b
-            }
-        }
+        return runCatching { java.util.Base64.getDecoder().decode(JSONObject(text).getString("jpg")) }.getOrNull()
     }
 
     fun sync(): Boolean {
         runCatching { withdrawDeclined() }
-        val items = Store(context).checkins
+        val items = store.checkins
         var changed = false
         for (l in here) {
             try {
@@ -273,8 +272,8 @@ class Connections(
         }
         val mine = apply(l, got) ?: items
         // Comments: on what they share, and on yours shared with them.
-        val comments = Comments(context)
-        comments.takeLinkItems(l.id, got, mine)?.let { Notif.showComments(context, it) }
+        val comments = this.comments
+        comments.takeLinkItems(l.id, got, mine)?.let { host.showComments(it) }
         // Publish: what you share with them now (and the tasks of theirs you've done), compared
         // with what you last sent.
         val now = mine.filter { l.id in it.sharedWith && !it.isLinked }.associate { it.id to shareJson(it, l) }.toMutableMap()
@@ -283,7 +282,7 @@ class Connections(
         }
         now.putAll(comments.linkItems(l.id, mine))
         // Your profile's picture, for their card of you.
-        ProfilePicture.shared(context)?.let { now[PICTURE_KEY] = JSONObject().put("jpg", java.util.Base64.getEncoder().encodeToString(it)).toString() }
+        host.sharedPicture()?.let { now[PICTURE_KEY] = JSONObject().put("jpg", java.util.Base64.getEncoder().encodeToString(it)).toString() }
         val (set, removed) = LinkProtocol.diff(l.sent, now)
         if (set.isNotEmpty() || removed.isNotEmpty() || l.sentSeq == 0) {
             val seq = l.sentSeq + 1
@@ -303,7 +302,7 @@ class Connections(
      * check-ins when anything changed.
      */
     private fun apply(l: Link, got: Map<String, String>): List<Checkin>? {
-        val store = Store(context)
+        val store = this.store
         val theirs = got.filterKeys { !it.startsWith("~") }.mapValues { (_, json) ->
             try { store.checkinFromJson(JSONObject(json)) } catch (e: Exception) { null }
         }
@@ -339,7 +338,7 @@ class Connections(
         }
         if (after == before) return null
         store.checkins = after
-        after.zip(before).filter { (a, b) -> a != b }.forEach { (a, _) -> AlarmScheduler.schedule(context, a) }
+        after.zip(before).filter { (a, b) -> a != b }.forEach { (a, _) -> host.alarms.schedule(a) }
         return after
     }
 
@@ -353,19 +352,19 @@ class Connections(
      * its name and description stay theirs. Null if it's already there.
      */
     fun addToMyList(l: Link, item: Checkin): Checkin? {
-        val store = Store(context)
+        val store = this.store
         val key = "${l.id}/${item.id}"
         if (store.checkins.any { it.linkedFrom == key }) return null
         val c = item.copy(id = Store.newId(), sharedWith = emptySet(), assignee = "", followsUp = null,
             linkedFrom = key, linkedGone = false, linkedDoneAt = item.doneAt, backlogAt = null)
         store.checkins = store.checkins + c
-        AlarmScheduler.schedule(context, c)
+        host.alarms.schedule(c)
         return c
     }
 
     /** What you've added from [l] (their id → yours). */
     fun added(l: Link): Map<String, Checkin> =
-        Store(context).checkins.filter { it.linkId == l.id }.associateBy { it.sourceId!! }
+        store.checkins.filter { it.linkId == l.id }.associateBy { it.sourceId!! }
 
     /** What [linkId] shares with you: id → item JSON. */
     private fun received(linkId: String): Map<String, String> = prefs.getString(K_GOT + linkId, null)?.let { s ->
@@ -379,7 +378,7 @@ class Connections(
 
     /** What [link] shares with you, read-only, in their order. */
     fun shared(link: Link): List<Checkin> {
-        val store = Store(context)
+        val store = this.store
         return received(link.id).filterKeys { !it.startsWith("~") }.values.mapNotNull {
             try { store.checkinFromJson(JSONObject(it)) } catch (e: Exception) { null }
         }
@@ -396,7 +395,7 @@ class Connections(
             l.id -> Store.LINK_YOU
             else -> Store.LINK_OTHER
         }
-        return Store(context).checkinToJson(c.copy(sharedWith = emptySet(), assignee = "",
+        return store.checkinToJson(c.copy(sharedWith = emptySet(), assignee = "",
             linkedAssignee = if (c.isTask) who else "")).toString()
     }
 
@@ -506,7 +505,7 @@ class Connections(
      * Makes this device the home of connection [id] (kept on another of your devices), using
      * its [folder] as reached from here: carries on from what was last published there.
      */
-    fun adopt(id: String, folder: String, now: Long = System.currentTimeMillis()): AdoptProblem? {
+    fun adopt(id: String, folder: String, now: Long = clock.now()): AdoptProblem? {
         val r = remote().firstOrNull { it.id == id } ?: return AdoptProblem.NOT_KEPT_ELSEWHERE
         val f = openFolder(folder)
         if (LinkProtocol.linkId(f) != id) return AdoptProblem.NOT_ITS_FOLDER
@@ -556,30 +555,12 @@ class Connections(
         private const val K_HIDDEN = "hiddenRemote"
         private const val K_GONE = "gone"
         /** Among the items a side publishes: the tasks of the other side's it has done (id → when). */
-        private val pictures = HashMap<String, android.graphics.Bitmap>()
         const val DONE_KEY = "~done"
         /** Their profile's picture: {"jpg": base64 JPEG}. Items starting with "~" aren't check-ins (see also Comments.LINK_PREFIX). */
         const val PICTURE_KEY = "~picture"
         private val LOCK = Any()
 
-        /** Runs [sync] now, on this thread (the background service). True when what's shared with you changed. */
-        fun syncNow(context: android.content.Context): Boolean {
-            val links = Connections(context)
-            if (links.here.isEmpty()) return false
-            return try { synchronized(SYNC) { links.sync() } } catch (e: Exception) { false }
-        }
-
-        /** Runs [sync] off the main thread, then [then] on it when what's shared with you changed. */
-        fun syncInBackground(activity: android.app.Activity, then: () -> Unit = {}) {
-            val links = Connections(Profiles.scoped(activity, Profiles.of(activity)))
-            if (links.here.isEmpty()) return
-            Thread {
-                // A folder it can't reach (deleted, access gone) mustn't take the app down.
-                val changed = try { synchronized(SYNC) { links.sync() } } catch (e: Exception) { false }
-                if (changed) activity.runOnUiThread { if (!activity.isFinishing) then() }
-            }.start()
-        }
-
-        private val SYNC = Any()
+        /** Held while syncing, so two syncs never run at once (the app's background sync takes it). */
+        val SYNC = Any()
     }
 }
