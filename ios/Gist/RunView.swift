@@ -8,63 +8,37 @@ struct RunView: View {
     @Environment(AppModel.self) private var model
     let request: RunRequest
 
-    @State private var index = 0
-    @State private var answers: [String: Bool] = [:]
-    /// Typed answers (number and text questions), as typed.
-    @State private var values: [String: String] = [:]
-    @State private var solved = 0
-    @State private var problem = MathGen.make(2)
+    /// The steps, where you are and the answers (GistCore), worked out once when it opens
+    /// (picking tasks mustn't make its own step vanish).
+    @State private var run: CheckingIn?
     @State private var input = ""
     @State private var wrong = false
     @FocusState private var answerFocused: Bool
-    /// The scan step gave way to math ("Can't scan?").
-    @State private var scanFallback = false
     @State private var canFallback = false
     @State private var wrongCode = false
     /// Past the opening screen (background and caption), into the steps.
     @State private var started = false
-    /// When the steps began (Start check-in, or the steps screen opening): for how long
-    /// getting started and doing it took.
-    @State private var startedAt: Date?
-    /// The steps, worked out once when it opens (picking tasks mustn't make its own step vanish).
-    @State private var frozen: [RunStep]?
-    /// Tasks ticked in the pick-tasks step.
-    @State private var picked: Set<String> = []
 
-    /// What runs. A scan step that can't work here (no code registered, or no camera
-    /// scanning on this device) becomes 5 very hard problems.
-    enum RunStep: Equatable {
-        case math(count: Int, level: Int, note: String?)
-        case scan(label: String, code: String)
-        case questions([Question])
-        /// Have [count] active tasks: pick the rest from the backlog.
-        case pick(count: Int)
-    }
+    typealias RunStep = CheckingIn.Step
 
     private var checkin: Checkin? { model.checkin(request.pending.checkinId) }
 
-    private var steps: [RunStep] { frozen ?? buildSteps() }
-
-    /// Pick today's tasks is left out when there's nothing to pick (enough tasks are active
-    /// already, or the backlog is empty).
-    private func buildSteps() -> [RunStep] {
-        (checkin?.activeSteps ?? []).filter { s in
-            s.kind != StepConfig.pickTasks || model.data.tasksToPick(s.pickCount) > 0
-        }.map { s in
-            switch s.kind {
-            case StepConfig.pickTasks: return .pick(count: s.pickCount)
-            case StepConfig.math: return .math(count: s.mathCount, level: s.mathLevel, note: nil)
-            case StepConfig.scan:
-                if let code = s.scanCode, !code.isEmpty, CodeScanner.supported {
-                    return .scan(label: s.scanLabel, code: code)
-                }
-                let why = CodeScanner.supported ? "No code is set up for this scan" : "This device can't scan codes"
-                return .math(count: Scan.fallbackProblems, level: Scan.fallbackLevel,
-                             note: "\(why): \(Scan.fallbackProblems) very hard problems instead.")
-            default: return .questions(s.questions)
-            }
-        }
+    /// The check-in on screen (made from the model's data until it's opened).
+    private var current: CheckingIn {
+        run ?? CheckingIn(request.pending, early: request.early, data: model.data, canScan: CodeScanner.supported)
     }
+
+    private func mutate(_ change: (inout CheckingIn) -> Void) {
+        var r = current
+        change(&r)
+        run = r
+    }
+
+    private var steps: [RunStep] { current.steps }
+    private var index: Int { current.stepIndex }
+    private var scanFallback: Bool { current.scanFallback }
+    private var answers: [String: Bool] { current.answers }
+    private var values: [String: String] { current.values }
 
     /// Does it open on a screen with its background or caption first (like Android's
     /// ringing screen)?
@@ -79,10 +53,10 @@ struct RunView: View {
             if hasOpening && !started {
                 opening
             } else {
-                stepsScreen.onAppear { if startedAt == nil { startedAt = Date() } }
+                stepsScreen.onAppear { mutate { $0.begin() } }
             }
         }
-        .onAppear { if frozen == nil { frozen = buildSteps() } }
+        .onAppear { if run == nil { run = current } }
     }
 
     /// The background full screen, with the time, name and caption at the top and one big
@@ -112,7 +86,7 @@ struct RunView: View {
                 }
                 Spacer()
                 Button {
-                    startedAt = Date()
+                    mutate { $0.begin() }
                     withAnimation { started = true }
                 } label: {
                     Text(steps.isEmpty ? "Continue" : "Start check-in")
@@ -138,7 +112,7 @@ struct RunView: View {
             } else {
                 Spacer()
                 Button {
-                    model.finish(request, answers: answers, values: values, startedAt: startedAt)
+                    model.finish(request, current)
                 } label: {
                     Text(steps.isEmpty ? "Dismiss" : "Done").frame(maxWidth: .infinity).padding(.vertical, 12)
                 }
@@ -201,9 +175,11 @@ struct RunView: View {
                 let at = index
                 ScannerPanel { scanned in
                     guard index == at, !scanFallback else { return }
-                    if Scan.matches(code, scanned) {
+                    var r = current
+                    if r.scanned(scanned) {
+                        run = r
                         wrongCode = false
-                        advance()
+                        afterStep()
                     } else {
                         wrongCode = true
                     }
@@ -214,7 +190,7 @@ struct RunView: View {
                 }
                 if canFallback {
                     Button("Can't scan? Solve \(Scan.fallbackProblems) very hard problems instead") {
-                        scanFallback = true
+                        mutate { $0.useScanFallback() }
                         resetMath()
                     }
                     .accessibilityIdentifier("scan-fallback")
@@ -239,7 +215,7 @@ struct RunView: View {
         let backlog = model.data.backlog
         let active = model.data.activeTasks.count
         let need = model.data.tasksToPick(count)
-        let chosen = picked.intersection(backlog.map { $0.id })
+        let chosen = current.picked.intersection(backlog.map { $0.id })
         let left = need - chosen.count
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
@@ -247,7 +223,8 @@ struct RunView: View {
                     Text(count <= active ? "You already have \(active) active tasks." : "Your backlog is empty: nothing to pick today.")
                         .font(.title3)
                     Button {
-                        advance()
+                        mutate { $0.nextStep() }
+                        afterStep()
                     } label: {
                         Text("Continue").frame(maxWidth: .infinity).padding(.vertical, 8)
                     }
@@ -264,7 +241,7 @@ struct RunView: View {
                     ForEach(backlog) { t in
                         let on = chosen.contains(t.id)
                         Button {
-                            if on { picked.remove(t.id) } else { picked.insert(t.id) }
+                            mutate { if on { $0.picked.remove(t.id) } else { $0.picked.insert(t.id) } }
                         } label: {
                             HStack(alignment: .firstTextBaseline, spacing: 12) {
                                 Image(systemName: on ? "checkmark.circle.fill" : "circle")
@@ -286,9 +263,10 @@ struct RunView: View {
                         .accessibilityAddTraits(on ? .isSelected : [])
                     }
                     Button {
-                        model.pickTasks(Array(chosen), practice: request.pending.practice)
-                        picked = []
-                        advance()
+                        var r = current
+                        model.pickTasks(&r)
+                        run = r
+                        afterStep()
                     } label: {
                         Text(left > 0 ? "Pick \(left) more" : left < 0 ? "Untick \(-left)"
                              : request.pending.practice ? "Done (test: nothing changes)" : "Add to today")
@@ -305,14 +283,14 @@ struct RunView: View {
     private func mathView(count: Int, note: String?) -> some View {
         VStack(alignment: .leading, spacing: 14) {
             if let note { Text(note).font(.footnote).foregroundStyle(Theme.muted) }
-            Text("Problem \(min(solved + 1, count)) of \(count)").foregroundStyle(Theme.muted)
-            Text(problem.text)
+            Text("Problem \(min(current.solved + 1, count)) of \(count)").foregroundStyle(Theme.muted)
+            Text(current.problem.text)
                 .font(.system(size: 40, weight: .bold, design: .rounded))
                 .minimumScaleFactor(0.5)
                 .lineLimit(1)
                 .accessibilityIdentifier("math-problem")
                 #if DEBUG
-                .accessibilityValue(String(problem.answer)) // so UI tests can solve it
+                .accessibilityValue(String(current.problem.answer)) // so UI tests can solve it
                 #endif
             TextField("Answer", text: $input)
                 .keyboardType(.numberPad)
@@ -324,7 +302,7 @@ struct RunView: View {
                 Text("Not quite. Here's a new one.").foregroundStyle(Theme.bad)
             }
             Button {
-                check(count: count)
+                check()
             } label: {
                 Text("Check").frame(maxWidth: .infinity).padding(.vertical, 8)
             }
@@ -343,7 +321,7 @@ struct RunView: View {
                         Text(q.text).font(.title3)
                         if q.takesValue {
                             TextField(q.type == Question.number ? "A number (optional)" : "Your answer (optional)",
-                                      text: Binding(get: { values[q.id] ?? "" }, set: { values[q.id] = $0 }),
+                                      text: Binding(get: { values[q.id] ?? "" }, set: { v in mutate { $0.values[q.id] = v } }),
                                       axis: q.type == Question.text ? .vertical : .horizontal)
                                 .keyboardType(q.type == Question.number ? .decimalPad : .default)
                                 .font(.title3)
@@ -359,13 +337,12 @@ struct RunView: View {
                         }
                     }
                 }
-                let left = questions.filter { !$0.takesValue && answers[$0.id] == nil }.count
-                let badNumber = questions.contains { q in
-                    q.type == Question.number && !(values[q.id] ?? "").trimmingCharacters(in: .whitespaces).isEmpty
-                        && Question.cleanNumber(values[q.id] ?? "") == nil
-                }
+                let state = current.survey(questions)
+                let left = state.left
+                let badNumber = state.badNumber
                 Button {
-                    advance()
+                    mutate { $0.nextStep() }
+                    afterStep()
                 } label: {
                     Text(left > 0 ? "\(left) left to answer" : badNumber ? "Fix the number" : "Submit")
                         .frame(maxWidth: .infinity).padding(.vertical, 8)
@@ -380,7 +357,7 @@ struct RunView: View {
     private func answerButton(_ q: Question, _ value: Bool) -> some View {
         let chosen = answers[q.id] == value
         return Button {
-            answers[q.id] = value
+            mutate { $0.answers[q.id] = value }
         } label: {
             Text(value ? "Yes" : "No")
                 .frame(maxWidth: .infinity)
@@ -392,45 +369,34 @@ struct RunView: View {
         .accessibilityIdentifier("q:\(q.id):\(value ? "yes" : "no")")
     }
 
-    private func check(count: Int) {
-        if Int(input.trimmingCharacters(in: .whitespaces)) == problem.answer {
-            solved += 1
+    private func check() {
+        var r = current
+        let result = r.answer(input)
+        run = r
+        switch result {
+        case .empty: return
+        case .wrong: wrong = true
+        case .nextProblem: wrong = false
+        case .stepDone:
             wrong = false
-            if solved >= count {
-                advance()
-                return
-            }
-        } else {
-            wrong = true
+            afterStep()
+            return
         }
         input = ""
-        problem = MathGen.make(currentLevel)
     }
 
-    private var currentLevel: Int {
-        guard index < steps.count else { return 2 }
-        switch steps[index] {
-        case let .math(_, level, _): return level
-        case .scan: return Scan.fallbackLevel
-        default: return 2
-        }
-    }
-
-    private func advance() {
-        index += 1
-        scanFallback = false
+    /// After a step: the screen's own state starts over; past the last step, it's logged.
+    private func afterStep() {
         canFallback = false
         wrongCode = false
         resetMath()
-        if index >= steps.count && !steps.isEmpty {
-            model.finish(request, answers: answers, values: values, startedAt: startedAt)
+        if current.done && !steps.isEmpty {
+            model.finish(request, current)
         }
     }
 
     private func resetMath() {
-        solved = 0
         input = ""
         wrong = false
-        problem = MathGen.make(currentLevel)
     }
 }
