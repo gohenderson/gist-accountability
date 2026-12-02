@@ -146,4 +146,25 @@ class InvitesTest {
         links.sync()
         assertTrue(links.all.single().connected)
     }
+
+    @Test
+    fun joiningFindsTheFolderTheInviteIsFor() {
+        // Two people have invited this phone; their shared folders arrived under People.
+        val people = File(dir, "People")
+        val jess = LinkCrypto.newKeyPair()
+        val sam = LinkCrypto.newKeyPair()
+        LinkProtocol.invite(FileFolder(File(people, "Jess")), "link-j", LinkHello("jess", "Jess", jess.first))
+        LinkProtocol.invite(FileFolder(File(people, "Sam's")), "link-s", LinkHello("sam", "Sam", sam.first))
+        File(people, "Empty").mkdirs()
+        val folders = people.listFiles()!!.map { it.path }
+        val invite = LinkInvite('c', LinkInvites.fingerprint(sam.first), LinkInvites.newToken())
+        val loc = links.findInvited(folders, invite)
+        assertEquals("${people.path}/Sam's", loc)
+        val (l, problem) = links.join(loc!!, invite)
+        assertNull(problem)
+        assertEquals("Sam", l!!.peerName)
+        assertNull("already joined", links.findInvited(folders, invite))
+        // Not there yet: nothing found (Gist waits for it).
+        assertNull(links.findInvited(folders, LinkInvite('c', LinkInvites.fingerprint(LinkCrypto.newKeyPair().first), LinkInvites.newToken())))
+    }
 }

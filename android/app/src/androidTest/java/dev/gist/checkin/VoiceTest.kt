@@ -189,13 +189,6 @@ class VoiceTest {
         TestEnv.allowOverlay(false)
     }
 
-    @Test
-    fun theLibraryHasARunCheer() {
-        val t = Library.TEMPLATES.first { it.key == "run-cheer" }
-        assertTrue(t.checkin.voice)
-        assertNotNull(t.checkin.events.singleOrNull { it.kind == Trigger.RUN_FOR && it.minRunMinutes == 30 })
-    }
-
     /** One second of a 440 Hz tone as a WAV file. */
     private fun beep(): ByteArray {
         val rate = 16_000

@@ -60,6 +60,13 @@ diagnostics). They cover:
     is from that folder; connections made before invites;
   - adding what's shared to your list (your alarms set; their name and description follow
     theirs), who can do a task as they see it, and done going back both ways.
+- **Confirming before connecting** (`HandshakeTest`): a preview opens only with its code; a
+  "Not this one" withdraws the code on the side that showed it, from the page or any sync
+  (your devices' too). `InvitesTest` also finds the folder an invite is for under People.
+- **The Store's rules** (`StoreRulesTest`): follow-ups (copied without their times, right
+  after the task), notes and their links, tasks (backups' version, the first tasks carried
+  over, the backlog stamped), times with their own days, soft results out of the stats, and
+  the run cheer in the library.
 - **Your devices** (`DevicesTest`, `ConnectionsOnDevicesTest`, playing your tablet through
   the protocol, the phone's picture, media and alarms in memory; the emulator's `DevicesTest`
   has the pages, a real picture and Ring on this device):
@@ -291,12 +298,12 @@ diagnostics). They cover:
 - **Starting My devices over** (the core's `DevicesTest`, `ConnectionsWizardTest`): leftovers cleared
   when nobody else is in; other devices named, with Start over; dot files kept; a device
   whose group was started over elsewhere stops syncing and keeps its data.
-- **Notes** (`NotesTest`, the core's `GistDbTest`, the core's `BackupTest` with `notes.yaml`): the
+- **Notes** (`NotesTest`, the core's `StoreRulesTest` and `GistDbTest`, the core's `BackupTest` with `notes.yaml`): the
   Notes tab last, + making a note whose page is details only, never ringing, the tabs each
   item belongs on, a task pointing to a note (picked on its page, See: on its card, gone
   when the note is), JSON and database round trips, and a version 1 database gaining the
   columns.
-- **Comments** (the core's `CommentsTest` and `GistDbTest`, the shared `comments.json`; on the emulator, `CommentsTest` through a real connection and the card): writing,
+- **Comments** (the core's `CommentsTest`, `CommentsLinkedTest` through a connection, and `GistDbTest`, the shared `comments.json`; on the emulator, `CommentsTest` on the card): writing,
   editing and deleting yours from a card (and the card's count, new ones, and none new once
   opened); deleting a check-in taking its comments; your devices (the later change wins,
   someone else's being news); and with a connection played through the protocol: on what

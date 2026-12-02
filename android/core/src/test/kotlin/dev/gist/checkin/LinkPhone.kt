@@ -57,6 +57,7 @@ class LinkPhone(name: String = "Alex") {
     val store = Store(db, "", clock)
     val links = Connections(db, "", { FileFolder(File(it)) }, host, clock)
     val devices get() = Devices(db, "", { FileFolder(File(it)) }, host, clock)
+    val comments get() = Comments(db, "", { links.myName.ifEmpty { host.deviceName() } }, clock)
 
     init {
         links.myName = name

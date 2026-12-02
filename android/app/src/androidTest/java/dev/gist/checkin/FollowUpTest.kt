@@ -38,36 +38,6 @@ class FollowUpTest {
     )
 
     @Test
-    fun aFollowUpCopiesTheTaskButNotItsTimes() {
-        val src = patch().copy(times = listOf(AlarmTime(9, 0, Repeat.once(java.time.LocalDate.now().plusDays(1)))))
-        TestEnv.reset(listOf(TestEnv.checkin("other", "Other"), src, TestEnv.checkin("last", "Last")))
-        val f = TestEnv.store.createFollowUp("patch", active = false, newId = "f1")!!
-        assertEquals("(Follow-Up) Sand the pool patch", f.name)
-        assertEquals("Use the 120 grit.", f.description)
-        assertEquals("Pool", f.category)
-        assertEquals("hours", f.timeCommitment)
-        assertEquals(src.commitment, f.commitment)
-        assertEquals(Checkin.QUIET, f.soundUri)
-        assertEquals(Steps.MATH, f.steps.single().kind)
-        assertFalse("the steps get their own ids", f.steps.single().id == "s1")
-        assertTrue("no set time", f.times.isEmpty() && f.events.isEmpty())
-        assertTrue(f.isTask)
-        assertTrue("in the backlog", f.inBacklog)
-        assertEquals("patch", f.followsUp)
-        assertNull(f.doneAt)
-        // Right after the task it follows.
-        assertEquals(listOf("other", "patch", "f1", "last"), TestEnv.store.checkins.map { it.id })
-        assertEquals(listOf("f1"), TestEnv.store.followUpsOf("patch").map { it.id })
-        // Saved (and so in backups).
-        assertEquals("patch", TestEnv.store.checkin("f1")!!.followsUp)
-        // Today's list, and a follow-up of a follow-up keeps one prefix.
-        val g = TestEnv.store.createFollowUp("f1", active = true, newId = "f2")!!
-        assertTrue(g.enabled)
-        assertEquals("(Follow-Up) Sand the pool patch", g.name)
-        assertEquals("f1", g.followsUp)
-    }
-
-    @Test
     fun finishingATaskOffersAFollowUpThatOpensItsPage() {
         TestEnv.reset(listOf(patch().copy(steps = emptyList())))
         TestEnv.store.startTab = Store.TAB_TASKS
