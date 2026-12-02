@@ -104,6 +104,12 @@ class CheckinEditsTest {
         val c = checkin().copy(sharedWith = setOf("jess", "away"))
         assertEquals(setOf("away", "sam"), CheckinEdits.shareWith(c, listed = setOf("jess", "sam"), chosen = setOf("sam")).sharedWith)
         assertEquals(setOf("away"), CheckinEdits.shareWith(c, listed = setOf("jess"), chosen = emptySet()).sharedWith)
+        // Unshared from the one who could do it: anyone can.
+        val jessOnly = c.copy(assignee = "jess")
+        assertEquals("", CheckinEdits.shareWith(jessOnly, listed = setOf("jess"), chosen = emptySet()).assignee)
+        assertEquals("jess", CheckinEdits.shareWith(jessOnly, listed = setOf("jess", "sam"), chosen = setOf("jess")).assignee)
+        assertEquals("only you stays", Store.ASSIGN_ME,
+            CheckinEdits.shareWith(c.copy(assignee = Store.ASSIGN_ME), listed = setOf("jess"), chosen = emptySet()).assignee)
     }
 
     @Test

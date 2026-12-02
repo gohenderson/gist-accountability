@@ -213,13 +213,11 @@ struct CheckinEditView: View {
         SwiftUI.Section {
             // Turning a done task back on puts it back on the list.
             Toggle("Alarm on", isOn: Binding(get: { c.wrappedValue.enabled }, set: { on in
-                c.wrappedValue.enabled = on
-                if on { c.wrappedValue.doneAt = nil }
+                CheckinEdits.setEnabled(&c.wrappedValue, on)
             }))
             .accessibilityIdentifier("alarm-on")
             Toggle("One-time task", isOn: Binding(get: { c.wrappedValue.task }, set: { on in
-                c.wrappedValue.task = on
-                c.wrappedValue.doneAt = nil
+                CheckinEdits.setTask(&c.wrappedValue, on)
             }))
             .accessibilityIdentifier("task-switch")
             if c.wrappedValue.isTask {
@@ -227,9 +225,7 @@ struct CheckinEditView: View {
                     Text("✓ Done \(TimeText.done(doneAt))" + (c.wrappedValue.doneBy.map { " by \($0)" } ?? "")).foregroundStyle(Theme.good)
                         .accessibilityIdentifier("task-done")
                     Button("Put it back on the list") {
-                        c.wrappedValue.enabled = true
-                        c.wrappedValue.doneAt = nil
-                        c.wrappedValue.doneBy = nil
+                        CheckinEdits.reopenTask(&c.wrappedValue)
                     }
                     .accessibilityIdentifier("task-reopen")
                 } else if !c.wrappedValue.times.isEmpty && c.wrappedValue.enabled && model.next(c.wrappedValue) == nil {
@@ -350,11 +346,7 @@ struct CheckinEditView: View {
             }
             .onDelete { c.wrappedValue.times.remove(atOffsets: $0) }
             Button("Add a time") {
-                let last = c.wrappedValue.times.last ?? AlarmTime(11, 0)
-                var t = AlarmTime((last.hour + 1) % 24, last.minute)
-                while c.wrappedValue.times.contains(where: { $0.minutesOfDay == t.minutesOfDay }) { t.hour = (t.hour + 1) % 24 }
-                c.wrappedValue.times.append(t)
-                c.wrappedValue.times.sort()
+                CheckinEdits.addTime(&c.wrappedValue)
             }
             .accessibilityIdentifier("add-time")
             RingInButton(checkinId: c.wrappedValue.id) { draft = model.checkin(c.wrappedValue.id) }
@@ -400,14 +392,14 @@ struct CheckinEditView: View {
             }
             .onDelete { c.wrappedValue.events.remove(atOffsets: $0) }
             Button("Add arrive or leave") {
-                c.wrappedValue.events.append(Trigger(kind: Trigger.arrive))
+                CheckinEdits.addPlaceEvent(&c.wrappedValue)
             }
-            .disabled(c.wrappedValue.events.filter { $0.isPlace }.count >= 10)
+            .disabled(!CheckinEdits.canAddPlace(c.wrappedValue))
             .accessibilityIdentifier("add-place-trigger")
             Button("Add a run trigger") {
-                c.wrappedValue.events.append(Trigger(kind: Trigger.runEnd, minRunMinutes: 20))
+                CheckinEdits.addRunEvent(&c.wrappedValue)
             }
-            .disabled(c.wrappedValue.events.filter { $0.isMovement }.count >= 10)
+            .disabled(!CheckinEdits.canAddRun(c.wrappedValue))
             .accessibilityIdentifier("add-run-trigger")
             if c.wrappedValue.events.contains(where: { $0.isMovement }) && !RunWatcher.shared.problem.isEmpty {
                 Text(RunWatcher.shared.problem).font(.footnote).foregroundStyle(Theme.bad)
@@ -435,10 +427,7 @@ struct CheckinEditView: View {
         Binding {
             i < c.wrappedValue.times.count ? c.wrappedValue.times[i] : AlarmTime(12, 0)
         } set: { t in
-            guard i < c.wrappedValue.times.count else { return }
-            var t = t
-            if t.where == Trigger.anywhere { t.place = nil }
-            c.wrappedValue.times[i] = t
+            CheckinEdits.setTime(&c.wrappedValue, i, t)
         }
     }
 
@@ -446,8 +435,7 @@ struct CheckinEditView: View {
         Binding {
             i < c.wrappedValue.events.count ? c.wrappedValue.events[i] : Trigger(kind: Trigger.arrive)
         } set: { t in
-            guard i < c.wrappedValue.events.count else { return }
-            c.wrappedValue.events[i] = t
+            CheckinEdits.setEvent(&c.wrappedValue, i, t)
         }
     }
 
@@ -457,10 +445,8 @@ struct CheckinEditView: View {
             let t = c.wrappedValue.times[i]
             return Calendar.current.date(bySettingHour: t.hour, minute: t.minute, second: 0, of: Date()) ?? Date()
         } set: { date in
-            guard i < c.wrappedValue.times.count else { return }
             let parts = Calendar.current.dateComponents([.hour, .minute], from: date)
-            c.wrappedValue.times[i].hour = parts.hour ?? 0
-            c.wrappedValue.times[i].minute = parts.minute ?? 0
+            CheckinEdits.setTime(&c.wrappedValue, i, hour: parts.hour ?? 0, minute: parts.minute ?? 0)
         }
     }
 
@@ -469,8 +455,7 @@ struct CheckinEditView: View {
         Binding {
             i < c.wrappedValue.times.count ? c.wrappedValue.daysFor(c.wrappedValue.times[i]) : .everyDay
         } set: { days in
-            guard i < c.wrappedValue.times.count else { return }
-            c.wrappedValue.times[i].days = days == c.wrappedValue.repeat ? nil : days
+            CheckinEdits.setDays(&c.wrappedValue, i, days)
         }
     }
 
@@ -613,7 +598,7 @@ struct StepEditView: View {
                     }
                     .onDelete { step.questions.remove(atOffsets: $0) }
                     .onMove { step.questions.move(fromOffsets: $0, toOffset: $1) }
-                    Button("Add a question") { step.questions.append(Question(id: Ids.new(), text: "")) }
+                    Button("Add a question") { CheckinEdits.addQuestion(&step) }
                         .accessibilityIdentifier("add-question")
                 } footer: {
                     Text("These answers are logged and shown in History (a number or text shows what you entered). Empty questions are left out.")
@@ -623,7 +608,7 @@ struct StepEditView: View {
         .navigationTitle(StepText.title(step.kind))
         .pageBar()
         .navigationBarTitleDisplayMode(.inline)
-        .onDisappear { step.questions.removeAll { $0.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty } }
+        .onDisappear { CheckinEdits.dropEmptyQuestions(&step) }
     }
 }
 
@@ -769,12 +754,7 @@ struct ShareWithView: View {
                     ForEach(links, id: \.id) { l in
                         Toggle(l.peerName.isEmpty ? "Someone" : l.peerName, isOn: Binding(
                             get: { checkin.sharedWith.contains(l.id) },
-                            set: { on in
-                                if on { checkin.sharedWith.insert(l.id) } else {
-                                    checkin.sharedWith.remove(l.id)
-                                    if checkin.assignee == l.id { checkin.assignee = "" }
-                                }
-                            }))
+                            set: { on in CheckinEdits.setShared(&checkin, l.id, on) }))
                         .accessibilityIdentifier("share:\(l.id)")
                     }
                 } footer: {

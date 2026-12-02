@@ -102,10 +102,12 @@ object CheckinEdits {
 
     /**
      * Shared with [chosen] among the connections [listed] on the page; ones not listed (not
-     * connected now) stay as they are.
+     * connected now) stay as they are. Unshared from the one who could do it, anyone can.
      */
-    fun shareWith(c: Checkin, listed: Set<String>, chosen: Set<String>): Checkin =
-        c.copy(sharedWith = (c.sharedWith - listed) + (chosen intersect listed))
+    fun shareWith(c: Checkin, listed: Set<String>, chosen: Set<String>): Checkin {
+        val shared = (c.sharedWith - listed) + (chosen intersect listed)
+        return c.copy(sharedWith = shared, assignee = if (c.assignee in listed && c.assignee !in shared) "" else c.assignee)
+    }
 
     // ------------------------------------------------------------ notes
 

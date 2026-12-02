@@ -580,7 +580,8 @@ they see what you share, but only you can change it, and the other way round.
   you**, or **Only Jess**. They see "anyone can do it", "assigned to you" or "only Alex can
   do it", and can only add the ones they may do. When they finish one of yours, it's done
   on your side too, **by Jess** in Done tasks; when you finish one they added, it's done
-  on theirs.
+  on theirs. Stop sharing it with the one person who could do it, and it's back to
+  **Anyone**.
 - **Tidy folders:** each side notes how far it has read the other's changes, and changes
   everyone has read are cleaned out of the folder (a snapshot covers anyone new).
 
