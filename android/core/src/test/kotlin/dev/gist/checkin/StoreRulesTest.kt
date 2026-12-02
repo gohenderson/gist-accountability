@@ -186,4 +186,29 @@ class StoreRulesTest {
         assertTrue(t.checkin.voice)
         assertNotNull(t.checkin.events.singleOrNull { it.kind == Trigger.RUN_FOR && it.minRunMinutes == 30 })
     }
+
+    @Test
+    fun aCheckinsNoteIsOneOfYourNotes() {
+        val rules = Library.note("n").copy(name = "Laundry rules")
+        val wash = Library.task("t").copy(name = "Wash", seeNote = "n")
+        store.checkins = listOf(wash, rules, checkin("c").copy(seeNote = "c"), Library.task("g").copy(seeNote = "gone"))
+        val links: () -> Connections = { error("not asked for your own") }
+        assertEquals("n", Notes.of(store, links, wash)!!.id)
+        assertNull("not a note", Notes.of(store, links, store.checkin("c")!!))
+        assertNull("gone", Notes.of(store, links, store.checkin("g")!!))
+        assertNull("points to none", Notes.of(store, links, rules))
+        assertEquals(listOf("n"), Notes.all(store).map { it.id })
+    }
+
+    @Test
+    fun theNextRingSkipsTimesDoneEarlyOrSkipped() {
+        val now = java.time.ZonedDateTime.of(2027, 1, 15, 8, 0, 0, 0, java.time.ZoneId.of("UTC"))
+        val c = checkin("c").copy(times = listOf(AlarmTime(9, 0)))
+        store.checkins = listOf(c)
+        assertEquals("2027-01-15", AlarmPlan.upcoming(store, c, now)!!.day)
+        store.markSkipped("2027-01-15", "c", "09:00")
+        assertEquals("2027-01-16", AlarmPlan.upcoming(store, c, now)!!.day)
+        assertNull("off", AlarmPlan.upcoming(store, c.copy(enabled = false), now))
+        assertNull("no times", AlarmPlan.upcoming(store, c.copy(times = emptyList()), now))
+    }
 }

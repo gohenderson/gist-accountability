@@ -215,6 +215,8 @@ is in `android/app/src/main/java/dev/gist/checkin/`, and its plain-Kotlin logic 
 | `Backgrounds.kt` | stored background photos and video, and voice clips |
 | `Background.kt` (**core**) | background type (none, photo, slideshow, video) and caption |
 | `SafeUri.kt` | rejects picked files that point into the app's private storage |
+| `QuickTime.kt` (**core**), `QuickTimeApp.kt` | Ring in… and Ring again in…: one-off times, clearing passed ones |
+| `Notes.kt` (**core**), `NotesApp.kt` | notes, and the note a check-in points to |
 | `Days.kt` (**core**) | date helpers, including the before-4 AM rollover |
 
 **Sync**
@@ -230,7 +232,7 @@ is in `android/app/src/main/java/dev/gist/checkin/`, and its plain-Kotlin logic 
 | `LinkFolders.kt` | `LinkFolder.open(context, location)`: a path, or a folder picked in Files (`SafFolder`) |
 | `Devices.kt`, `DeviceMedia.kt` (**core**) | your devices: everything kept in step through their folder, and photos, videos and clips between them |
 | `DevicesApp.kt` | `Devices(context)`, syncing now or in the background |
-| `GistFolder.kt`, `GistRoot.kt` | the Gist folder and each profile's folder in it |
+| `GistFolder.kt` (**core**), `GistFolderApp.kt`, `GistRoot.kt` | each profile's folder in the Gist folder (its name, My devices, People); finding the Gist folder on the phone's storage |
 | `EasyConnect.kt`, `SyncthingEngine.kt`, `SyncthingService.kt` | automatic connections: Syncthing inside Gist, codes, and keeping it running |
 
 **Start page logic and text**

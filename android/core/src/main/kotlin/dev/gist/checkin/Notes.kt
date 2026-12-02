@@ -1,7 +1,5 @@
 package dev.gist.checkin
 
-import android.content.Context
-
 /** Notes: check-ins that never ring ([Checkin.isNote]), and the note a check-in points to. */
 object Notes {
     /**
@@ -9,11 +7,11 @@ object Notes {
      * from a connection ([link], or the one it was added from), the note that connection shares
      * (or your copy of it). Null when it points to none, or the note's gone.
      */
-    fun of(context: Context, c: Checkin, link: Link? = null): Checkin? {
+    fun of(store: Store, connections: () -> Connections, c: Checkin, link: Link? = null): Checkin? {
         val id = c.seeNote ?: return null
-        val links by lazy { Connections(context) }
+        val links by lazy { connections() }
         val from = link ?: c.linkId?.let { links.get(it) }
-        if (from == null && c.linkId == null) return Store(context).checkin(id)?.takeIf { it.isNote }
+        if (from == null && c.linkId == null) return store.checkin(id)?.takeIf { it.isNote }
         from ?: return null
         links.added(from)[id]?.takeIf { it.isNote }?.let { return it }
         return links.shared(from).firstOrNull { it.id == id && it.isNote }

@@ -32,9 +32,14 @@ the phone you rely on for alarms.
 
 On the plain JVM: `android/core/src/test` for the core (the app's logic, plain Kotlin, with
 its database tests on a desktop SQLite, `JdbcSql`), and `android/app/src/test` for what's
-still in the app (the database schema, Quick time, Easy Connect codes, the Gist folder,
-diagnostics). They cover:
+still in the app (the database schema, Easy Connect codes, diagnostics). They cover:
 
+- **Ring in…** (`QuickTimeTest`): one-off times from now, to the minute and across midnight,
+  passed ones cleared, and whether a ring was one.
+- **The Gist folder** (`GistFolderTest`, `GistFolderCodeTest`): each profile's folder name
+  and code (the iPhone's too), My devices, a folder per person under People (Jess, Jess 2),
+  an invite waiting for its folder; the emulator's `GistFolderTest` finds the Gist folder on
+  the phone's storage.
 - **Backups** (`BackupTest`, with media and alarms in memory; the emulator's `BackupTest`
   does a round trip with real photo and video files and real alarms, and the dialogs):
   - every sample in `shared/backups/` imports with every setting intact (times with their

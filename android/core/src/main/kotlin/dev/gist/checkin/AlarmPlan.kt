@@ -47,6 +47,14 @@ object AlarmPlan {
     ): Occurrence? = occurrences(c, now).firstOrNull { !closed(it) }
 
     /** The soonest of the check-in's times, strictly after [now]. */
+    /** [c]'s next ring that hasn't been done early or skipped in [store]. */
+    fun nextOpenOccurrence(store: Store, c: Checkin, now: ZonedDateTime = ZonedDateTime.now()): Occurrence? =
+        nextOccurrence(c, now) { store.isClosed(it.day, c.id, it.timeKey) }
+
+    /** The next ring the start page shows for [c]: only when it's on and has times. */
+    fun upcoming(store: Store, c: Checkin, now: ZonedDateTime = ZonedDateTime.now()): Occurrence? =
+        if (c.enabled && c.times.isNotEmpty()) nextOpenOccurrence(store, c, now) else null
+
     fun nextTriggerMillis(c: Checkin, now: ZonedDateTime = ZonedDateTime.now()): Long? =
         occurrences(c, now, 1).firstOrNull()?.at
 

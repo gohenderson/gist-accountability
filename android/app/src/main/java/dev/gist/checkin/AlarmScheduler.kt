@@ -30,7 +30,7 @@ object AlarmScheduler {
 
     /** Same, using what's saved in [store]. */
     fun nextOpenOccurrence(store: Store, c: Checkin, now: ZonedDateTime = ZonedDateTime.now()): Occurrence? =
-        nextOccurrence(c, now) { store.isClosed(it.day, c.id, it.timeKey) }
+        AlarmPlan.nextOpenOccurrence(store, c, now)
 
     fun nextTriggerMillis(c: Checkin, now: ZonedDateTime = ZonedDateTime.now()): Long? = AlarmPlan.nextTriggerMillis(c, now)
 
@@ -116,8 +116,7 @@ object AlarmScheduler {
     }
 
     /** The next ring of [c] that hasn't been done early or skipped, for the UI. */
-    fun upcoming(context: Context, c: Checkin): Occurrence? =
-        if (c.enabled && c.times.isNotEmpty()) nextOpenOccurrence(Store(context), c) else null
+    fun upcoming(context: Context, c: Checkin): Occurrence? = AlarmPlan.upcoming(Store(context), c)
 
     fun canExact(context: Context): Boolean =
         Build.VERSION.SDK_INT < 31 ||

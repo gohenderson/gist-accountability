@@ -1,7 +1,5 @@
 package dev.gist.checkin
 
-import android.content.Context
-
 /**
  * A profile's folder in the Gist folder (/storage/emulated/0/Gist, [GistRoot]), holding every
  * folder the profile syncs through.
@@ -19,19 +17,27 @@ import android.content.Context
  * is reached by its path, "/storage/emulated/0/Gist/<profile>/People/Jess".
  */
 class GistFolder(
-    private val context: Context,
-    /** Opens a folder (tests use plain folders). */
-    private val openFolder: (String) -> LinkFolder = { LinkFolder.open(context, it) },
+    private val db: GistDb,
+    private val profile: String,
+    /** The Gist folder, or null until you've allowed access to it (Android: GistRoot.dir). */
+    private val gistDir: () -> String?,
+    /** Every profile, id → name, for a new folder's name. */
+    private val profileNames: () -> Map<String, String>,
+    /** Opens a folder (Android: LinkFolder.open; tests use plain folders). */
+    private val openFolder: (String) -> LinkFolder,
+    /** A folder picked in Files (content://) by its path on storage, if it has one. */
+    private val pathOfTree: (String) -> String? = { null },
 ) {
-    private val prefs = Profiles.prefs(context, PREFS)
+    private val prefs = db.prefs(profile, PREFS)
 
     /**
      * This profile's folder, or null until you've allowed access to the Gist folder. (Tests
      * set a plain folder instead.)
      */
     var root: String?
-        get() = prefs.getString(K_TEST_ROOT, null) ?: GistRoot.dir(context)?.let { at(it.path, folderName()) }
-        internal set(v) { prefs.edit().putString(K_TEST_ROOT, v).commit() }
+        get() = prefs.getString(K_TEST_ROOT, null) ?: gistDir()?.let { at(it, folderName()) }
+        /** Tests only: a plain folder in place of this profile's folder (null: the real one). */
+        set(v) { prefs.edit().putString(K_TEST_ROOT, v).commit() }
 
     /**
      * This profile's folder name in the Gist folder: its name when the folder was first
@@ -42,10 +48,11 @@ class GistFolder(
      */
     fun folderName(): String {
         prefs.getString(K_FOLDER, null)?.let { return it }
-        val id = Profiles.of(context)
-        val base = safeName(Profiles.name(context, id)).ifEmpty { "Profile" }
-        val others = Profiles.all(context).filter { it.id != id }.mapNotNull {
-            Profiles.prefs(Profiles.scoped(context, it.id), PREFS).getString(K_FOLDER, null)?.lowercase()
+        val id = profile
+        val names = profileNames()
+        val base = safeName(names[id] ?: "").ifEmpty { "Profile" }
+        val others = names.keys.filter { it != id }.mapNotNull {
+            db.prefs(it, PREFS).getString(K_FOLDER, null)?.lowercase()
         }.toSet()
         val name = sequenceOf(4, 6, 8, 12).map { "$base - ${code(id, it)}" }.firstOrNull { it.lowercase() !in others }
             ?: "$base - ${code(id, 16)}"
@@ -81,7 +88,7 @@ class GistFolder(
 
     /** A folder in the Gist folder (as [at] gives it) by its path on the phone's storage. */
     fun pathOf(location: String): String =
-        if (location.startsWith("content://")) GistRoot.pathOfTree(location) ?: location else location
+        if (location.startsWith("content://")) pathOfTree(location) ?: location else location
 
     /** Where your devices sync. */
     fun devices(): String? = location(DEVICES)
