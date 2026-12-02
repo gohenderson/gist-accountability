@@ -35,7 +35,11 @@ import org.junit.runner.RunWith
 private fun solidPhoto(color: Int): Bitmap =
     Bitmap.createBitmap(64, 96, Bitmap.Config.ARGB_8888).apply { eraseColor(color) }
 
-/** Backup files: choosing what to export, and how each check-in is imported. */
+/**
+ * Backups on the phone: a round trip with real photo and video files and real alarms, and the
+ * export and import dialogs. The format, the shared samples, choices and import modes are
+ * tested on the JVM (core's BackupTest).
+ */
 @RunWith(AndroidJUnit4::class)
 class BackupTest {
     @get:Rule
@@ -67,15 +71,15 @@ class BackupTest {
         val videoBytes = testVideoBytes()
         Backgrounds.videoFile(TestEnv.ctx, "vid").writeBytes(videoBytes)
 
-        val backup = Backup.export(TestEnv.ctx)
+        val backup = Backup(TestEnv.ctx).export()
         assertTrue("YAML with a comment header", backup.startsWith("# Gist backup"))
         assertTrue("block-style YAML", backup.contains("\nformat: gist-backup\n"))
 
         // A "new phone".
         Backgrounds.deleteAll(TestEnv.ctx)
         TestEnv.reset(emptyList())
-        val contents = Backup.parse(TestEnv.ctx, backup)
-        Backup.import(TestEnv.ctx, contents, all(contents))
+        val contents = Backup(TestEnv.ctx).parse(backup)
+        Backup(TestEnv.ctx).import(contents, all(contents))
 
         val s = TestEnv.store
         assertEquals(listOf(slideshow, withVideo), s.checkins)
@@ -83,19 +87,6 @@ class BackupTest {
         assertEquals(2, Backgrounds.photos(TestEnv.ctx, "wake").size)
         assertTrue("video restored", Backgrounds.videoFile(TestEnv.ctx, "vid").readBytes().contentEquals(videoBytes))
         assertTrue("alarms are set", AlarmScheduler.upcoming(TestEnv.ctx, s.checkin("wake")!!) != null)
-    }
-
-    @Test
-    fun exportOnlyTheChosenCheckinsAndHistory() {
-        TestEnv.reset(listOf(TestEnv.checkin("a", "A", listOf(q)), TestEnv.checkin("b", "B", listOf(q)), TestEnv.checkin("c", "C")))
-        TestEnv.store.saveAnswers("2026-11-05", "a", "12:00", mapOf("soda" to false))
-        TestEnv.store.saveAnswers("2026-11-05", "b", "12:00", mapOf("soda" to true))
-
-        val text = Backup.export(TestEnv.ctx, listOf(Backup.ExportChoice("a", true), Backup.ExportChoice("b", false)))
-        val contents = Backup.parse(TestEnv.ctx, text)
-        assertEquals(listOf("a", "b"), contents.checkins.map { it.id })
-        assertEquals(1, contents.historyDays("a"))
-        assertEquals(0, contents.historyDays("b"))
     }
 
     /** This phone has "Wake" with a day of history; the file has a changed "Wake" with another day. */
@@ -108,109 +99,14 @@ class BackupTest {
         TestEnv.store.checkins = listOf(fileVersion)
         TestEnv.store.deleteHistory("wake")
         TestEnv.store.saveAnswers("2026-11-07", "wake", "07:30", mapOf("soda" to false))
-        val text = Backup.export(TestEnv.ctx)
+        val text = Backup(TestEnv.ctx).export()
         // Back to this phone's version.
         TestEnv.reset(listOf(TestEnv.checkin("wake", "Wake", listOf(q)).copy(times = listOf(AlarmTime(6, 0)))))
         TestEnv.store.saveAnswers("2026-11-06", "wake", "06:00", mapOf("soda" to true))
-        return Backup.parse(TestEnv.ctx, text)
+        return Backup(TestEnv.ctx).parse(text)
     }
 
     private fun days(id: String) = TestEnv.store.allResults(id).keys.toList()
-
-    @Test
-    fun updateTakesTheSettingsAndMergesHistory() {
-        val contents = conflict()
-        Backup.import(TestEnv.ctx, contents, all(contents, Backup.Mode.UPDATE, history = true))
-        val c = TestEnv.store.checkins.single()
-        assertEquals(listOf(AlarmTime(7, 30)), c.times)
-        assertEquals(2, c.steps.first().mathCount)
-        assertEquals(listOf("2026-11-06", "2026-11-07"), days("wake"))
-    }
-
-    @Test
-    fun updateWithoutHistoryKeepsYours() {
-        val contents = conflict()
-        Backup.import(TestEnv.ctx, contents, all(contents, Backup.Mode.UPDATE, history = false))
-        assertEquals(listOf(AlarmTime(7, 30)), TestEnv.store.checkins.single().times)
-        assertEquals(listOf("2026-11-06"), days("wake"))
-    }
-
-    @Test
-    fun replaceSwapsHistoryToo() {
-        val contents = conflict()
-        Backup.import(TestEnv.ctx, contents, all(contents, Backup.Mode.REPLACE, history = true))
-        assertEquals(listOf("2026-11-07"), days("wake"))
-        val again = conflict()
-        Backup.import(TestEnv.ctx, again, all(again, Backup.Mode.REPLACE, history = false))
-        assertEquals(emptyList<String>(), days("wake"))
-        assertEquals(listOf(AlarmTime(7, 30)), TestEnv.store.checkins.single().times)
-    }
-
-    @Test
-    fun copyKeepsYoursAndAddsTheFilesSeparately() {
-        val contents = conflict()
-        Backup.import(TestEnv.ctx, contents, all(contents, Backup.Mode.COPY, history = true))
-        val list = TestEnv.store.checkins
-        assertEquals(listOf("Wake", "Wake (imported)"), list.map { it.name })
-        assertEquals(listOf(AlarmTime(6, 0)), list[0].times)
-        assertEquals(listOf("2026-11-06"), days("wake"))
-        assertTrue("new id", list[1].id != "wake")
-        assertEquals(listOf("2026-11-07"), days(list[1].id))
-    }
-
-    @Test
-    fun checkinsNotChosenAreLeftAlone() {
-        val contents = conflict()
-        Backup.import(TestEnv.ctx, contents, emptyList())
-        assertEquals(listOf(AlarmTime(6, 0)), TestEnv.store.checkins.single().times)
-        assertEquals(listOf("2026-11-06"), days("wake"))
-    }
-
-    @Test
-    fun handEditedYamlImports() {
-        TestEnv.reset(emptyList())
-        val yaml = """
-            # edited by hand
-            format: gist-backup
-            version: 3
-            checkins:
-              - id: walk
-                name: Walk
-                times: ["08:15", "18:00"]
-                repeat: {kind: weekly, days: [6, 7]}
-                enabled: True
-                steps:
-                  - kind: questions
-                    questions:
-                      - {id: walked, text: Did you walk?, yesIsGood: true}
-                  - {kind: math, mathCount: 5, mathLevel: 4}
-                  - {kind: math, mathCount: 5, mathLevel: 4}
-        """.trimIndent()
-        val contents = Backup.parse(TestEnv.ctx, yaml)
-        Backup.import(TestEnv.ctx, contents, all(contents))
-        val c = TestEnv.store.checkin("walk")!!
-        assertEquals(listOf(AlarmTime(8, 15), AlarmTime(18, 0)), c.times)
-        assertEquals(Repeat.weekly(Repeat.WEEKENDS), c.repeat)
-        assertEquals("Did you walk?", c.questions.single().text)
-        assertEquals(listOf(Steps.QUESTIONS, Steps.MATH, Steps.MATH), c.steps.map { it.kind })
-    }
-
-    @Test
-    fun badFilesAreRejectedWithoutChangingAnything() {
-        val keep = TestEnv.checkin("keep", "Keep me")
-        TestEnv.reset(listOf(keep))
-        for (bad in listOf("not a backup at all", "format: something-else", "format: gist-backup\nversion: 2",
-            "format: gist-backup\nversion: 99\ncheckins: []", "format: gist-backup\nversion: 3\ncheckins: [{name: no id}]",
-            "{unclosed: [")) {
-            try {
-                Backup.parse(TestEnv.ctx, bad)
-                fail("should reject: $bad")
-            } catch (e: IllegalArgumentException) {
-                assertTrue("message should explain: ${e.message}", !e.message.isNullOrBlank())
-            }
-        }
-        assertEquals(listOf(keep), TestEnv.store.checkins)
-    }
 
     private fun settings() = ActivityScenario.launch<BackupActivity>(BackupActivity.intent(TestEnv.ctx))
 

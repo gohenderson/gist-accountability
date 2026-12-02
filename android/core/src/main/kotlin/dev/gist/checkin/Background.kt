@@ -34,6 +34,8 @@ data class Background(
         const val SLIDESHOW = "slideshow"
         const val VIDEO = "video"
         const val DEFAULT_INTERVAL = 10
+        /** The most photos a photo or slideshow background keeps. */
+        const val MAX_PHOTOS = 20
         val KINDS = setOf(NONE, PHOTO, SLIDESHOW, VIDEO)
         val INTERVALS = listOf(3, 5, 10, 30, 60)
 

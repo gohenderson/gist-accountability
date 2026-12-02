@@ -3,7 +3,7 @@
 Backup files in Gist's format (`format: gist-backup`, `version: 4`, `5` or `6`), shared by the apps'
 test suites so every platform reads the same files the same way:
 
-- the Android app imports them in `SharedBackupTest`
+- the Android app imports them in the core's `BackupTest` (`android/core/src/test`)
   (`android/app/src/androidTest`; Gradle adds this folder to the test's assets);
 - the iOS app imports them in `SharedBackupTests` (`ios/GistCore/Tests`).
 

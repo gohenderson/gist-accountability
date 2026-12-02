@@ -99,17 +99,22 @@ How Gist is put together, for anyone reading or changing the code. To build it, 
   grouping, repeat rules, steps, the library, text, the YAML format, and the database and
   `Store`. Its tests run on the JVM in seconds (`:core:test`), the database ones on a
   desktop SQLite; the app uses it like a library, in the same package.
-  - **The platform comes in through small interfaces** (`Sql.kt`): `Sql` (the database:
-    Android's SQLite on the phone, through `Db`), `Prefs` (typed settings; Android's code
-    reads them as `SharedPreferences` through `SharedPrefs`) and `Clock` (now, which the
-    tests set). `Store(context)` makes a `Store` for the context's profile.
-  - **More moves there step by step:** comments, backups, devices and connections next,
-    then the logic still in the big screens (checking in, ringing, the edit page's rules).
+  - **The platform comes in through small interfaces** (`Sql.kt`, `Backup.kt`): `Sql` (the
+    database: Android's SQLite on the phone, through `Db`), `Prefs` (typed settings;
+    Android's code reads them as `SharedPreferences` through `SharedPrefs`), `Clock` (now,
+    which the tests set), `MediaFiles` (a check-in's photos, video and clip:
+    `BackgroundFiles`) and `Alarms` (`PhoneAlarms`). `Store(context)`, `Comments(context)`
+    and `Backup(context)` make them for the context's profile.
+  - **More moves there step by step:** devices and connections next, then the logic still
+    in the big screens (checking in, ringing, the edit page's rules).
   - **Then a shared core in Go.** The core's API, and its tests, are the boundary a core
     shared with the iPhone app will provide. It's planned in Go, built in the same library
     as Syncthing's bridge (`shared/syncthing`), which both apps already link: one Go runtime
-    per app, and the core can call sync directly. It's ported piece by piece, checked by
-    shared test files every implementation must pass. Everything that needs a device is covered by UI tests
+    per app, and the core can call sync directly. Unlike this Kotlin core, it will open
+    `gist.db` itself (Go has its own SQLite, already in the library for Syncthing), so the
+    apps only tell it where the file is; `Sql` is there because Kotlin on Android can only
+    reach Android's SQLite. It's ported piece by piece, checked by shared test files every
+    implementation must pass. Everything that needs a device is covered by UI tests
   ([TESTING.md](TESTING.md)).
 
 ## How a ring flows
@@ -190,11 +195,13 @@ is in `android/app/src/main/java/dev/gist/checkin/`, and its plain-Kotlin logic 
 | `GistDb.kt` | **core**: the database: schema, upgrades, caches, device state, deleting a profile's rows; `Prefs` and `DbPrefs`, settings as typed key-value rows |
 | `Sql.kt` | **core**: the interfaces the platform provides: `Sql` (the database), `Row`, `Clock` |
 | `Db.kt` | the database file on the phone (Android's SQLite): opens, creates and upgrades it, gives the core its `Sql`, and `Store(context)` |
-| `Comments.kt` | comments on check-ins, tasks and notes: rows, and their items for your devices and for people |
+| `Comments.kt` | **core**: comments on check-ins, tasks and notes: rows, and their items for your devices and for people |
+| `CommentsUi.kt` | `Comments(context)`, what a thread is on (by name), and the 💬 button on cards |
 | `StoreTables.kt` | **core**: check-ins, results, the waiting list and deletions as rows (read and write) |
 | `SharedPrefs.kt` | a profile's settings (`Prefs`, in the core) as Android's `SharedPreferences`, for the code written against it |
 | `LegacyImport.kt` | the one-time import from the preferences files of versions before the database |
-| `Backup.kt`, `Yaml.kt` (**core**) | backup export and import: selective, with history, media and voice clips; YAML via SnakeYAML Engine |
+| `Backup.kt`, `Yaml.kt` (**core**) | backup export and import: selective, with history, media and voice clips; YAML via SnakeYAML Engine; the `MediaFiles` and `Alarms` interfaces |
+| `BackupFiles.kt` | `Backup(context)`, and the phone's `MediaFiles` (`BackgroundFiles`) and `Alarms` (`PhoneAlarms`) |
 | `Backgrounds.kt` | stored background photos and video, and voice clips |
 | `Background.kt` (**core**) | background type (none, photo, slideshow, video) and caption |
 | `SafeUri.kt` | rejects picked files that point into the app's private storage |

@@ -1,7 +1,5 @@
 package dev.gist.checkin
 
-import android.content.Context
-import android.util.Base64
 import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
@@ -31,23 +29,58 @@ import java.time.Instant
  * Importing is selective too (see [ImportChoice]): pick check-ins, and for one you already
  * have, update it, replace it, or add it as a copy. Alarm sounds are references to sounds
  * on the phone; if a sound doesn't exist on the new phone, the default alarm sound plays.
+ *
+ * The app gives it the photos, videos and clips ([media]) and re-arms alarms ([alarms]). On
+ * Android, `Backup(context)` makes one for the context's profile.
  */
-object Backup {
-    const val FORMAT = "gist-backup"
-    /**
-     * 4: questions can take a typed answer (number or text), saved under "v".
-     * 5: one-time tasks ("task", and "doneAt" when done), "On a specific date" (days kind
-     *    "once" with a "date") and the pick-tasks step ("pickTasks"). Written only when the backup uses either, so other files stay
-     *    readable by apps that read 4 (one that doesn't know "once" would ring every day).
-     * 6: notes ("note", and "seeNote" on a check-in that points to one) and comments. Written
-     *    only when the backup has either, so an app that reads 5 doesn't show a note as a
-     *    check-in.
-     */
-    const val VERSION = 6
-    private const val VERSION_WITH_TASKS = 5
-    private const val VERSION_WITHOUT_TASKS = 4
-    /** The oldest this version reads (3 has no typed answers, so nothing to convert). */
-    const val MIN_VERSION = 3
+class Backup(
+    private val store: Store,
+    private val comments: Comments,
+    private val media: MediaFiles,
+    private val alarms: Alarms,
+    private val clock: Clock = Clock.SYSTEM,
+) {
+    companion object {
+        const val FORMAT = "gist-backup"
+        /**
+         * 4: questions can take a typed answer (number or text), saved under "v".
+         * 5: one-time tasks ("task", and "doneAt" when done), "On a specific date" (days kind
+         *    "once" with a "date") and the pick-tasks step ("pickTasks"). Written only when the backup uses either, so other files stay
+         *    readable by apps that read 4 (one that doesn't know "once" would ring every day).
+         * 6: notes ("note", and "seeNote" on a check-in that points to one) and comments. Written
+         *    only when the backup has either, so an app that reads 5 doesn't show a note as a
+         *    check-in.
+         */
+        const val VERSION = 6
+        private const val VERSION_WITH_TASKS = 5
+        private const val VERSION_WITHOUT_TASKS = 4
+        /** The oldest this version reads (3 has no typed answers, so nothing to convert). */
+        const val MIN_VERSION = 3
+
+        /** Your check-in that the file's [c] would update or replace: same id, else same name. */
+        fun match(local: List<Checkin>, c: Checkin): Checkin? =
+            local.firstOrNull { it.id == c.id } ?: local.firstOrNull { it.name.equals(c.name, ignoreCase = true) }
+
+        private fun needsVersion5(c: Checkin): Boolean {
+            fun once(r: Repeat?) = r?.kind == Repeat.ONCE
+            return c.task || once(c.repeat) || c.times.any { once(it.days) } || c.events.any { once(it.days) } ||
+                c.steps.any { it.kind == Steps.PICK_TASKS }
+        }
+
+        private fun sortedByDay(entries: JSONObject): JSONObject {
+            val out = JSONObject()
+            entries.keys().asSequence().sorted().forEach { out.put(it, entries.get(it)) }
+            return out
+        }
+
+        private fun b64(bytes: ByteArray): String = java.util.Base64.getEncoder().encodeToString(bytes)
+
+        private fun unb64(s: String): ByteArray = try {
+            java.util.Base64.getDecoder().decode(s.filterNot { it.isWhitespace() })
+        } catch (e: IllegalArgumentException) {
+            throw IllegalArgumentException("The backup file is damaged (bad photo or video data).")
+        }
+    }
 
     class Media(val photos: List<ByteArray>, val video: ByteArray?, val voice: ByteArray? = null)
 
@@ -91,10 +124,9 @@ object Backup {
     data class ImportChoice(val checkinId: String, val mode: Mode, val withHistory: Boolean)
 
     /** Everything, with history. */
-    fun allChoices(context: Context): List<ExportChoice> = Store(context).checkins.map { ExportChoice(it.id, true) }
+    fun allChoices(): List<ExportChoice> = store.checkins.map { ExportChoice(it.id, true) }
 
-    fun export(context: Context, choices: List<ExportChoice> = allChoices(context)): String {
-        val store = Store(context)
+    fun export(choices: List<ExportChoice> = allChoices()): String {
         val chosen = choices.associateBy { it.checkinId }
         val checkins = store.checkins.filter { it.id in chosen }
         val entries = JSONObject()
@@ -108,41 +140,37 @@ object Backup {
         }
         val arr = JSONArray()
         checkins.forEach { arr.put(store.checkinToJson(it)) }
-        val comments = JSONObject()
-        val talk = Comments(context)
+        val commentsOut = JSONObject()
         for (c in checkins) {
             if (chosen[c.id]?.withHistory != true) continue
-            val list = talk.backup(talk.threadOf(c))
-            if (list.length() > 0) comments.put(c.id, list)
+            val list = comments.backup(comments.threadOf(c))
+            if (list.length() > 0) commentsOut.put(c.id, list)
         }
-        val media = JSONObject()
+        val mediaOut = JSONObject()
         for (c in checkins) {
             val m = JSONObject()
             val bg = c.background
             if (bg.kind == Background.PHOTO || bg.kind == Background.SLIDESHOW) {
                 val photos = JSONArray()
-                Backgrounds.photos(context, c.id).forEach { photos.put(b64(it.readBytes())) }
+                media.photos(c.id).forEach { photos.put(b64(it)) }
                 if (photos.length() > 0) m.put("photos", photos)
             }
-            if (bg.kind == Background.VIDEO) {
-                val f = Backgrounds.videoFile(context, c.id)
-                if (f.exists()) m.put("video", b64(f.readBytes()))
-            }
-            if (c.voice && Backgrounds.hasVoice(context, c.id)) m.put("voice", b64(Backgrounds.voiceFile(context, c.id).readBytes()))
-            if (m.length() > 0) media.put(c.id, m)
+            if (bg.kind == Background.VIDEO) media.video(c.id)?.let { m.put("video", b64(it)) }
+            if (c.voice) media.voice(c.id)?.takeIf { it.isNotEmpty() }?.let { m.put("voice", b64(it)) }
+            if (m.length() > 0) mediaOut.put(c.id, m)
         }
         val root = JSONObject()
             .put("format", FORMAT)
             .put("version", when {
-                comments.length() > 0 || checkins.any { it.note || it.seeNote != null } -> VERSION
+                commentsOut.length() > 0 || checkins.any { it.note || it.seeNote != null } -> VERSION
                 checkins.any { needsVersion5(it) } -> VERSION_WITH_TASKS
                 else -> VERSION_WITHOUT_TASKS
             })
-            .put("exportedAt", Instant.now().toString())
+            .put("exportedAt", Instant.ofEpochMilli(clock.now()).toString())
             .put("checkins", arr)
             .put("entries", sortedByDay(entries))
-            .put("media", media)
-            .apply { if (comments.length() > 0) put("comments", comments) }
+            .put("media", mediaOut)
+            .apply { if (commentsOut.length() > 0) put("comments", commentsOut) }
         return Yaml.dump(
             root,
             header = "Gist backup. Import it with Settings → Import backup… (you choose what to bring in).\n" +
@@ -150,14 +178,8 @@ object Backup {
         )
     }
 
-    private fun needsVersion5(c: Checkin): Boolean {
-        fun once(r: Repeat?) = r?.kind == Repeat.ONCE
-        return c.task || once(c.repeat) || c.times.any { once(it.days) } || c.events.any { once(it.days) } ||
-            c.steps.any { it.kind == Steps.PICK_TASKS }
-    }
-
     /** Reads and checks a backup without changing anything. Throws with a readable message. */
-    fun parse(context: Context, text: String): Contents {
+    fun parse(text: String): Contents {
         val root = Yaml.toJson(Yaml.load(text)) as? JSONObject
             ?: throw IllegalArgumentException("This isn't a Gist backup file.")
         if (root.optString("format") != FORMAT) {
@@ -170,7 +192,6 @@ object Backup {
         if (version < MIN_VERSION) {
             throw IllegalArgumentException("This backup is from an older version of Gist that this one can't read.")
         }
-        val store = Store(context)
         try {
             val arr = root.getJSONArray("checkins")
             val checkins = (0 until arr.length()).map { store.checkinFromJson(arr.getJSONObject(it)) }
@@ -203,13 +224,8 @@ object Backup {
         }
     }
 
-    /** Your check-in that the file's [c] would update or replace: same id, else same name. */
-    fun match(local: List<Checkin>, c: Checkin): Checkin? =
-        local.firstOrNull { it.id == c.id } ?: local.firstOrNull { it.name.equals(c.name, ignoreCase = true) }
-
     /** Applies [choices] to this phone and re-arms the affected alarms. Returns the check-ins it wrote. */
-    fun import(context: Context, contents: Contents, choices: List<ImportChoice>): List<Checkin> {
-        val store = Store(context)
+    fun import(contents: Contents, choices: List<ImportChoice>): List<Checkin> {
         val written = mutableListOf<Checkin>()
         val ids = mutableMapOf<String, String>() // the file's id → the one it got here
         for (choice in choices) {
@@ -230,21 +246,19 @@ object Backup {
                 }
                 Mode.UPDATE, Mode.REPLACE -> {
                     val keep = local!!
-                    AlarmScheduler.cancel(context, keep.id)
+                    alarms.cancel(keep.id)
                     src.copy(id = keep.id).also { n -> store.checkins = list.map { if (it.id == keep.id) n else it } }
                 }
             }
             // Media follows the file's settings.
-            Backgrounds.delete(context, target.id)
+            media.delete(target.id)
             contents.media[src.id]?.let { m ->
-                m.photos.take(Backgrounds.MAX_PHOTOS).forEachIndexed { i, bytes ->
-                    Backgrounds.photoFile(context, target.id, i).writeBytes(bytes)
-                }
-                m.video?.let { Backgrounds.videoFile(context, target.id).writeBytes(it) }
-                m.voice?.let { Backgrounds.voiceFile(context, target.id).writeBytes(it) }
+                m.photos.take(Background.MAX_PHOTOS).forEachIndexed { i, bytes -> media.putPhoto(target.id, i, bytes) }
+                m.video?.let { media.putVideo(target.id, it) }
+                m.voice?.let { media.putVoice(target.id, it) }
             }
             var final = target
-            if (target.background.hasMedia && !Backgrounds.ready(context, target.id, target.background)) {
+            if (target.background.hasMedia && !media.ready(target.id, target.background)) {
                 final = target.copy(background = target.background.copy(kind = Background.NONE))
                 store.updateCheckin(target.id) { final }
             }
@@ -254,11 +268,10 @@ object Backup {
                 else -> if (choice.withHistory) store.putHistory(target.id, history, merge = false)
             }
             if (choice.withHistory) contents.comments[src.id]?.let { list ->
-                val talk = Comments(context)
-                val thread = talk.threadOf(final)
-                talk.restore(thread, list, keepIds = thread == talk.threadOf(src))
+                val thread = comments.threadOf(final)
+                comments.restore(thread, list, keepIds = thread == comments.threadOf(src))
             }
-            AlarmScheduler.schedule(context, final)
+            alarms.schedule(final)
             written += final
             ids[src.id] = final.id
         }
@@ -270,18 +283,35 @@ object Backup {
         store.prunePending()
         return result
     }
+}
 
-    private fun sortedByDay(entries: JSONObject): JSONObject {
-        val out = JSONObject()
-        entries.keys().asSequence().sorted().forEach { out.put(it, entries.get(it)) }
-        return out
+/**
+ * A check-in's photos, video and voice clip, as the app keeps them (on Android, files in the
+ * profile's own storage: Backgrounds). Backups read and write them through this.
+ */
+interface MediaFiles {
+    /** The photos, in order. */
+    fun photos(checkinId: String): List<ByteArray>
+    fun video(checkinId: String): ByteArray?
+    fun voice(checkinId: String): ByteArray?
+    fun hasPhotos(checkinId: String): Boolean = photos(checkinId).isNotEmpty()
+    fun hasVideo(checkinId: String): Boolean = video(checkinId) != null
+    fun putPhoto(checkinId: String, index: Int, bytes: ByteArray)
+    fun putVideo(checkinId: String, bytes: ByteArray)
+    fun putVoice(checkinId: String, bytes: ByteArray)
+    /** Removes all of [checkinId]'s media. */
+    fun delete(checkinId: String)
+
+    /** Whether [checkinId] has the media [bg] shows. */
+    fun ready(checkinId: String, bg: Background): Boolean = when (bg.kind) {
+        Background.PHOTO, Background.SLIDESHOW -> hasPhotos(checkinId)
+        Background.VIDEO -> hasVideo(checkinId)
+        else -> false
     }
+}
 
-    private fun b64(bytes: ByteArray) = Base64.encodeToString(bytes, Base64.NO_WRAP)
-
-    private fun unb64(s: String): ByteArray = try {
-        Base64.decode(s, Base64.DEFAULT)
-    } catch (e: IllegalArgumentException) {
-        throw IllegalArgumentException("The backup file is damaged (bad photo or video data).")
-    }
+/** The phone's alarms for check-ins (on Android, AlarmScheduler): armed for a check-in's next times, or cancelled. */
+interface Alarms {
+    fun schedule(c: Checkin)
+    fun cancel(checkinId: String)
 }

@@ -274,14 +274,14 @@ class Connections(
         val mine = apply(l, got) ?: items
         // Comments: on what they share, and on yours shared with them.
         val comments = Comments(context)
-        comments.takeLinkItems(l, got, mine)?.let { Notif.showComments(context, it) }
+        comments.takeLinkItems(l.id, got, mine)?.let { Notif.showComments(context, it) }
         // Publish: what you share with them now (and the tasks of theirs you've done), compared
         // with what you last sent.
         val now = mine.filter { l.id in it.sharedWith && !it.isLinked }.associate { it.id to shareJson(it, l) }.toMutableMap()
         doneForThem(l, mine).takeIf { it.isNotEmpty() }?.let { done ->
             now[DONE_KEY] = JSONObject().apply { done.forEach { (id, at) -> put(id, at) } }.toString()
         }
-        now.putAll(comments.linkItems(l, mine))
+        now.putAll(comments.linkItems(l.id, mine))
         // Your profile's picture, for their card of you.
         ProfilePicture.shared(context)?.let { now[PICTURE_KEY] = JSONObject().put("jpg", java.util.Base64.getEncoder().encodeToString(it)).toString() }
         val (set, removed) = LinkProtocol.diff(l.sent, now)

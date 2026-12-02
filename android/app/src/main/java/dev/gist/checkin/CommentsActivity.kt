@@ -44,7 +44,7 @@ class CommentsActivity : BaseActivity() {
         val comments = Comments(this)
         comments.markSeen(thread)
         Notif.clearComments(this, thread)
-        val on = comments.titleOf(thread) ?: intent.getStringExtra(EXTRA_TITLE).orEmpty()
+        val on = commentTitle(this, thread) ?: intent.getStringExtra(EXTRA_TITLE).orEmpty()
 
         val col = column()
         col.add(header("Comments", on.ifBlank { null }))
