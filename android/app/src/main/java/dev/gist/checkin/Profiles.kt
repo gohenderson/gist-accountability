@@ -27,7 +27,6 @@ object Profiles {
     const val DEFAULT = GistDb.DEFAULT_PROFILE
 
     const val DEFAULT_NAME = GistDb.DEFAULT_PROFILE_NAME
-    private const val K_CURRENT = "currentProfile"
 
     /**
      * The names each profile keeps settings and sync bookkeeping under ([prefs]); before the
@@ -35,76 +34,46 @@ object Profiles {
      */
     val PREF_NAMES = listOf(Store.PREFS, Connections.PREFS, Devices.PREFS, GistFolder.PREFS, LocationTriggers.PREFS)
 
-    data class Profile(val id: String, val name: String)
+    private fun db(context: Context) = Db.get(context).core
 
-    /** Every profile, the first one first. */
-    fun all(context: Context): List<Profile> {
-        val list = Db.get(context).read.query("profile", arrayOf("id", "name"), null, null, null, null, "position, rowid")
-            .rows { Profile(it.str("id"), it.str("name")) }
-        return if (list.none { it.id == DEFAULT }) listOf(Profile(DEFAULT, DEFAULT_NAME)) + list else list
-    }
+    /** Every profile, the first one first ([ProfileList], in the core). */
+    fun all(context: Context): List<Profile> = ProfileList.all(db(context))
 
-    fun name(context: Context, id: String): String = all(context).firstOrNull { it.id == id }?.name ?: DEFAULT_NAME
+    fun name(context: Context, id: String): String = ProfileList.name(db(context), id)
 
     /** The profile you're looking at. */
-    fun current(context: Context): String {
-        val id = Db.get(context).state(K_CURRENT) ?: return DEFAULT
-        return if (all(context).any { it.id == id }) id else DEFAULT
-    }
+    fun current(context: Context): String = ProfileList.current(db(context))
 
-    fun setCurrent(context: Context, id: String) {
-        if (all(context).any { it.id == id }) Db.get(context).tx { setCurrentIn(it, id) }
-    }
+    fun setCurrent(context: Context, id: String) = ProfileList.setCurrent(db(context), id)
 
     internal fun setCurrentIn(w: SQLiteDatabase, id: String) {
         w.insertWithOnConflict("app_state", null, ContentValues().apply {
-            put("key", K_CURRENT)
+            put("key", ProfileList.K_CURRENT)
             put("value", id)
         }, SQLiteDatabase.CONFLICT_REPLACE)
     }
 
     /** More than one profile (so it's worth saying which one something is from). */
-    fun several(context: Context): Boolean = all(context).size > 1
+    fun several(context: Context): Boolean = ProfileList.several(db(context))
 
     /** A new, empty profile called [name]. */
-    fun add(context: Context, name: String): Profile {
-        val p = Profile(Store.newId() + Store.newId(), name.trim().ifEmpty { "Profile" })
-        Db.get(context).tx { w ->
-            val position = w.compileStatement("SELECT COALESCE(MAX(position), 0) + 1 FROM profile").simpleQueryForLong()
-            w.insertOrThrow("profile", null, ContentValues().apply {
-                put("id", p.id)
-                put("name", p.name)
-                put("position", position)
-            })
-        }
-        Store(scoped(context, p.id)).checkins = emptyList() // empty: not the first-run examples
-        return p
-    }
+    fun add(context: Context, name: String): Profile = ProfileList.add(db(context), name)
 
-    fun rename(context: Context, id: String, name: String) {
-        val n = name.trim().ifEmpty { return }
-        Db.get(context).tx { w ->
-            val v = ContentValues().apply { put("name", n) }
-            if (w.update("profile", v, "id = ?", arrayOf(id)) == 0 && id == DEFAULT) {
-                w.insert("profile", null, v.apply { put("id", DEFAULT); put("position", 0) })
-            }
-        }
-    }
+    fun rename(context: Context, id: String, name: String) = ProfileList.rename(db(context), id, name)
 
     /**
      * Deletes profile [id] (not the first, not the one you're on): its alarms and place
      * watches go, then everything it kept.
      */
     fun remove(context: Context, id: String): Boolean {
-        if (id == DEFAULT || id == current(context) || all(context).none { it.id == id }) return false
+        if (!ProfileList.canRemove(db(context), id)) return false
         val ctx = scoped(context, id)
-        val store = Store(ctx)
-        store.checkins.forEach {
+        Store(ctx).checkins.forEach {
             AlarmScheduler.cancel(ctx, it.id)
             LocationTriggers.remove(ctx, it.id)
             Notif.clearQuiet(ctx, it.id)
         }
-        Db.get(context).deleteProfile(id)
+        ProfileList.remove(db(context), id)
         File(context.applicationContext.filesDir, "profiles/$id").deleteRecursively()
         return true
     }
@@ -154,10 +123,7 @@ object Profiles {
      * The profile with an alarm waiting to be answered on the alarm screen: the one [first]
      * if it has one, else the one you're on, else any. Null when none has.
      */
-    fun withAlarm(context: Context, first: String? = null): String? {
-        val order = listOfNotNull(first, current(context)) + all(context).map { it.id }
-        return order.distinct().firstOrNull { Store(scoped(context, it)).alarmPending.isNotEmpty() }
-    }
+    fun withAlarm(context: Context, first: String? = null): String? = ProfileList.withAlarm(db(context), first)
 
     /** Sets every profile's alarms (after a reboot, say). */
     fun scheduleAll(context: Context) = contexts(context).forEach { AlarmScheduler.scheduleAll(it) }
