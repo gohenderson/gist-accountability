@@ -12,6 +12,11 @@ import java.time.ZoneId
  * AlarmReceiver and SoftAlarm call this.
  */
 class Ringing(private val store: Store, private val clock: Clock = Clock.SYSTEM) {
+    companion object {
+        /** A "N minutes into a run" milestone of [c] (its run trigger [index]): rings once per run. */
+        fun milestoneKey(c: Checkin, index: Int, t: Trigger) = "${c.id}:$index:${t.minRunMinutes}"
+    }
+
     /** What a fired alarm comes to. */
     sealed class Fired {
         /** Its check-in was deleted since it was armed: nothing. */
@@ -120,6 +125,55 @@ class Ringing(private val store: Store, private val clock: Clock = Clock.SYSTEM)
         if (done.isEmpty()) return
         done.forEach { store.removePending(it) }
         store.prunePending()
+    }
+
+    // ------------------------------------------------------------ places and runs
+
+    /** Has [c] rung, or been done, on [day] (skips don't count), or is it waiting now? For "at most once a day". */
+    fun rangToday(c: Checkin, day: String): Boolean =
+        store.results(day, c.id).values.any { it.status != SlotResult.SKIPPED } ||
+            store.pending.any { it.checkinId == c.id && !it.practice }
+
+    /** The day and time ("HH:mm") a ring set off by a place or a run at [now] is for. */
+    fun eventSlot(c: Checkin, now: LocalDateTime = now()): Pair<String, String> =
+        Days.forAlarmNow(c.aboutYesterday, now) to String.format(java.util.Locale.ROOT, "%02d:%02d", now.hour, now.minute)
+
+    /**
+     * You went into ([entering]) or out of the place of check-in [id]'s place trigger [index]:
+     * the check-in, if that rings it now (its days, its window, once a day).
+     */
+    fun placeCrossed(id: String, index: Int, entering: Boolean, now: LocalDateTime = now()): Checkin? {
+        val c = store.checkin(id) ?: return null
+        val t = c.placeEvents.getOrNull(index) ?: return null
+        val rang = rangToday(c, Days.forAlarmNow(c.aboutYesterday, now))
+        return c.takeIf { Trigger.placeEventRings(c, t, entering, now, rang) }
+    }
+
+    /** A run started ([finishedMinutes] null) or finished: the check-ins it rings. */
+    fun runEvent(finishedMinutes: Int?, now: LocalDateTime = now()): List<Checkin> =
+        store.checkins.filter { c ->
+            c.runEvents.isNotEmpty() && run {
+                val rang = rangToday(c, Days.forAlarmNow(c.aboutYesterday, now))
+                c.runEvents.any { Trigger.runEventRings(c, it, finishedMinutes, now, rang) }
+            }
+        }
+
+    /**
+     * The run has lasted [minutes]: the check-ins a "N minutes into a run" trigger rings now,
+     * each milestone once per run: its key ([keyPrefix] + [milestoneKey]) goes into [fired],
+     * which the caller clears when a run starts.
+     */
+    fun runProgress(minutes: Int, fired: MutableSet<String>, keyPrefix: String = "", now: LocalDateTime = now()): List<Checkin> {
+        val out = mutableListOf<Checkin>()
+        for (c in store.checkins) {
+            c.runEvents.forEachIndexed { i, t ->
+                if (t.kind != Trigger.RUN_FOR || minutes < t.minRunMinutes.coerceAtLeast(1)) return@forEachIndexed
+                if (!fired.add(keyPrefix + milestoneKey(c, i, t))) return@forEachIndexed // once per run
+                val rang = rangToday(c, Days.forAlarmNow(c.aboutYesterday, now))
+                if (Trigger.runProgressRings(c, t, minutes, now, rang)) out += c
+            }
+        }
+        return out
     }
 
     private fun now(): LocalDateTime = Instant.ofEpochMilli(clock.now()).atZone(ZoneId.systemDefault()).toLocalDateTime()

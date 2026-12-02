@@ -15,7 +15,6 @@ import android.os.CancellationSignal
 import android.os.Handler
 import android.os.Looper
 import java.time.LocalDateTime
-import java.time.format.DateTimeFormatter
 
 /**
  * Place triggers, using Android's own location service (no Google Play services, no
@@ -168,9 +167,7 @@ object LocationTriggers {
      * location event alone may not.
      */
     fun ringNow(context: Context, c: Checkin) {
-        val now = LocalDateTime.now()
-        val time = now.format(DateTimeFormatter.ofPattern("HH:mm"))
-        val day = Days.forAlarmNow(c.aboutYesterday, now)
+        val (day, time) = Ringing(Store(context)).eventSlot(c, LocalDateTime.now())
         val intent = Intent(context, AlarmReceiver::class.java)
             .putExtra(AlarmScheduler.EXTRA_CHECKIN, c.id)
             .putExtra(AlarmScheduler.EXTRA_TIME, time)
@@ -199,13 +196,9 @@ class ProximityReceiver : BroadcastReceiver() {
         if (!intent.hasExtra(LocationManager.KEY_PROXIMITY_ENTERING)) return
         val entering = intent.getBooleanExtra(LocationManager.KEY_PROXIMITY_ENTERING, false)
         val store = Store(context)
-        val c = store.checkin(id) ?: run { LocationTriggers.remove(context, id); return }
+        if (store.checkin(id) == null) { LocationTriggers.remove(context, id); return }
         if (LocationTriggers.settling(context, id)) return
-        val t = c.placeEvents.getOrNull(intent.getIntExtra(LocationTriggers.EXTRA_INDEX, 0)) ?: return
-        val now = LocalDateTime.now()
-        val day = Days.forAlarmNow(c.aboutYesterday, now)
-        val rangToday = store.results(day, id).values.any { it.status != SlotResult.SKIPPED } ||
-            store.pending.any { it.checkinId == id && !it.practice }
-        if (Trigger.placeEventRings(c, t, entering, now, rangToday)) LocationTriggers.ringNow(context, c)
+        Ringing(store).placeCrossed(id, intent.getIntExtra(LocationTriggers.EXTRA_INDEX, 0), entering, LocalDateTime.now())
+            ?.let { LocationTriggers.ringNow(context, it) }
     }
 }
