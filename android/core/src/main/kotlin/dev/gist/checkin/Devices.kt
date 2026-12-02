@@ -1,7 +1,7 @@
 package dev.gist.checkin
 
-import android.content.Context
 import org.json.JSONObject
+import java.io.File
 import java.util.Base64
 
 /**
@@ -28,11 +28,18 @@ import java.util.Base64
  * home like any change; another device can take a connection over.
  */
 class Devices(
-    private val context: Context,
-    /** Opens the folder (tests use plain folders). */
-    private val openFolder: (String) -> LinkFolder = { LinkFolder.open(context, it) },
+    private val db: GistDb,
+    private val profile: String,
+    /** Opens the folder (Android: LinkFolder.open; tests use plain folders). */
+    private val openFolder: (String) -> LinkFolder,
+    private val host: Host,
+    private val clock: Clock = Clock.SYSTEM,
 ) {
-    private val prefs = Profiles.prefs(context, PREFS)
+    private val prefs = db.prefs(profile, PREFS)
+    private val store: Store get() = Store(db, profile, clock)
+    private val links: Connections get() = Connections(db, profile, openFolder, host, clock)
+    private val comments: Comments get() = Comments(db, profile, { links.myName.ifEmpty { name } }, clock)
+    private fun media() = DeviceMedia(host.mediaDir(), prefs, epoch)
     private val b64 = Base64.getEncoder()
     private val unb64 = Base64.getDecoder()
 
@@ -52,7 +59,7 @@ class Devices(
 
     /** This device's name, as your other devices list it. */
     var name: String
-        get() = prefs.getString(K_NAME, null) ?: android.os.Build.MODEL ?: "This device"
+        get() = prefs.getString(K_NAME, null) ?: host.model().ifEmpty { "This device" }
         set(v) { prefs.edit().putString(K_NAME, v.trim().ifEmpty { null }).commit() }
 
     /** Whether you've named this device (else it goes by the phone's model). */
@@ -113,7 +120,7 @@ class Devices(
         val key = ByteArray(32).also { java.security.SecureRandom().nextBytes(it) }
         f.write(MARKER, JSONObject().put("format", FORMAT).put("version", 1).put("group", id).toString(2).toByteArray())
         start(folder, id, pub, priv, key)
-        Store(context).stampForSync() // the devices that join take this one's order and settings
+        store.stampForSync() // the devices that join take this one's order and settings
         LinkProtocol.writeHello(f, LinkHello(side, name, pub))
     }
 
@@ -121,7 +128,7 @@ class Devices(
      * An invite (QR code or text code) for another device to join with, from this one (it has
      * to be ready): a new one if there's none or it ran out. Used once, within 15 minutes.
      */
-    fun invitation(now: Long = System.currentTimeMillis()): Pair<LinkInvite, Long>? {
+    fun invitation(now: Long = clock.now()): Pair<LinkInvite, Long>? {
         val pub = publicKey ?: return null
         if (!ready) return null
         var token = prefs.getString(K_INV_TOKEN, null)
@@ -135,7 +142,7 @@ class Devices(
     }
 
     /** The invite shown now, if it's still open (without making one). */
-    fun openInvitation(now: Long = System.currentTimeMillis()): LinkInvite? {
+    fun openInvitation(now: Long = clock.now()): LinkInvite? {
         val pub = publicKey ?: return null
         val token = prefs.getString(K_INV_TOKEN, null) ?: return null
         if (prefs.getLong(K_INV_EXPIRES, 0) < now) return null
@@ -154,7 +161,7 @@ class Devices(
      * Joins your devices in [folder] with [invite] from one of them; ready once that device
      * lets this one in (only it is trusted to hand over the key).
      */
-    fun join(folder: String, invite: LinkInvite, now: Long = System.currentTimeMillis()): JoinProblem? {
+    fun join(folder: String, invite: LinkInvite, now: Long = clock.now()): JoinProblem? {
         val f = openFolder(folder)
         val id = groupOf(f) ?: return JoinProblem.NOT_DEVICES
         val inviter = LinkProtocol.sides(f, side).mapNotNull { LinkProtocol.hello(f, it) }
@@ -171,7 +178,7 @@ class Devices(
         prefs.edit().putString(K_FOLDER, folder).putString(K_GROUP, id).putString(K_PUB, pub).putString(K_PRIV, priv)
             .putString(K_KEY, key?.let { b64.encodeToString(it) }).putInt(K_SENT_SEQ, 0).remove(K_SENT).remove(K_GOT)
             .apply { DeviceMedia.KEYS.forEach { remove(it) } }.commit()
-        Store(context).tracking = true
+        store.tracking = true
     }
 
     /**
@@ -183,9 +190,9 @@ class Devices(
             try { removeFiles(openFolder(loc), side) } catch (e: Exception) { }
         }
         prefs.edit().clear().commit()
-        Store(context).tracking = false
+        store.tracking = false
         // Connections kept on your other devices: this one won't hear about them any more.
-        Connections(context).keepRemoteOnlyFrom(emptySet())
+        links.keepRemoteOnlyFrom(emptySet())
     }
 
     private fun removeFiles(f: LinkFolder, s: String) {
@@ -295,10 +302,6 @@ class Devices(
     }
 
     /**
-     * Brings this device and the folder up to date: takes in the others' changes, then
-     * publishes everything here. True when anything here changed.
-     */
-    /**
      * The invite shown here, if someone turned it down ("not this one", proved with its code, in
      * My devices): withdrawn. Checked before every sync, so nobody is let in with it after.
      */
@@ -311,6 +314,10 @@ class Devices(
         return true
     }
 
+    /**
+     * Brings this device and the folder up to date: takes in the others' changes, then
+     * publishes everything here. True when anything here changed.
+     */
     fun sync(): Boolean {
         runCatching { withdrawDeclined() }
         val loc = folder ?: return false
@@ -322,8 +329,7 @@ class Devices(
         // (everything stays here); it can connect to the new one's code.
         if (groupOf(f).let { it != null && it != id }) {
             leave()
-            val auto = EasyConnect.folderId(id)
-            if (EasyConnect.isAuto(context, auto)) EasyConnect.unshareAfterSending(context, auto)
+            host.leftDevices(id)
             return true
         }
         LinkProtocol.rename(f, side, name, pub)
@@ -358,7 +364,7 @@ class Devices(
             break
         }
         // Take in theirs.
-        val media = DeviceMedia(context, prefs, epoch)
+        val media = media()
         val got = gotSeqs().toMutableMap()
         var changed = false
         for (s in others) {
@@ -370,10 +376,10 @@ class Devices(
         }
         prefs.edit().putString(K_GOT, JSONObject(got as Map<*, *>).toString()).commit()
         // Connections kept on a device that's left or been removed: nobody can remove them now.
-        if (Connections(context).keepRemoteOnlyFrom(others.toSet())) changed = true
+        if (links.keepRemoteOnlyFrom(others.toSet())) changed = true
         // Their photos, videos and clips (once the files are there); then put up any of ours.
         if (media.takeWaiting(f, id, key)) changed = true
-        media.refresh(Store(context).checkins.map { it.id })
+        media.refresh(store.checkins.map { it.id }, clock.now())
         media.upload(f, side, id, key)
         // Publish everything here (only what changed since last time).
         val now = everything()
@@ -410,7 +416,7 @@ class Devices(
 
     /** Everything this device has, as items. */
     private fun everything(): Map<String, String> {
-        val store = Store(context)
+        val store = this.store
         val out = LinkedHashMap<String, String>()
         store.checkins.forEach { out["c:${it.id}"] = store.checkinToJson(it).toString() }
         store.deleted.forEach { (id, at) -> out["d:$id"] = JSONObject().put("at", at).toString() }
@@ -420,12 +426,12 @@ class Devices(
             out[ORDER] = JSONObject().put("ids", org.json.JSONArray(store.checkins.map { it.id })).put("at", store.orderAt).toString()
         }
         store.syncedSettings().forEach { (k, v) -> out["s:$k"] = JSONObject().put("v", v.first).put("at", v.second).toString() }
-        out.putAll(DeviceMedia(context, prefs, epoch).items())
-        out.putAll(Comments(context).deviceItems())
-        out.putAll(Connections(context).deviceItems(side, name))
-        val pictureAt = ProfilePicture.changedAt(context, Profiles.of(context))
+        out.putAll(media().items())
+        out.putAll(comments.deviceItems())
+        out.putAll(links.deviceItems(side, name))
+        val pictureAt = host.pictureChangedAt()
         if (pictureAt > 0) {
-            val jpeg = ProfilePicture.shared(context)
+            val jpeg = host.sharedPicture()
             out[PICTURE] = JSONObject().put("jpg", jpeg?.let { b64.encodeToString(it) } ?: "").put("at", pictureAt).toString()
         }
         return out
@@ -433,7 +439,7 @@ class Devices(
 
     /** Takes in another device's [items]. True when anything here changed. */
     private fun merge(items: Map<String, String>): Boolean {
-        val store = Store(context)
+        val store = this.store
         val before = store.checkins
         var list = before.toMutableList()
         val deleted = store.deleted.toMutableMap()
@@ -462,13 +468,13 @@ class Devices(
         }
         var changed = false
         // Connections kept on your other devices (or taken over from this one).
-        if (Connections(context).takeDeviceItems(items, side)) changed = true
+        if (links.takeDeviceItems(items, side)) changed = true
         // The profile's picture: the later change wins (an empty one was removed).
         val picture = items[PICTURE]?.let { runCatching { JSONObject(it) }.getOrNull() }
         if (picture != null) {
             val text = picture.optString("jpg")
             val jpeg = if (text.isEmpty()) null else runCatching { unb64.decode(text) }.getOrNull()
-            if ((text.isEmpty() || jpeg != null) && ProfilePicture.take(context, jpeg, picture.optLong("at", 0))) changed = true
+            if ((text.isEmpty() || jpeg != null) && host.takePicture(jpeg, picture.optLong("at", 0))) changed = true
         }
         // Settings: the later change of each wins.
         items.filterKeys { it.startsWith("s:") }.forEach { (k, json) ->
@@ -481,16 +487,16 @@ class Devices(
             changed = true
             // Deleted elsewhere: no more alarms (or place watches), photos or clips for them here.
             (before.map { it.id } - list.map { it.id }.toSet()).forEach {
-                AlarmScheduler.cancel(context, it)
-                Backgrounds.delete(context, it)
+                host.alarms.cancel(it)
+                File(host.mediaDir(), it).deleteRecursively()
             }
-            AlarmScheduler.scheduleAll(context)
+            list.forEach { host.alarms.schedule(it) }
         }
         if (takeOrder) store.orderAt = orderAt // theirs, not the time it was taken in here
         // Comments: the later change of each wins (after deletions, which take theirs with them).
-        Comments(context).takeDeviceItems(items)?.let { news ->
+        comments.takeDeviceItems(items)?.let { news ->
             changed = true
-            Notif.showComments(context, news)
+            host.showComments(news)
         }
         // Answers: an answer beats "rang"; between answers, the later wins.
         val entries = store.entriesJson()
@@ -519,7 +525,10 @@ class Devices(
         }
         // Answered elsewhere: stop waiting (and ringing) for it here.
         val waiting = store.pending.filter { p -> !p.practice && closed.any { it.checkinId == p.checkinId && it.day == p.day && it.time == p.time } }
-        SoftAlarm.closedElsewhere(context, waiting)
+        if (waiting.isNotEmpty()) {
+            waiting.forEach { store.removePending(it) }
+            host.answeredElsewhere(waiting)
+        }
         return changed
     }
 
@@ -553,7 +562,8 @@ class Devices(
         private const val K_REMOVED = "removed"
         private const val K_REPUBLISH = "republish"
         private const val K_KEY_REMOVED = "keyRemoved"
-        private val SYNC = Any()
+        /** Held while syncing, so two syncs never run at once. */
+        val SYNC = Any()
 
         private const val ORDER = "o:list"
         /** The profile's picture, "p:picture": {"jpg": base64 JPEG, or "" when removed, "at"}. */
@@ -565,36 +575,17 @@ class Devices(
             Base64.getDecoder().decode(JSONObject(String(bytes)).getString("key"))
         } catch (e: Exception) { null }
 
-        /** The group id of a devices folder, or null. */
-
         /** The devices (their names) still syncing in a My devices [folder] this device isn't in. */
         fun othersIn(folder: LinkFolder): List<String> =
             LinkProtocol.sides(folder, "").mapNotNull { LinkProtocol.hello(folder, it)?.name?.ifEmpty { "A device" } }
 
+        /** The group id of a devices folder, or null. */
         fun groupOf(folder: LinkFolder): String? = folder.read(MARKER)?.let {
             try {
                 JSONObject(String(it)).takeIf { o -> o.optString("format") == FORMAT }?.optString("group")?.ifEmpty { null }
             } catch (e: Exception) {
                 null
             }
-        }
-
-        /** Syncs your devices now, on this thread (the background service). True when anything changed. */
-        fun syncNow(context: android.content.Context): Boolean {
-            val devices = Devices(context)
-            if (devices.folder == null) return false
-            // A folder it can't reach (deleted, access gone): nothing to do yet.
-            return try { synchronized(SYNC) { devices.sync() } } catch (e: Exception) { false }
-        }
-
-        /** Syncs your devices off the main thread; then [then] on it when anything here changed. */
-        fun syncInBackground(activity: android.app.Activity, then: () -> Unit = {}) {
-            val devices = Devices(Profiles.scoped(activity, Profiles.of(activity)))
-            if (devices.folder == null) return
-            Thread {
-                val changed = try { synchronized(SYNC) { devices.sync() } } catch (e: Exception) { false }
-                if (changed) activity.runOnUiThread { if (!activity.isFinishing) then() }
-            }.start()
         }
     }
 }

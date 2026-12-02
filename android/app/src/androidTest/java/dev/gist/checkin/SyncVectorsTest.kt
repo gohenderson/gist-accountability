@@ -15,9 +15,9 @@ import java.util.Base64
 
 /**
  * The shared sync test files (repo root shared/sync, made by make_vectors.py), the same ones
- * the iPhone app's SyncVectorsTests checks: keys, encryption, invite codes and a sample
- * folder, so an iPhone and an Android phone read and write the same sync files. Here: your
- * devices' folder and automatic codes; the rest is tested on the JVM (core's SyncVectorsTest).
+ * the iPhone app's SyncVectorsTests checks. Here: automatic connections' codes; keys,
+ * encryption, invites, previews and the sample folders are tested on the JVM (core's
+ * SyncVectorsTest).
  */
 @RunWith(AndroidJUnit4::class)
 class SyncVectorsTest {
@@ -32,57 +32,6 @@ class SyncVectorsTest {
     }
 
     private fun hex(h: String) = ByteArray(h.length / 2) { h.substring(it * 2, it * 2 + 2).toInt(16).toByte() }
-
-    /** The sample folder, copied out of the test's assets. */
-    private fun folder(name: String = "folder"): File {
-        val dir = File(InstrumentationRegistry.getInstrumentation().targetContext.cacheDir, "sync-${System.nanoTime()}")
-        fun copy(asset: String, to: File) {
-            val names = assets.list(asset) ?: emptyArray()
-            if (names.isEmpty()) {
-                to.parentFile?.mkdirs()
-                assets.open(asset).use { input -> to.outputStream().use { input.copyTo(it) } }
-            } else {
-                names.forEach { copy("$asset/$it", File(to, it)) }
-            }
-        }
-        copy(name, dir)
-        return dir
-    }
-
-    private fun obj(path: String): JSONObject = path.split(".").fold(v) { o, k -> o.getJSONObject(k) }
-
-    @Test
-    fun readsAMyDevicesFolderTheIPhoneWouldWrite() {
-        val dir = folder("devices")
-        try {
-            val f = FileFolder(dir)
-            val group = s("devices.group")
-            assertEquals(group, Devices.groupOf(f))
-            val inv = LinkInvite('d', hex(s("devices.invite.fingerprintHex")), hex(s("devices.invite.tokenHex")))
-            assertEquals(s("devices.invite.code"), inv.code)
-            assertEquals(s("devices.invite.qr"), inv.qr)
-            assertArrayEquals(inv.fingerprint, LinkInvites.fingerprint(s("a.public")))
-            val b = LinkProtocol.hello(f, "sideb")!!
-            assertEquals(s("devices.proof"), b.proof)
-            assertTrue(LinkInvites.proves(b, inv.token, group, Long.MAX_VALUE))
-            // A let B in: the group key, sealed for B.
-            val pair = LinkCrypto.sharedKey(s("b.private"), s("a.public"), group)
-            val name = "from-sidea/key-sideb.gist"
-            val body = JSONObject(String(LinkCrypto.open(pair, "$group/$name", f.read(name)!!)!!))
-            assertArrayEquals(hex(s("devices.groupKeyHex")), Base64.getDecoder().decode(body.getString("key")))
-            assertEquals(0, body.getInt("epoch"))
-            val (seq, items) = LinkProtocol.receive(f, group, "sidea", hex(s("devices.groupKeyHex")), 0, emptyMap())
-            assertEquals(1, seq)
-            val expected = obj("devices.items")
-            assertEquals(expected.keys().asSequence().toSet(), items.keys)
-            items.forEach { (id, json) -> assertEquals(expected.getJSONObject(id).toString(), JSONObject(json).toString()) }
-            // A's preview for whoever has the code.
-            assertEquals(s("preview.device"), Handshake.preview(f, inv.token)!!.device)
-            assertNull("another code's", Handshake.preview(f, hex(s("invite.tokenHex"))))
-        } finally {
-            dir.deleteRecursively()
-        }
-    }
 
     @Test
     fun automaticCodes() {

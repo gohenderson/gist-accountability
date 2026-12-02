@@ -97,19 +97,22 @@ How Gist is put together, for anyone reading or changing the code. To build it, 
 - **Logic is kept testable, in its own module.** `android/core` is plain Kotlin with no
   Android in it: the models, scheduling (`AlarmPlan`), triggers, run detection, scores,
   grouping, repeat rules, steps, the library, text, the YAML format, the database and
-  `Store`, comments, backups, and connections (the sync folder protocol, keys and invites). Its tests run on the JVM in seconds (`:core:test`), the database ones on a
+  `Store`, comments, backups, connections (the sync folder protocol, keys and invites) and
+  your devices (with their media). Its tests run on the JVM in seconds (`:core:test`), the database ones on a
   desktop SQLite; the app uses it like a library, in the same package.
   - **The platform comes in through small interfaces** (`Sql.kt`, `Backup.kt`): `Sql` (the
     database: Android's SQLite on the phone, through `Db`), `Prefs` (typed settings;
     Android's code reads them as `SharedPreferences` through `SharedPrefs`), `Clock` (now,
     which the tests set), `MediaFiles` (a check-in's photos, video and clip:
     `BackgroundFiles`) and `Alarms` (`PhoneAlarms`), `LinkFolder` (a sync folder: a path,
-    `FileFolder`, or a picked folder, `SafFolder`) and `Host` (what connections ask of the
-    phone: alarms, comment notifications, the profile's picture, this device's name:
-    `PhoneHost`). `Store(context)`, `Comments(context)`, `Backup(context)` and
-    `Connections(context)` make them for the context's profile.
-  - **More moves there step by step:** your devices next, then the logic still in the big
-    screens (checking in, ringing, the edit page's rules).
+    `FileFolder`, or a picked folder, `SafFolder`) and `Host` (what connections and your
+    devices ask of the phone: alarms, notifications, the profile's picture, the media folder,
+    this device's name and model, stopping ringing for an answer made elsewhere, and
+    automatic connections: `PhoneHost`). `Store(context)`, `Comments(context)`,
+    `Backup(context)`, `Connections(context)` and `Devices(context)` make them for the
+    context's profile.
+  - **More moves there step by step:** next, the logic still in the big screens (checking
+    in, ringing, the edit page's rules).
   - **Then a shared core in Go.** The core's API, and its tests, are the boundary a core
     shared with the iPhone app will provide. It's planned in Go, built in the same library
     as Syncthing's bridge (`shared/syncthing`), which both apps already link: one Go runtime
@@ -218,10 +221,11 @@ is in `android/app/src/main/java/dev/gist/checkin/`, and its plain-Kotlin logic 
 | `FileFolder.kt` (**core**) | a sync folder by path |
 | `Handshake.kt`, `ConnectPreview.kt` (**core**) | confirming before connecting: the preview sealed with the code's token, and "Not this one" |
 | `Connections.kt` (**core**) | connections with people: inviting, joining, what's shared each way, adding to your list, done going back |
-| `Host.kt` (**core**) | what connections ask of the phone |
+| `Host.kt` (**core**) | what connections and your devices ask of the phone |
 | `ConnectionsApp.kt` | `Connections(context)`, `PhoneHost`, decoded pictures, syncing now or in the background |
 | `LinkFolders.kt` | `LinkFolder.open(context, location)`: a path, or a folder picked in Files (`SafFolder`) |
-| `Devices.kt`, `DeviceMedia.kt` | your devices: everything kept in step through their folder, and photos, videos and clips between them |
+| `Devices.kt`, `DeviceMedia.kt` (**core**) | your devices: everything kept in step through their folder, and photos, videos and clips between them |
+| `DevicesApp.kt` | `Devices(context)`, syncing now or in the background |
 | `GistFolder.kt`, `GistRoot.kt` | the Gist folder and each profile's folder in it |
 | `EasyConnect.kt`, `SyncthingEngine.kt`, `SyncthingService.kt` | automatic connections: Syncthing inside Gist, codes, and keeping it running |
 
