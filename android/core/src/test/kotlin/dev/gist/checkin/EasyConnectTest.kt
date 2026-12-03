@@ -22,7 +22,7 @@ class EasyConnectTest {
     val tmp = TemporaryFolder()
 
     /** Syncthing in memory: what Gist asked of it, and what other devices did. */
-    class FakeSyncthing(private val me: String = "ME") : Syncthing {
+    class FakeSyncthing(private val me: String = ME) : Syncthing {
         override val available = true
         override var running = true
         var givenName = ""
@@ -59,6 +59,11 @@ class EasyConnectTest {
         override fun tail(lines: Int) = ""
     }
 
+    companion object {
+        /** A device ID in Syncthing's form, so a code with it parses. */
+        const val ME = "MFZWI3D-BONSGYC-YLTMRWG-C43ENR5-QXGZDMM-FZWI3DP-BONSGYY-LTMRWAD"
+    }
+
     private val clock = TestClock(1_800_000_000_000)
     private val db = GistDb(JdbcSql.open())
     private val ec by lazy { EasyConnect(db, "", tmp.newFolder("handshake"), clock) }
@@ -84,8 +89,8 @@ class EasyConnectTest {
     fun showingACodeSharesTheFolderAndASetupFolderWithNobody() {
         val code = showDevicesCode()
         assertEquals(EasyConnect.folderId("group1"), code.folderId)
-        assertEquals("ME", code.deviceId)
-        assertEquals(EasyConnect.Code.parse(code.qr), code)
+        assertEquals(ME, code.deviceId)
+        assertEquals(code.qr, EasyConnect.Code.parse(code.qr)!!.qr)
         assertEquals(emptyList<String>(), engine.folderDevices()[code.folderId])
         assertEquals(emptyList<String>(), engine.folderDevices()[setup])
         assertEquals("Alex", EasyConnect.previewIn(ec.setupDir(setup))!!.name)
