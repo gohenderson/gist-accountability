@@ -20,8 +20,6 @@ android {
     namespace = "dev.gist.checkin"
     compileSdk = 36
 
-    // Sync test files shared with the iOS app (shared/sync): SyncVectorsTest.
-    sourceSets["androidTest"].assets.srcDir("../../shared/sync/files")
     // Syncthing (automatic connections): Gist's bridge with Syncthing in it, a library built by
     // CI (.github/scripts/build-syncthing.sh) at android/syncthing/gistsync.aar and run in Gist's
     // own process. Without it the app still builds, against a stand-in (src/nosyncthing), and

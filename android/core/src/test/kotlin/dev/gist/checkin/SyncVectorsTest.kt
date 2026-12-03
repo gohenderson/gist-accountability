@@ -16,7 +16,7 @@ import java.util.Base64
  * The shared sync test files (repo root shared/sync, made by make_vectors.py), the same ones
  * the iPhone app's SyncVectorsTests checks: keys, encryption, invite codes, previews and a
  * sample connection and devices folders, so an iPhone and an Android phone read and write the
- * same sync files. The emulator's SyncVectorsTest has automatic codes.
+ * same sync files, and automatic connections' codes.
  */
 class SyncVectorsTest {
     @get:Rule
@@ -136,5 +136,26 @@ class SyncVectorsTest {
         val person = ConnectPreview.of("", "Pixel", all, 'c')
         assertNull("no name given", person.name)
         assertTrue("a person sees none of yours", person.sample.isEmpty())
+    }
+
+    @Test
+    fun automaticCodes() {
+        val d = EasyConnect.Code.parse(s("easy.devicesQr"))!!
+        assertEquals(s("devices.invite.code"), d.invite.code)
+        assertEquals(s("easy.deviceId"), d.deviceId)
+        assertEquals(s("easy.devicesFolderId"), d.folderId)
+        assertNull(d.name)
+        assertEquals(s("easy.devicesQr"), d.qr)
+        val c = EasyConnect.Code.parse(s("easy.personQr"))!!
+        assertEquals('c', c.invite.kind)
+        assertEquals(s("easy.personName"), c.name)
+        assertEquals(s("easy.linkFolderId"), c.folderId)
+        assertEquals(s("easy.personQr"), c.qr)
+        assertNull("a manual code", EasyConnect.Code.parse(s("invite.qr")))
+        assertEquals(s("easy.tag"), EasyConnect.tag(hex(s("devices.invite.tokenHex"))))
+        assertEquals(s("easy.setupId"), EasyConnect.setupId(s("easy.tag")))
+        assertEquals(s("easy.devicesFolderId"), EasyConnect.folderId(s("devices.group")))
+        assertEquals(s("easy.linkFolderId"), EasyConnect.linkFolderId(s("link")))
+        assertEquals(s("easy.answerFile"), Handshake.answerFile(s("easy.deviceId")))
     }
 }

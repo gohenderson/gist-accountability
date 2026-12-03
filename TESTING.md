@@ -32,7 +32,7 @@ the phone you rely on for alarms.
 
 On the plain JVM: `android/core/src/test` for the core (the app's logic, plain Kotlin, with
 its database tests on a desktop SQLite, `JdbcSql`), and `android/app/src/test` for what's
-still in the app (the database schema, Easy Connect codes, diagnostics). They cover:
+still in the app (the database schema, diagnostics). They cover:
 
 - **Profiles** (`ProfileListTest`): the first one always there, a new one empty and kept
   apart, switching only to one that's there, removing (not the first or the current one;
@@ -98,8 +98,16 @@ still in the app (the database schema, Easy Connect codes, diagnostics). They co
     everywhere, forgotten when their device leaves or is removed, taken over from the folder.
 - **Sync files** (`SyncVectorsTest`, the shared `shared/sync/` files the iPhone app checks
   too): keys, sealing, invite codes and proofs, previews and "not this one", and reading a
-  connection's folder and a My devices folder the iPhone would write; the emulator's
-  `SyncVectorsTest` has automatic codes.
+  connection's folder and a My devices folder the iPhone would write, and automatic
+  connections' codes.
+- **Automatic connections** (`EasyConnectTest`, with Syncthing in memory, and
+  `EasyConnectCodeTest`, as the iPhone's EasyConnect tests): showing a code (the folder and a
+  setup folder shared with nobody, the code remembered, expiring), letting in only the device
+  going by the code's tag (or one already known offering the setup folder), its yes (the
+  folder shared) or no (the code withdrawn, a person's folder unshared, the device
+  forgotten), withdrawing a code, scanning (the setup folder only, the preview, the answer,
+  joining, giving up), unsharing (only devices sharing nothing else forgotten), the names and
+  ids, and the codes themselves. The emulator's EasyConnect tests run two real Syncthings.
 - **The database and Store** (`GistDbTest`, `StoreTest`):
   - a new database has every table and the first profile; versions 1 and 2 upgrade;
   - every check-in field round-trips, in the database and as JSON; results round-trip as
