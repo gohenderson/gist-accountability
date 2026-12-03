@@ -1,0 +1,52 @@
+# Gist's Go core
+
+Gist's rules, written once in Go for Android and the iPhone. Both apps call it in their own
+process through gomobile, built into the same library as Syncthing's bridge
+([../syncthing](../syncthing/README.md)): `gistsync.aar` (Java class `gistcore.Gistcore`) and
+`Gistsync.xcframework` (`GistcoreDayForAlarm`…). One Go runtime per app.
+
+- `gistcore/`: the package. Go's standard library only. Every call recovers a panic and
+  returns it as an error.
+- `vectors/`: shared test files. The Go tests, the Kotlin core's tests (`android/core`), the
+  emulator tests (against the Go core as built for Android) and the iPhone core's tests all
+  check the same files.
+
+Run the tests with `go test ./...` here. CI runs them before building the library
+(`.github/scripts/build-syncthing.sh`).
+
+## Calls
+
+Simple values cross directly; lists and records cross as JSON text, as in `gistsync`.
+
+| Call | What it does |
+|---|---|
+| `Version()` | The core's version; changes when a call is added or changes. |
+| `DayForAlarm(date, hour, aboutYesterday)` | The day a check-in ringing at `hour` on `date` is about (before 4 AM is the day before). |
+| `LastDays(n, today)` | The `n` days up to `today`, most recent first (JSON list). |
+
+## Moving a piece here
+
+Android goes first; the iPhone takes each piece a step or two later. For each piece:
+
+1. Shared test files in `vectors/`, checked by Go and by the Kotlin core's tests.
+2. The Go version, and a method on the Kotlin core's `GoCoreCalls` (`android/core`,
+   `GoCore.kt`) that the app implements with `gistcore.Gistcore` (`GoCoreOnPhone`).
+3. The Kotlin code calls `GoCore.pick(piece, …)`. Release builds use Kotlin; debug builds
+   run both and keep differences for Diagnostics, and a difference fails the emulator test
+   that caused it.
+4. After a release with no differences, release builds use Go for the piece; a release
+   later, its Kotlin version is deleted.
+
+Until the last step, the Go core uses the app's database connection (one writer on
+`gist.db`); then Go opens `gist.db` itself.
+
+## Steps
+
+| Step | What moves |
+|---|---|
+| G0 | This package, the switch, Diagnostics' load and alarm timing; `Days` |
+| G1 | Pure pieces: sync and link formats, codes, time rules (Repeat, AlarmPlan, Trigger), numbers (Score, Stats, Grouping, RunDetector, MathGen), formats (Yaml, CheckinText, Models JSON) |
+| G2 | The database through the app (a Go `Sql` the apps implement): Store, Comments, Library, Steps, ProfileList, QuickTime, Notes, Backup |
+| G3 | Connections, Devices, the Gist folder and media; Easy Connect calls `gistsync` directly |
+| G4 | CheckingIn, Ringing, CheckinEdits |
+| G5 | Go opens `gist.db`; the Kotlin core goes |

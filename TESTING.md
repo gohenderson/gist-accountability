@@ -354,6 +354,22 @@ still in the app (the database schema, diagnostics). They cover:
   changes it still has to read, then Up to date once its receipt says so, and when it was
   last heard from (its newest file's time).
 
+## The Go core
+
+Gist's Go core (`shared/core/gistcore`, standard library only) has its own Go tests, against
+the shared test files in `shared/core/vectors`. The Kotlin core checks the same files
+(`DaysVectorsTest`), and the emulator checks them against the Go core as gomobile built it
+for Android (`GoCoreOnPhoneTest`, from the test APK's assets). They run first in Build:
+Android's **Syncthing for Android** job. To run them yourself, with Go:
+
+```sh
+cd shared/core && go test ./...
+```
+
+Debug builds run both cores side by side (`GoCore.Use.BOTH`): any difference is kept on the
+phone, and `TestEnv.reset` fails the emulator test that caused one. `GoCoreTest` (JVM) covers
+the choosing: Kotlin only, Go only (falling back to Kotlin when Go fails), and both.
+
 ## Syncthing's bridge
 
 Both apps run Syncthing as a library with Gist's bridge (`shared/syncthing/gistsync`). Its Go

@@ -90,7 +90,7 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ios/Syncthing/build
-          key: syncthing-ios-${{ steps.v.outputs.version }}-${{ hashFiles('.github/scripts/build-syncthing-ios.sh', 'shared/syncthing/**') }}
+          key: syncthing-ios-${{ steps.v.outputs.version }}-${{ hashFiles('.github/scripts/build-syncthing-ios.sh', 'shared/syncthing/**', 'shared/core/**') }}
 
       - name: Syncthing's source
         if: steps.cache.outputs.cache-hit != 'true'

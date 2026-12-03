@@ -113,14 +113,18 @@ How Gist is put together, for anyone reading or changing the code. To build it, 
     context's profile.
   - **The big screens' logic is there too:** doing a check-in (`CheckingIn`), what an
     alarm does when it goes off (`Ringing`) and the edit pages' rules (`CheckinEdits`).
-  - **Then a shared core in Go.** The core's API, and its tests, are the boundary a core
-    shared with the iPhone app will provide. It's planned in Go, built in the same library
-    as Syncthing's bridge (`shared/syncthing`), which both apps already link: one Go runtime
-    per app, and the core can call sync directly. Unlike this Kotlin core, it will open
-    `gist.db` itself (Go has its own SQLite, already in the library for Syncthing), so the
-    apps only tell it where the file is; `Sql` is there because Kotlin on Android can only
-    reach Android's SQLite. It's ported piece by piece, checked by shared test files every
-    implementation must pass. Everything that needs a device is covered by UI tests
+  - **Moving to a shared core in Go** (`shared/core/gistcore`, plan in its README). It's
+    built in the same gomobile library as Syncthing's bridge (`gistsync.aar`,
+    `Gistsync.xcframework`): one Go runtime per app. Pieces move one at a time, each checked
+    by shared test files (`shared/core/vectors`) that the Go, Kotlin and Swift cores all
+    pass. Until a piece has matched for a release, both cores have it and `GoCore.pick`
+    (core, `GoCore.kt`) chooses: release builds use Kotlin; debug builds run both, use
+    Kotlin's answer and keep any difference for Diagnostics (`GoCoreLog`), and a difference
+    fails the emulator test that caused it. The app sets this up at start (`GistApp`,
+    `GoCoreOnPhone`); the library loads on the first call, and Diagnostics shows how long
+    that took and how long recent alarms took to sound (`AlarmTiming`). Moved so far: `Days`
+    (the 4 AM day roll, the last n days). Until its last step the Go core reaches `gist.db`
+    through the app's connection, so there's one writer. Everything that needs a device is covered by UI tests
   ([TESTING.md](TESTING.md)).
 
 ## How a ring flows
@@ -322,6 +326,7 @@ What iOS changes:
 | `android/app/src/test/` | the app's JVM unit tests (code still in the app) |
 | `android/app/src/androidTest/` | Espresso and UI Automator tests on an emulator |
 | `android/app/src/debug/AndroidManifest.xml` | lets the screenshot script open screens directly (debug builds only) |
+| `shared/core/` | the Go core (`gistcore`), its tests and the shared test files (`vectors/`) every core checks |
 | `shared/backups/` | sample backups that both apps' tests import, so they stay compatible |
 | `.github/workflows/` | Build: Android, Build: iOS, Release: Android, Release: iOS, Screenshots: Android, Screenshots: iOS, CodeQL: workflows, Security report, Cache: Android dependencies ([RELEASING.md](RELEASING.md), [SECURITY.md](SECURITY.md)) |
 | `.github/actions/android-gradle/` | CI's Java and Gradle setup: the dependencies cache (restore only) and the Maven Central mirror |

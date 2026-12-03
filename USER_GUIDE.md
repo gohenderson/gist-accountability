@@ -120,7 +120,9 @@ Then tap a check-in's **Test** button (it rings in 10 seconds) and lock the phon
   device, every profile, and adds **Diagnostics** to the menu: the app's CPU use (of all the
   phone's cores, and of one), memory, threads and how long it's been running; the battery,
   battery saver, free storage and the size of Gist's database; and Gist's own Syncthing
-  (whether it runs, its memory and uptime). The numbers update every second. **Copy** puts
+  (whether it runs, its memory and uptime); and Gist's Go core (which core answers, how long
+  it took to load, how long recent alarms took to sound, and any differences between the
+  two cores in test builds). The numbers update every second. **Copy** puts
   them on the clipboard for a bug report; **Turn off developer mode** takes Diagnostics away.
 - **Your profile's picture** is at the top right of every page, or the first letter of its
   name if it has no picture. Tap it for the profile's page (see [Profiles](#profiles));

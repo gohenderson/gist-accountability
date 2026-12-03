@@ -5,14 +5,16 @@
 #
 # Writes:
 #   <out>/gistsync.aar                    Syncthing as a library with Gist's bridge
-#                                         (shared/syncthing/gistsync), made with gomobile, for
-#                                         each ABI. The app calls it in its own process.
+#                                         (shared/syncthing/gistsync) and Gist's Go core
+#                                         (shared/core/gistcore), made with gomobile, for each
+#                                         ABI: one Go runtime. The app calls it in its own process.
 #   <out>/peer/<abi>/libsyncthingpeer.so  Syncthing's own program, for the emulator tests only:
 #                                         the "other phone" they connect to (androidTest).
 #
 # The bridge is copied into Syncthing's source and built there, so it uses exactly that
-# release's dependencies. Before building, its Go tests run on this machine against a stock
-# Syncthing (SKIP_BRIDGE_TESTS=1 skips them).
+# release's dependencies; the core (standard library only) is copied in next to it, without
+# its tests. Before building, the core's Go tests run (against shared/core/vectors), then the
+# bridge's against a stock Syncthing (SKIP_BRIDGE_TESTS=1 skips the bridge's).
 #
 # Needs Go (the version in Syncthing's go.mod), a JDK, the Android SDK and NDK
 # (ANDROID_HOME, and ANDROID_NDK_LATEST_HOME or ANDROID_NDK_HOME, as on GitHub's runners).
@@ -39,8 +41,14 @@ ldflags="-s -w -checklinkname=0 \
 	-X github.com/syncthing/syncthing/lib/build.Host=github-actions \
 	-X github.com/syncthing/syncthing/lib/build.Tags=$tags"
 
-rm -rf "$src/gistsync"
+echo "Testing Gist's Go core"
+(cd "$repo/shared/core" && go vet ./... && go test -count=1 ./...)
+
+rm -rf "$src/gistsync" "$src/gistcore"
 cp -R "$repo/shared/syncthing/gistsync" "$src/gistsync"
+mkdir "$src/gistcore"
+cp "$repo"/shared/core/gistcore/*.go "$src/gistcore/"
+rm -f "$src"/gistcore/*_test.go
 cd "$src"
 export PATH="$(go env GOPATH)/bin:$PATH"
 go install "golang.org/x/mobile/cmd/gomobile@$mobile" "golang.org/x/mobile/cmd/gobind@$mobile"
@@ -71,5 +79,5 @@ echo "Building Syncthing $version for Gist ($(IFS=,; echo "${targets[*]}"), gomo
 gomobile init
 rm -f "$out/gistsync.aar"
 gomobile bind -target "$(IFS=,; echo "${targets[*]}")" -androidapi "$api" -trimpath -tags "$tags" \
-	-ldflags "$ldflags" -o "$out/gistsync.aar" ./gistsync
+	-ldflags "$ldflags" -o "$out/gistsync.aar" ./gistsync ./gistcore
 unzip -l "$out/gistsync.aar"

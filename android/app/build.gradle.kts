@@ -27,6 +27,9 @@ android {
     if (!hasSyncthing) sourceSets["main"].kotlin.srcDir("src/nosyncthing/kotlin")
     // Syncthing's own program, for the emulator tests only (the other phone): in the test APK.
     sourceSets["androidTest"].jniLibs.srcDir("../syncthing/peer")
+    // The Go core's shared test files (shared/core/vectors), checked against the Go core on the
+    // emulator (GoCoreOnPhoneTest), as gomobile built it for Android.
+    sourceSets["androidTest"].assets.srcDir("../../shared/core/vectors")
 
     // Native libraries unpacked on install: the tests run Syncthing's program (above) from the
     // test APK's native library folder, the only place Android lets an app run a program from.

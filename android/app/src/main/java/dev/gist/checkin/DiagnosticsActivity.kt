@@ -113,6 +113,8 @@ class DiagnosticsActivity : BaseActivity() {
         "Phone" to listOf("battery" to "Battery", "power-saver" to "Battery saver", "storage" to "Free storage",
             "database" to "Database", "version" to "Versions"),
         "Syncthing" to listOf("syncthing" to "Syncthing"),
+        "Go core" to listOf("go-core" to "Go core", "go-load" to "Last load", "go-alarms" to "Alarm to sound",
+            "go-differences" to "Differences"),
     )
 
     private fun line(key: String, name: String): LinearLayout = row().apply {
@@ -164,8 +166,29 @@ class DiagnosticsActivity : BaseActivity() {
         set("database", mb(getDatabasePath(Db.NAME).length()))
         set("version", "Gist ${versionName()} · Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT}) · ${Build.MODEL}")
 
+        updateGoCore()
         set("syncthing", syncthing.joinToString("\n") { (k, v) -> if (k == "Syncthing") v else "$k: $v" })
         if (ticks++ % 5 == 0) Thread { syncthing = syncthingNow() }.start()
+    }
+
+    /**
+     * Gist's Go core: whether it's here and which core answers, how long it took to load, how
+     * long recent alarms took to sound, and differences between the Kotlin and Go cores.
+     */
+    private fun updateGoCore() {
+        set("go-core", when {
+            !GoCoreOnPhone.inBuild(this) -> "Not in this build"
+            GoCore.default == GoCore.Use.BOTH -> "Kotlin and Go, compared"
+            else -> "Kotlin (Go in the build)"
+        })
+        set("go-load", GoCoreLog.lastLoad(this) ?: "Not loaded yet")
+        val alarms = GoCoreLog.alarms(this).take(3)
+        set("go-alarms", if (alarms.isEmpty()) "None yet" else alarms.joinToString("\n") { AlarmTiming.describe(it) })
+        val diffs = GoCoreLog.differences(this)
+        set("go-differences", if (diffs.isEmpty()) "None" else
+            "${diffs.size}${if (diffs.size >= GoCoreLog.KEEP) "+" else ""}, last: " + diffs[0].let {
+                "${it.optString("piece")} ${it.optString("input")}: Kotlin ${it.optString("kotlin")}, Go ${it.optString("go")}"
+            })
     }
 
     /** Gist's own Syncthing (automatic connections): whether it runs, and its memory and uptime. */
