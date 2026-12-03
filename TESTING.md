@@ -358,7 +358,7 @@ still in the app (the database schema, diagnostics). They cover:
 
 Gist's Go core (`shared/core/gistcore`, standard library only) has its own Go tests, against
 the shared test files in `shared/core/vectors`. The Kotlin core checks the same files
-(`DaysVectorsTest`), and the emulator checks them against the Go core as gomobile built it
+(`DaysVectorsTest`, `LinkVectorsTest`; links also use `shared/sync/files/vectors.json`), and the emulator checks them against the Go core as gomobile built it
 for Android (`GoCoreOnPhoneTest`, from the test APK's assets). They run first in Build:
 Android's **Syncthing for Android** job. To run them yourself, with Go:
 
@@ -368,7 +368,10 @@ cd shared/core && go test ./...
 
 Debug builds run both cores side by side (`GoCore.Use.BOTH`): any difference is kept on the
 phone, and `TestEnv.reset` fails the emulator test that caused one. `GoCoreTest` (JVM) covers
-the choosing: Kotlin only, Go only (falling back to Kotlin when Go fails), and both.
+the choosing: Kotlin only, Go only (falling back to Kotlin when Go fails), and both;
+byte answers compared by content and reported by a hash, secrets not reported, and random
+answers checked rather than compared. On the emulator, keys, sealed files and previews made
+by either core work in the other (`keysAndFilesCrossBetweenTheCores`).
 
 ## Syncthing's bridge
 

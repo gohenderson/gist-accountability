@@ -46,6 +46,10 @@ Gist is designed to have as little to protect as possible:
 - **Gist's Go core** (`shared/core/gistcore`), where Gist's rules are moving, is built into
   the same library, from the repository, with Go's standard library only: no network code
   and no other dependencies. Each call returns a panic as an error instead of ending the app.
+  Connections' encryption is there too (Go's `crypto` packages: P-256 ECDH, HKDF-SHA256,
+  AES-256-GCM, HMAC-SHA256), the same formats as the Kotlin core's, checked against the
+  same test files. Release builds still use the Kotlin core's; debug builds run both and
+  keep differences on the phone without keys, tokens or codes.
 - **All files access.** Gist and Syncthing reach the Gist folder
   (`/storage/emulated/0/Gist`) by path, so other apps can share it too, which Android
   only allows with All files access (Android 10: the storage permission). Gist asks for it

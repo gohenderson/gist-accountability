@@ -103,4 +103,49 @@ class GoCoreTest {
         GoCore.onDifference = { throw IllegalStateException("no") }
         assertEquals("2026-12-02", Days.forAlarmNow(false, nine))
     }
+
+    @Test fun bytesCompareByContentAndAreReportedByAHash() {
+        val go = object : GoCoreCalls by FakeGo() {
+            override fun fingerprint(publicKey: String) =
+                java.security.MessageDigest.getInstance("SHA-256").digest(publicKey.toByteArray()).copyOf(LinkInvites.FINGERPRINT)
+        }
+        install(go, GoCore.Use.BOTH)
+        LinkInvites.fingerprint("key")
+        assertTrue(differences.isEmpty())
+        GoCore.go = object : GoCoreCalls by FakeGo() {
+            override fun fingerprint(publicKey: String) = ByteArray(10)
+        }
+        LinkInvites.fingerprint("key")
+        assertTrue(differences.single().go.startsWith("10 bytes #"))
+    }
+
+    @Test fun secretsArentReported() {
+        install(object : GoCoreCalls by FakeGo() {
+            override fun base32(bytes: ByteArray) = "WRONG"
+        }, GoCore.Use.BOTH)
+        assertEquals("MY", LinkInvites.base32(byteArrayOf(0x66)))
+        assertEquals("(secret)", differences.single().kotlin)
+        assertEquals("(secret)", differences.single().go)
+    }
+
+    @Test fun randomAnswersAreCheckedNotCompared() {
+        var checked = 0
+        install(object : GoCoreCalls by FakeGo() {
+            override fun checkKeyPair(public: String, private: String) {
+                checked++
+            }
+            override fun open(key: ByteArray, label: String, sealed: ByteArray) = null
+        }, GoCore.Use.BOTH)
+        LinkCrypto.newKeyPair()
+        assertEquals(1, checked)
+        assertTrue(differences.isEmpty())
+        LinkCrypto.seal(ByteArray(32), "x", "hi".toByteArray())
+        assertEquals("doesn't open Kotlin's", differences.single().go)
+    }
+
+    @Test fun aMissingGoCallFallsBackToKotlin() {
+        install(FakeGo(), GoCore.Use.GO)
+        assertEquals("MY", LinkInvites.base32(byteArrayOf(0x66)))
+        assertTrue(differences.single().go.startsWith("failed"))
+    }
 }

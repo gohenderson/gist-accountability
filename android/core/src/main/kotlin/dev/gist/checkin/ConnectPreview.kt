@@ -20,7 +20,18 @@ data class ConnectPreview(
     /** How many check-ins and tasks there are in all (your devices only). */
     val count: Int = 0,
 ) {
-    fun encode(): String {
+    fun encode(): String = GoCore.pickChecked(GoCore.LINKS, { "encodePreview" }, ::encodeKotlin, { it.encodePreview(this) }) { g, k ->
+        val mine = decodeKotlin(k)
+        val theirs = g.decodePreview(k)
+        val goEncoded = g.encodePreview(this)
+        when {
+            theirs != mine -> "decodes Kotlin's as $theirs"
+            decodeKotlin(goEncoded) != mine -> "encodes it as $goEncoded"
+            else -> null
+        }
+    }
+
+    private fun encodeKotlin(): String {
         val o = JSONObject()
         name?.let { o.put("n", it) }
         device?.let { o.put("d", it) }
@@ -33,7 +44,10 @@ data class ConnectPreview(
         const val SAMPLE = 3
         const val NAME_MAX = 40
 
-        fun decode(text: String): ConnectPreview? = runCatching {
+        fun decode(text: String): ConnectPreview? =
+            GoCore.pick(GoCore.LINKS, { "decodePreview" }, { decodeKotlin(text) }) { it.decodePreview(text) }
+
+        internal fun decodeKotlin(text: String): ConnectPreview? = runCatching {
             val o = JSONObject(String(java.util.Base64.getUrlDecoder().decode(text)))
             val s = o.optJSONArray("s")
             ConnectPreview(

@@ -31,7 +31,10 @@ object Handshake {
     const val DECLINED = "invite-declined.gist"
 
     /** Automatic: the scanning device's answer. */
-    fun answerFile(deviceId: String) = "answer-${deviceId.filter { it.isLetterOrDigit() }.take(7).lowercase()}.json"
+    fun answerFile(deviceId: String): String = GoCore.pick(GoCore.LINKS, { "answerFile $deviceId" },
+        { "answer-${deviceId.filter { it in 'a'..'z' || it in 'A'..'Z' || it in '0'..'9' }.take(7).lowercase()}.json" }) {
+        it.answerFile(deviceId)
+    }
 
     private fun key(token: ByteArray, what: String): ByteArray {
         val mac = Mac.getInstance("HmacSHA256")
@@ -41,22 +44,35 @@ object Handshake {
 
     /** [preview], encrypted for whoever has the code with [token]. */
     fun seal(token: ByteArray, preview: ConnectPreview): ByteArray {
+        val encoded = preview.encode()
+        return GoCore.pickChecked(GoCore.LINKS, { "sealPreview" }, { sealKotlin(token, encoded) }, { it.sealPreview(token, encoded) }) { g, k ->
+            val mine = openKotlin(token, k)
+            val theirs = g.openPreview(token, k)
+            if (mine != null && mine == theirs) null else "opens Kotlin's as $theirs"
+        }
+    }
+
+    private fun sealKotlin(token: ByteArray, encoded: String): ByteArray {
         val iv = ByteArray(12).also { SecureRandom().nextBytes(it) }
         val c = Cipher.getInstance("AES/GCM/NoPadding")
         c.init(Cipher.ENCRYPT_MODE, SecretKeySpec(key(token, "preview"), "AES"), GCMParameterSpec(128, iv))
-        return Base64.getEncoder().encode(iv + c.doFinal(preview.encode().toByteArray()))
+        return Base64.getEncoder().encode(iv + c.doFinal(encoded.toByteArray()))
     }
 
     /** The preview [sealed] with [token], or null (another code's, changed, or not one). */
-    fun open(token: ByteArray, sealed: ByteArray): ConnectPreview? = runCatching {
+    fun open(token: ByteArray, sealed: ByteArray): ConnectPreview? =
+        GoCore.pick(GoCore.LINKS, { "openPreview" }, { openKotlin(token, sealed) }) { it.openPreview(token, sealed) }
+
+    private fun openKotlin(token: ByteArray, sealed: ByteArray): ConnectPreview? = runCatching {
         val raw = Base64.getDecoder().decode(sealed)
         val c = Cipher.getInstance("AES/GCM/NoPadding")
         c.init(Cipher.DECRYPT_MODE, SecretKeySpec(key(token, "preview"), "AES"), GCMParameterSpec(128, raw, 0, 12))
-        ConnectPreview.decode(String(c.doFinal(raw, 12, raw.size - 12)))
+        ConnectPreview.decodeKotlin(String(c.doFinal(raw, 12, raw.size - 12)))
     }.getOrNull()
 
     /** The "not this one" mark for the code with [token]: only someone who has the code can make it. */
-    fun declineMark(token: ByteArray): ByteArray = Base64.getEncoder().encode(key(token, "declined"))
+    fun declineMark(token: ByteArray): ByteArray = GoCore.pick(GoCore.LINKS, { "declineMark" },
+        { Base64.getEncoder().encode(key(token, "declined")) }) { it.declineMark(token) }
 
     // ---------------------------------------------------------------- manual: in the connection's folder
 

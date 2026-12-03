@@ -16,7 +16,7 @@ import (
 )
 
 // Version is the core's version: it changes when a call is added or changes.
-func Version() string { return "1" }
+func Version() string { return "2" }
 
 // guard turns a panic in a call into its error.
 func guard(err *error) {
