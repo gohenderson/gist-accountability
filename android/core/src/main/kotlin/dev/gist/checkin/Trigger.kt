@@ -30,12 +30,22 @@ data class Place(val name: String, val lat: Double, val lon: Double, val radiusM
 
         fun valid(lat: Double, lon: Double) = lat in -90.0..90.0 && lon in -180.0..180.0 && !lat.isNaN() && !lon.isNaN()
 
-        /** "40.7128, -74.0060" (as copied from a maps app) → (lat, lon), or null. */
-        fun parseCoordinates(text: String): Pair<Double, Double>? {
+        /**
+         * "40.7128, -74.0060" (as copied from a maps app) → (lat, lon), or null. Numbers are
+         * decimals as a person types them: a sign, digits and a point, an exponent, a d or f.
+         */
+        fun parseCoordinates(text: String): Pair<Double, Double>? =
+            GoCore.pick(GoCore.TIME, { "parseCoordinates" }, { parseCoordinatesKotlin(text) }) { it.parseCoordinates(text) }
+
+        private val NUMBER = Regex("[+-]?(\\d+\\.?\\d*|\\.\\d+)([eE][+-]?\\d+)?[dDfF]?")
+
+        private fun number(s: String): Double? = if (NUMBER.matches(s)) s.trimEnd('d', 'D', 'f', 'F').toDoubleOrNull() else null
+
+        private fun parseCoordinatesKotlin(text: String): Pair<Double, Double>? {
             val parts = text.trim().removePrefix("(").removeSuffix(")").split(Regex("[,;\\s]+")).filter { it.isNotEmpty() }
             if (parts.size != 2) return null
-            val lat = parts[0].toDoubleOrNull() ?: return null
-            val lon = parts[1].toDoubleOrNull() ?: return null
+            val lat = number(parts[0]) ?: return null
+            val lon = number(parts[1]) ?: return null
             return if (valid(lat, lon)) lat to lon else null
         }
     }
@@ -116,8 +126,14 @@ data class Trigger(
             )
         }
 
-        /** Great-circle distance in metres. */
-        fun distanceM(lat1: Double, lon1: Double, lat2: Double, lon2: Double): Double {
+        /** Great-circle distance in metres (the cores' floating point may differ in the last places). */
+        fun distanceM(lat1: Double, lon1: Double, lat2: Double, lon2: Double): Double = GoCore.pickChecked(GoCore.TIME,
+            { "distanceM" }, { distanceKotlin(lat1, lon1, lat2, lon2) }, { it.distanceM(lat1, lon1, lat2, lon2) }) { g, k ->
+            val d = g.distanceM(lat1, lon1, lat2, lon2)
+            if (Math.abs(d - k) <= 1e-6 * maxOf(1.0, k)) null else "$d"
+        }
+
+        private fun distanceKotlin(lat1: Double, lon1: Double, lat2: Double, lon2: Double): Double {
             val r = 6_371_000.0
             val dLat = Math.toRadians(lat2 - lat1)
             val dLon = Math.toRadians(lon2 - lon1)
@@ -126,7 +142,10 @@ data class Trigger(
         }
 
         /** Is [now] inside the window? No window = any time. A window like 22:00–02:00 crosses midnight. */
-        fun inWindow(t: Trigger, now: LocalTime): Boolean {
+        fun inWindow(t: Trigger, now: LocalTime): Boolean =
+            GoCore.pick(GoCore.TIME, { "inWindow ${t.kind} $now" }, { inWindowKotlin(t, now) }) { it.inWindow(t, now) }
+
+        private fun inWindowKotlin(t: Trigger, now: LocalTime): Boolean {
             val s = t.windowStart ?: return true
             val e = t.windowEnd ?: return true
             val n = now.hour * 60 + now.minute
@@ -139,39 +158,56 @@ data class Trigger(
          * Should entering ([entering] = true) or leaving [c]'s place ring it now? [rangToday]:
          * it already rang (or was answered) today.
          */
-        fun placeEventRings(c: Checkin, t: Trigger, entering: Boolean, now: LocalDateTime, rangToday: Boolean): Boolean {
+        fun placeEventRings(c: Checkin, t: Trigger, entering: Boolean, now: LocalDateTime, rangToday: Boolean): Boolean =
+            GoCore.pick(GoCore.TIME, { "placeEventRings ${c.id} ${t.kind} $entering $now $rangToday" },
+                { placeEventRingsKotlin(c, t, entering, now, rangToday) }) { it.placeEventRings(c, t, entering, now, rangToday) }
+
+        private fun placeEventRingsKotlin(c: Checkin, t: Trigger, entering: Boolean, now: LocalDateTime, rangToday: Boolean): Boolean {
             if (!c.enabled || !t.isPlace || t.place == null) return false
             if ((t.kind == ARRIVE) != entering) return false
-            return conditionsHold(t, now, rangToday)
+            return conditionsHoldKotlin(t, now, rangToday)
         }
 
         /**
          * Should [c] ring for a run that just started ([finishedMinutes] = null) or just finished
          * after [finishedMinutes] minutes?
          */
-        fun runEventRings(c: Checkin, t: Trigger, finishedMinutes: Int?, now: LocalDateTime, rangToday: Boolean): Boolean {
+        fun runEventRings(c: Checkin, t: Trigger, finishedMinutes: Int?, now: LocalDateTime, rangToday: Boolean): Boolean =
+            GoCore.pick(GoCore.TIME, { "runEventRings ${c.id} ${t.kind} $finishedMinutes $now $rangToday" },
+                { runEventRingsKotlin(c, t, finishedMinutes, now, rangToday) }) { it.runEventRings(c, t, finishedMinutes, now, rangToday) }
+
+        private fun runEventRingsKotlin(c: Checkin, t: Trigger, finishedMinutes: Int?, now: LocalDateTime, rangToday: Boolean): Boolean {
             if (!c.enabled) return false
             when (t.kind) {
                 RUN_START -> if (finishedMinutes != null) return false
                 RUN_END -> if (finishedMinutes == null || finishedMinutes < t.minRunMinutes) return false
                 else -> return false
             }
-            return conditionsHold(t, now, rangToday)
+            return conditionsHoldKotlin(t, now, rangToday)
         }
 
         /**
          * Should [c] ring now that the current run has lasted [minutes]? Each milestone fires once
          * per run: MovementWatch remembers which already did.
          */
-        fun runProgressRings(c: Checkin, t: Trigger, minutes: Int, now: LocalDateTime, rangToday: Boolean): Boolean {
+        fun runProgressRings(c: Checkin, t: Trigger, minutes: Int, now: LocalDateTime, rangToday: Boolean): Boolean =
+            GoCore.pick(GoCore.TIME, { "runProgressRings ${c.id} ${t.kind} $minutes $now $rangToday" },
+                { runProgressRingsKotlin(c, t, minutes, now, rangToday) }) { it.runProgressRings(c, t, minutes, now, rangToday) }
+
+        private fun runProgressRingsKotlin(c: Checkin, t: Trigger, minutes: Int, now: LocalDateTime, rangToday: Boolean): Boolean {
             if (!c.enabled || t.kind != RUN_FOR || minutes < t.minRunMinutes.coerceAtLeast(1)) return false
-            return conditionsHold(t, now, rangToday)
+            return conditionsHoldKotlin(t, now, rangToday)
         }
 
         /** Days, time window and once a day: shared by all event triggers. */
-        fun conditionsHold(t: Trigger, now: LocalDateTime, rangToday: Boolean): Boolean {
-            if (!t.days.matches(now.toLocalDate())) return false
-            if (!inWindow(t, now.toLocalTime())) return false
+        fun conditionsHold(t: Trigger, now: LocalDateTime, rangToday: Boolean): Boolean =
+            GoCore.pick(GoCore.TIME, { "conditionsHold ${t.kind} $now $rangToday" }, { conditionsHoldKotlin(t, now, rangToday) }) {
+                it.conditionsHold(t, now, rangToday)
+            }
+
+        private fun conditionsHoldKotlin(t: Trigger, now: LocalDateTime, rangToday: Boolean): Boolean {
+            if (!t.days.matchesKotlin(now.toLocalDate())) return false
+            if (!inWindowKotlin(t, now.toLocalTime())) return false
             if (t.oncePerDay && rangToday) return false
             return true
         }
@@ -183,7 +219,12 @@ data class Trigger(
         fun locationAllows(t: Trigger, distanceM: Double?): Boolean = locationAllows(t.where, t.place, distanceM)
 
         /** Same, for a timed trigger's own "where". */
-        fun locationAllows(where: String, place: Place?, distanceM: Double?): Boolean {
+        fun locationAllows(where: String, place: Place?, distanceM: Double?): Boolean =
+            GoCore.pick(GoCore.TIME, { "locationAllows $where ${place?.radiusM} $distanceM" }, { locationAllowsKotlin(where, place, distanceM) }) {
+                it.locationAllows(where, place, distanceM)
+            }
+
+        private fun locationAllowsKotlin(where: String, place: Place?, distanceM: Double?): Boolean {
             val p = place ?: return true
             if (where == ANYWHERE || distanceM == null) return true
             val inside = distanceM <= p.radiusM

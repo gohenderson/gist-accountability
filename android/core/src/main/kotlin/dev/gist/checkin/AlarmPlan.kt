@@ -1,5 +1,7 @@
 package dev.gist.checkin
 
+import org.json.JSONArray
+import org.json.JSONObject
 import java.time.LocalTime
 import java.time.ZonedDateTime
 
@@ -11,27 +13,56 @@ data class Occurrence(val time: AlarmTime, val at: Long, val day: String) {
 /** When check-ins ring: their next times, following each time's repeat rule. (Android's
  * AlarmScheduler and the iPhone app's alarms schedule what this works out.) */
 object AlarmPlan {
-    fun nextTriggerMillis(hour: Int, minute: Int, now: ZonedDateTime = ZonedDateTime.now()): Long {
-        var t = now.withHour(hour).withMinute(minute).withSecond(0).withNano(0)
-        if (!t.isAfter(now)) t = t.plusDays(1)
-        return t.toInstant().toEpochMilli()
+    /** How far ahead [occurrences] looks (days): enough for any monthly date. */
+    const val LOOK_AHEAD = 400
+
+    /**
+     * The next time strictly after [now] that it's [hour]:[minute] locally. A time in a
+     * spring-forward gap moves forward by the gap; one that happens twice is its first
+     * (shared/core CONTRACT.md, "Time"), the same rule as [occurrences].
+     */
+    fun nextTriggerMillis(hour: Int, minute: Int, now: ZonedDateTime = ZonedDateTime.now()): Long =
+        GoCore.pick(GoCore.TIME, { "nextTrigger $hour:$minute ${now.toInstant()} ${now.zone}" }, { nextTriggerKotlin(hour, minute, now) }) {
+            it.nextTrigger(hour, minute, now)
+        }
+
+    private fun nextTriggerKotlin(hour: Int, minute: Int, now: ZonedDateTime): Long {
+        val date = now.toLocalDate()
+        for (i in 0L..3L) {
+            val at = ZonedDateTime.of(date.plusDays(i), LocalTime.of(hour, minute), now.zone)
+            if (at.isAfter(now) || i == 3L) return at.toInstant().toEpochMilli()
+        }
+        error("unreachable")
     }
+
+    /** What the Go core's plan is (shared/core plan): the check-in's times, repeat and day rule. */
+    fun planJson(c: Checkin): String = JSONObject()
+        .put("times", JSONArray(c.times.map { t ->
+            JSONObject().put("hour", t.hour).put("minute", t.minute).put("days", t.days?.toJson() ?: JSONObject.NULL)
+        }))
+        .put("repeat", c.repeat.toJson()).put("aboutYesterday", c.aboutYesterday).toString()
 
     /**
      * The check-in's next [count] rings, soonest first, all strictly after [now], following its
      * repeat rule (looks up to ~13 months ahead, enough for any monthly date).
      */
-    fun occurrences(c: Checkin, now: ZonedDateTime = ZonedDateTime.now(), count: Int = 8): List<Occurrence> {
+    fun occurrences(c: Checkin, now: ZonedDateTime = ZonedDateTime.now(), count: Int = 8): List<Occurrence> =
+        GoCore.pick(GoCore.TIME, { "occurrences ${c.id} ${now.toInstant()} ${now.zone} $count" }, { occurrencesKotlin(c, now, count) }) {
+            it.occurrences(c, now, count)
+        }
+
+    private fun occurrencesKotlin(c: Checkin, now: ZonedDateTime, count: Int): List<Occurrence> {
         val out = mutableListOf<Occurrence>()
         if (c.times.isEmpty()) return out // only event triggers: no set times
         var date = now.toLocalDate()
-        val last = date.plusDays(400)
+        val last = date.plusDays(LOOK_AHEAD.toLong())
         while (out.size < count && !date.isAfter(last)) {
             for (t in c.times) {
-                if (!c.daysFor(t).matches(date)) continue // each time can have its own days
+                if (!c.daysFor(t).matchesKotlin(date)) continue // each time can have its own days
                 val at = ZonedDateTime.of(date, LocalTime.of(t.hour, t.minute), now.zone)
                 if (at.isAfter(now)) {
-                    out += Occurrence(t, at.toInstant().toEpochMilli(), Days.forAlarmNow(c.aboutYesterday, at.toLocalDateTime()))
+                    val local = at.toLocalDateTime()
+                    out += Occurrence(t, at.toInstant().toEpochMilli(), Days.forAlarm(local.toLocalDate().toString(), local.hour, c.aboutYesterday))
                 }
             }
             date = date.plusDays(1)
@@ -59,7 +90,10 @@ object AlarmPlan {
         occurrences(c, now, 1).firstOrNull()?.at
 
     /** The check-in's time closest to [at] (either direction, around midnight too). */
-    fun nearestTime(c: Checkin, at: LocalTime = LocalTime.now()): AlarmTime {
+    fun nearestTime(c: Checkin, at: LocalTime = LocalTime.now()): AlarmTime =
+        GoCore.pick(GoCore.TIME, { "nearestTime ${c.id} $at" }, { nearestTimeKotlin(c, at) }) { it.nearestTime(c, at) }
+
+    private fun nearestTimeKotlin(c: Checkin, at: LocalTime): AlarmTime {
         val m = at.hour * 60 + at.minute
         if (c.times.isEmpty()) return AlarmTime(at.hour, at.minute) // event triggers only: "now"
         return c.times.minBy { t ->

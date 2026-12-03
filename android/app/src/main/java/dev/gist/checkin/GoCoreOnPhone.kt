@@ -8,6 +8,10 @@ import android.os.SystemClock
 import gistcore.Gistcore
 import org.json.JSONArray
 import org.json.JSONObject
+import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.LocalTime
+import java.time.ZonedDateTime
 import java.util.Base64
 
 /**
@@ -104,6 +108,54 @@ class GoCoreOnPhone(private val app: Context) : GoCoreCalls {
     override fun folderName(id: String, profileName: String, taken: List<String>): String =
         go { Gistcore.folderName(id, profileName, JSONArray(taken).toString()) }
     override fun newId(): String = go { Gistcore.newID() }
+
+    override fun repeatMatches(repeat: Repeat, date: LocalDate): Boolean = go { Gistcore.repeatMatches(repeat.toJson().toString(), date.toString()) }
+
+    override fun occurrences(c: Checkin, now: ZonedDateTime, count: Int): List<Occurrence> {
+        val a = JSONArray(go { Gistcore.occurrences(AlarmPlan.planJson(c), now.toInstant().toEpochMilli(), TimeContext.around(now), count.toLong()) })
+        return (0 until a.length()).map { i -> a.getJSONObject(i).let { Occurrence(c.times[it.getInt("time")], it.getLong("at"), it.getString("day")) } }
+    }
+
+    override fun nextTrigger(hour: Int, minute: Int, now: ZonedDateTime): Long =
+        go { Gistcore.nextTrigger(hour.toLong(), minute.toLong(), now.toInstant().toEpochMilli(), TimeContext.around(now)) }
+
+    override fun nearestTime(c: Checkin, at: LocalTime): AlarmTime {
+        val times = JSONArray(c.times.map { JSONObject().put("hour", it.hour).put("minute", it.minute) }).toString()
+        val i = go { Gistcore.nearestTime(times, at.hour.toLong(), at.minute.toLong()) }.toInt()
+        return if (i < 0) AlarmTime(at.hour, at.minute) else c.times[i]
+    }
+
+    override fun inWindow(t: Trigger, now: LocalTime): Boolean =
+        go { Gistcore.triggerInWindow(t.toJson().toString(), now.hour.toLong(), now.minute.toLong()) }
+
+    override fun conditionsHold(t: Trigger, now: LocalDateTime, rangToday: Boolean): Boolean =
+        go { Gistcore.triggerConditions(t.toJson().toString(), now.toLocalDate().toString(), now.hour.toLong(), now.minute.toLong(), rangToday) }
+
+    override fun placeEventRings(c: Checkin, t: Trigger, entering: Boolean, now: LocalDateTime, rangToday: Boolean): Boolean = go {
+        Gistcore.placeEventRings(c.enabled, t.toJson().toString(), entering, now.toLocalDate().toString(), now.hour.toLong(), now.minute.toLong(), rangToday)
+    }
+
+    override fun runEventRings(c: Checkin, t: Trigger, finishedMinutes: Int?, now: LocalDateTime, rangToday: Boolean): Boolean = go {
+        Gistcore.runEventRings(c.enabled, t.toJson().toString(), (finishedMinutes ?: -1).toLong(), now.toLocalDate().toString(),
+            now.hour.toLong(), now.minute.toLong(), rangToday)
+    }
+
+    override fun runProgressRings(c: Checkin, t: Trigger, minutes: Int, now: LocalDateTime, rangToday: Boolean): Boolean = go {
+        Gistcore.runProgressRings(c.enabled, t.toJson().toString(), minutes.toLong(), now.toLocalDate().toString(),
+            now.hour.toLong(), now.minute.toLong(), rangToday)
+    }
+
+    override fun locationAllows(where: String, place: Place?, distanceM: Double?): Boolean =
+        go { Gistcore.locationAllows(where, place?.toJson()?.toString() ?: "", distanceM ?: 0.0, distanceM != null) }
+
+    override fun distanceM(lat1: Double, lon1: Double, lat2: Double, lon2: Double): Double = go { Gistcore.distanceM(lat1, lon1, lat2, lon2) }
+
+    override fun parseCoordinates(text: String): Pair<Double, Double>? {
+        val s = go { Gistcore.parseCoordinates(text) }
+        if (s.isEmpty()) return null
+        val a = JSONArray(s)
+        return a.getDouble(0) to a.getDouble(1)
+    }
 
     /** Every call: the first one loads the library (and times it). */
     private inline fun <T> go(call: () -> T): T {

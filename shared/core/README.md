@@ -5,7 +5,7 @@ process through gomobile, built into the same library as Syncthing's bridge
 ([../syncthing](../syncthing/README.md)): `gistsync.aar` (Java class `gistcore.Gistcore`) and
 `Gistsync.xcframework` (`GistcoreDayForAlarm`…). One Go runtime per app.
 
-- `days/`, `links/`, `easyconnect/`, `gistfolder/`, `ids/`: the domain packages, Gist's rules in plain Go (no gomobile).
+- `days/`, `links/`, `easyconnect/`, `gistfolder/`, `ids/`, `zone/`, `plan/`, `trigger/`: the domain packages, Gist's rules in plain Go (no gomobile).
 - `gistcore/`: the facade gomobile binds: it only converts types and recovers panics.
 - `vectors/`: shared test files. The domain packages' tests, the Kotlin core's tests
   (`android/core`), the emulator tests (against the facade as built for Android) and the
@@ -42,6 +42,13 @@ Simple values cross directly; lists and records cross as JSON text, as in `gists
 | `EasyTag(token)`, `SetupID(tag)`, `DevicesFolderID(groupID)`, `LinkFolderID(linkID)`, `DevicesLabel(profileName)` | An automatic connection's Syncthing names. |
 | `FolderCode(id, length)`, `SafeName(name)`, `FolderName(id, profileName, taken)` | A profile's folder name in the Gist folder (taken: the other profiles' folder names, JSON list). |
 | `NewID()` | A new id for a check-in, step or question (8 hex digits). |
+| `ZoneOffset(zone, ms)`, `ZoneResolve(zone, date, hour, minute)` | A zone (the phone's offsets, CONTRACT.md "Time"): the offset at an instant, and the instant of a local time. |
+| `RepeatMatches(repeat, date)` | Whether a repeat rule rings on a date. |
+| `Occurrences(plan, now, zone, count)` | A check-in's next rings: JSON [{time (index), at, day}]; the plan is JSON {times, repeat, aboutYesterday}. |
+| `NextTrigger(hour, minute, now, zone)` | The next instant it's that time locally. |
+| `NearestTime(times, hour, minute)` | The index of the time closest to a time of day, or -1. |
+| `TriggerInWindow`, `TriggerConditions`, `PlaceEventRings`, `RunEventRings`, `RunProgressRings` | Whether a trigger (as the apps store it) rings now. |
+| `LocationAllows(where, place, distanceM, known)`, `DistanceM(…)`, `ParseCoordinates(text)` | Place conditions, distances, and coordinates as people paste them. |
 
 ## Moving a piece here
 
@@ -66,7 +73,7 @@ Until the last step, the Go core uses the app's database connection (one writer 
 | Step | What moves |
 |---|---|
 | G0 | This package, the switch, Diagnostics' load and alarm timing; `Days` |
-| G1 | Pure pieces: connections' keys, codes and previews (G1.1, `links`), other codes (G1.2, `codes`: Easy Connect, Gist folder, ids), time rules (G1.3, with the time zone rule in CONTRACT.md: Repeat, AlarmPlan, Trigger), numbers (Score, Stats, Grouping, RunDetector, MathGen), formats (Yaml, CheckinText, Models JSON) |
+| G1 | Pure pieces: connections' keys, codes and previews (G1.1, `links`), other codes (G1.2, `codes`: Easy Connect, Gist folder, ids), time rules (G1.3, `time`, with the time zone rule in CONTRACT.md: Repeat, AlarmPlan, Trigger), numbers (Score, Stats, Grouping, RunDetector, MathGen), formats (Yaml, CheckinText, Models JSON) |
 | G2 | First a proof of concept of the database adapter and a phone benchmark; then the database through the app (a Go `Sql` the apps implement), commands with pending effects: Store, Comments, Library, Steps, ProfileList, QuickTime, Notes, Backup |
 | G3 | Connections (with the connection folder's files: hellos, changes, snapshots, receipts), Devices, the Gist folder and media; Easy Connect calls `gistsync` directly |
 | G4 | CheckingIn (a state value the app keeps, no Go object), Ringing, CheckinEdits; the ring decision only if it fits the alarm budget |

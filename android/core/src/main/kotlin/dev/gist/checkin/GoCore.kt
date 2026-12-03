@@ -50,6 +50,20 @@ interface GoCoreCalls {
     fun safeName(name: String): String = missing()
     fun folderName(id: String, profileName: String, taken: List<String>): String = missing()
     fun newId(): String = missing()
+
+    // Repeat rules, alarm plans and triggers (Repeat, AlarmPlan, Trigger), in the phone's zone.
+    fun repeatMatches(repeat: Repeat, date: java.time.LocalDate): Boolean = missing()
+    fun occurrences(c: Checkin, now: java.time.ZonedDateTime, count: Int): List<Occurrence> = missing()
+    fun nextTrigger(hour: Int, minute: Int, now: java.time.ZonedDateTime): Long = missing()
+    fun nearestTime(c: Checkin, at: java.time.LocalTime): AlarmTime = missing()
+    fun inWindow(t: Trigger, now: java.time.LocalTime): Boolean = missing()
+    fun conditionsHold(t: Trigger, now: java.time.LocalDateTime, rangToday: Boolean): Boolean = missing()
+    fun placeEventRings(c: Checkin, t: Trigger, entering: Boolean, now: java.time.LocalDateTime, rangToday: Boolean): Boolean = missing()
+    fun runEventRings(c: Checkin, t: Trigger, finishedMinutes: Int?, now: java.time.LocalDateTime, rangToday: Boolean): Boolean = missing()
+    fun runProgressRings(c: Checkin, t: Trigger, minutes: Int, now: java.time.LocalDateTime, rangToday: Boolean): Boolean = missing()
+    fun locationAllows(where: String, place: Place?, distanceM: Double?): Boolean = missing()
+    fun distanceM(lat1: Double, lon1: Double, lat2: Double, lon2: Double): Double = missing()
+    fun parseCoordinates(text: String): Pair<Double, Double>? = missing()
 }
 
 private fun missing(): Nothing = throw UnsupportedOperationException("Not in this Go core")
@@ -74,6 +88,7 @@ object GoCore {
     const val DAYS = "days"
     const val LINKS = "links"
     const val CODES = "codes"
+    const val TIME = "time"
 
     /** The Go core, when this build has it (set by the app at start). */
     @Volatile var go: GoCoreCalls? = null

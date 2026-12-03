@@ -22,7 +22,7 @@ func vectors(t *testing.T, name string, v any) {
 }
 
 func TestVersion(t *testing.T) {
-	if Version() != "4" {
+	if Version() != "5" {
 		t.Error("version")
 	}
 }
@@ -199,5 +199,59 @@ func TestCodesThroughTheFacade(t *testing.T) {
 	}
 	if id, err := NewID(); err != nil || len(id) != 8 {
 		t.Error(id, err)
+	}
+}
+
+func TestTimeThroughTheFacade(t *testing.T) {
+	var v struct {
+		Zones map[string]json.RawMessage
+		Plans []struct {
+			Zone        string
+			Plan        json.RawMessage
+			Now         int64
+			Count       int
+			Occurrences json.RawMessage
+		}
+	}
+	vectors(t, "time.json", &v)
+	for _, c := range v.Plans {
+		got, err := Occurrences(string(c.Plan), c.Now, string(v.Zones[c.Zone]), c.Count)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var a, b any
+		_ = json.Unmarshal([]byte(got), &a)
+		_ = json.Unmarshal(c.Occurrences, &b)
+		if !jsonEqual(a, b) {
+			t.Errorf("Occurrences = %s, want %s", got, c.Occurrences)
+		}
+	}
+	ny := string(v.Zones["America/New_York"])
+	if ms, err := ZoneResolve(ny, "2026-03-08", 2, 30); err != nil || ms != 1772955000000 {
+		t.Error("ZoneResolve", ms, err)
+	}
+	if o, err := ZoneOffset(ny, 1772955000000); err != nil || o != -4*3600 {
+		t.Error("ZoneOffset", o, err)
+	}
+	if _, err := ZoneOffset("nope", 0); err == nil {
+		t.Error("a bad zone was accepted")
+	}
+	if _, err := RepeatMatches(`{"kind":"daily"}`, "nope"); err == nil {
+		t.Error("a bad day was accepted")
+	}
+	if i, _ := NearestTime(`[]`, 1, 0); i != -1 {
+		t.Error("NearestTime of none")
+	}
+	if s, _ := ParseCoordinates("40.5, -74"); s != "[40.5,-74]" {
+		t.Error("ParseCoordinates", s)
+	}
+	if s, _ := ParseCoordinates("nope"); s != "" {
+		t.Error("ParseCoordinates of nothing", s)
+	}
+	if ok, _ := LocationAllows("at", "", 9999, true); !ok {
+		t.Error("no place allows")
+	}
+	if ok, _ := RunEventRings(true, `{"kind":"run-start"}`, -1, "2026-03-09", 7, 0, false); !ok {
+		t.Error("RunEventRings")
 	}
 }

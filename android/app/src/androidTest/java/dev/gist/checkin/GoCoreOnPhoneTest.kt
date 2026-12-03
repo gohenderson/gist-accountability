@@ -34,7 +34,7 @@ class GoCoreOnPhoneTest {
         JSONObject(TestEnv.instrumentation.context.assets.open(name).bufferedReader().readText())
 
     @Test fun theGoCoreLoadsAndHasAVersion() {
-        assertEquals("4", Gistcore.version())
+        assertEquals("5", Gistcore.version())
     }
 
     @Test fun debugBuildsCompareBothCores() {
@@ -244,6 +244,118 @@ class GoCoreOnPhoneTest {
         EasyConnect.devicesLabel("Personal")
         GistFolder.nameFor("p1", "Work: mine", listOf("Other - abcd"))
         Ids.newId()
+        assertEquals(emptyList<JSONObject>(), GoCoreLog.differences(ctx))
+    }
+
+    private fun timeCheckin(p: JSONObject): Checkin {
+        val a = p.getJSONArray("times")
+        val times = (0 until a.length()).map { i ->
+            a.getJSONObject(i).let { t -> AlarmTime(t.getInt("hour"), t.getInt("minute"), t.optJSONObject("days")?.let { Repeat.fromJson(it) }) }
+        }
+        return Checkin("c1", "Test", times = times, repeat = Repeat.fromJson(p.optJSONObject("repeat")), aboutYesterday = p.optBoolean("aboutYesterday"))
+    }
+
+    /** The Go core as built for Android gives the shared file's answers (shared/core/vectors/time.json). */
+    @Test fun timeMatchesTheSharedFile() {
+        val go = GoCoreOnPhone(ctx)
+        val v = vectors("time.json")
+        val zones = v.getJSONObject("zones")
+        cases(v, "resolve").forEach {
+            assertEquals(it.toString(), it.getLong("at"), Gistcore.zoneResolve(zones.getJSONObject(it.getString("zone")).toString(),
+                it.getString("date"), it.getLong("hour"), it.getLong("minute")))
+        }
+        cases(v, "offsets").forEach {
+            assertEquals(it.toString(), it.getLong("offset"), Gistcore.zoneOffset(zones.getJSONObject(it.getString("zone")).toString(), it.getLong("at")))
+        }
+        cases(v, "repeat").forEach {
+            assertEquals(it.toString(), it.getBoolean("matches"), go.repeatMatches(Repeat.fromJson(it.optJSONObject("rule")), LocalDate.parse(it.getString("date"))))
+        }
+        cases(v, "plans").forEach {
+            val c = timeCheckin(it.getJSONObject("plan"))
+            val now = java.time.ZonedDateTime.ofInstant(java.time.Instant.ofEpochMilli(it.getLong("now")), java.time.ZoneId.of(it.getString("zone")))
+            val want = it.getJSONArray("occurrences").let { a ->
+                (0 until a.length()).map { i -> a.getJSONObject(i).let { o -> Occurrence(c.times[o.getInt("time")], o.getLong("at"), o.getString("day")) } }
+            }
+            assertEquals(it.getString("about"), want, go.occurrences(c, now, it.getInt("count")))
+        }
+        cases(v, "nextTrigger").forEach {
+            val now = java.time.ZonedDateTime.ofInstant(java.time.Instant.ofEpochMilli(it.getLong("now")), java.time.ZoneId.of(it.getString("zone")))
+            assertEquals(it.toString(), it.getLong("at"), go.nextTrigger(it.getInt("hour"), it.getInt("minute"), now))
+        }
+        val triggers = v.getJSONObject("triggers")
+        cases(v, "events").forEach {
+            val t = Trigger.fromJson(triggers.getJSONObject(it.getString("trigger")))
+            val c = Checkin("c1", "Test", events = listOf(t))
+            val now = LocalDate.parse(it.getString("date")).atTime(it.getInt("hour"), it.getInt("minute"))
+            val r = it.getBoolean("rangToday")
+            assertEquals(it.toString(), it.getBoolean("conditions"), go.conditionsHold(t, now, r))
+            assertEquals(it.toString(), it.getBoolean("arrive"), go.placeEventRings(c, t, true, now, r))
+            assertEquals(it.toString(), it.getBoolean("runEnd15"), go.runEventRings(c, t, 15, now, r))
+            assertEquals(it.toString(), it.getBoolean("runFor30"), go.runProgressRings(c, t, 30, now, r))
+        }
+        cases(v, "location").forEach {
+            val d = if (it.isNull("distanceM")) null else it.getDouble("distanceM")
+            assertEquals(it.toString(), it.getBoolean("allows"), go.locationAllows(it.getString("where"), Place.fromJson(it.optJSONObject("place")), d))
+        }
+        cases(v, "coordinates").forEach {
+            val want = it.optJSONArray("coordinates")?.let { a -> a.getDouble(0) to a.getDouble(1) }
+            assertEquals(it.getString("text"), want, go.parseCoordinates(it.getString("text")))
+        }
+    }
+
+    /**
+     * Every zone on this phone, over the next two years: the Go core, given the phone's own
+     * offsets (TimeContext), agrees with java.time on every offset change and on local times
+     * around it (gaps move forward, repeated times are their first).
+     */
+    @Test fun everyZoneAgreesWithJavaTime() {
+        val now = java.time.Instant.now()
+        val end = now.plusSeconds(2L * 366 * 86_400)
+        var checked = 0
+        for (id in java.time.ZoneId.getAvailableZoneIds().sorted()) {
+            val zone = java.time.ZoneId.of(id)
+            val json = TimeContext.json(zone, now, end)
+            val rules = zone.rules
+            var t = rules.nextTransition(now)
+            while (t != null && t.instant.isBefore(end)) {
+                val ms = t.instant.toEpochMilli()
+                for (at in listOf(ms - 1, ms)) {
+                    assertEquals("$id offset at $at", rules.getOffset(java.time.Instant.ofEpochMilli(at)).totalSeconds.toLong(), Gistcore.zoneOffset(json, at))
+                }
+                val wall = t.dateTimeBefore
+                for (minutes in listOf(-1L, 0L, 1L, 15L, 29L, 30L, 31L, 59L, 60L, 61L)) {
+                    val local = wall.plusMinutes(minutes)
+                    val want = java.time.ZonedDateTime.of(local, zone).toInstant().toEpochMilli()
+                    assertEquals("$id $local", want, Gistcore.zoneResolve(json, local.toLocalDate().toString(), local.hour.toLong(), local.minute.toLong()))
+                    checked++
+                }
+                t = rules.nextTransition(t.instant)
+            }
+            val noon = java.time.LocalDate.now(zone).plusDays(100).atTime(12, 0)
+            assertEquals("$id noon", java.time.ZonedDateTime.of(noon, zone).toInstant().toEpochMilli(),
+                Gistcore.zoneResolve(json, noon.toLocalDate().toString(), 12, 0))
+        }
+        assertTrue("no zone changes were checked", checked > 1000)
+    }
+
+    /** Scheduling and triggers run through both cores in debug builds without differences. */
+    @Test fun timeThroughBothCoresLeaveNoDifferences() {
+        val home = Place("Home", 40.7128, -74.006)
+        val c = Checkin("c1", "Test", times = listOf(AlarmTime(2, 30), AlarmTime(7, 0, Repeat.weekly(setOf(1, 3, 5)))),
+            repeat = Repeat.monthly(setOf(31, Repeat.LAST_DAY)),
+            events = listOf(Trigger(Trigger.ARRIVE, place = home, windowStart = AlarmTime(22, 0), windowEnd = AlarmTime(2, 0))))
+        for (zone in listOf("America/New_York", "Australia/Lord_Howe", "Asia/Kolkata")) {
+            AlarmPlan.occurrences(c, java.time.ZonedDateTime.now(java.time.ZoneId.of(zone)))
+            AlarmPlan.nextTriggerMillis(2, 30, java.time.ZonedDateTime.now(java.time.ZoneId.of(zone)))
+        }
+        AlarmPlan.nearestTime(c)
+        val now = java.time.LocalDateTime.now()
+        Trigger.placeEventRings(c, c.events[0], true, now, false)
+        Trigger.runEventRings(c, Trigger(Trigger.RUN_END, minRunMinutes = 20), 25, now, false)
+        Trigger.runProgressRings(c, Trigger(Trigger.RUN_FOR, minRunMinutes = 30), 31, now, true)
+        Trigger.locationAllows(Trigger.AT, home, 150.0)
+        home.contains(40.7129, -74.006)
+        Place.parseCoordinates("40.7128, -74.0060")
         assertEquals(emptyList<JSONObject>(), GoCoreLog.differences(ctx))
     }
 }
