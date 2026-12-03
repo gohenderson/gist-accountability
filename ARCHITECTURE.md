@@ -16,8 +16,8 @@ How Gist is put together, for anyone reading or changing the code. To build it, 
   (`build-syncthing.sh`) into `gistsync.aar` and packaged as `lib/<abi>/libgojni.so`
   (arm64-v8a in release builds; also x86_64 in debug builds, for the emulator). Gist calls
   the bridge's functions directly: Syncthing's GUI and REST API are off, so there's no local
-  port, key or HTTP between them. `EasyConnect` works against the `Syncthing` interface,
-  which the emulator tests also implement with Syncthing's own program as the other phone. Location uses Android's own `LocationManager` proximity
+  port, key or HTTP between them. `EasyConnect` (in the core) works against the `Syncthing`
+  interface, which the core's tests implement in memory and the emulator tests with Syncthing's own program as the other phone. Location uses Android's own `LocationManager` proximity
   alerts. Text-to-speech uses whatever engine the phone has. Scanning decodes on the
   device.
 - **Alarms are alarm clocks.** Every ring is scheduled with
@@ -236,7 +236,8 @@ is in `android/app/src/main/java/dev/gist/checkin/`, and its plain-Kotlin logic 
 | `Devices.kt`, `DeviceMedia.kt` (**core**) | your devices: everything kept in step through their folder, and photos, videos and clips between them |
 | `DevicesApp.kt` | `Devices(context)`, syncing now or in the background |
 | `GistFolder.kt` (**core**), `GistFolderApp.kt`, `GistRoot.kt` | each profile's folder in the Gist folder (its name, My devices, People); finding the Gist folder on the phone's storage |
-| `EasyConnect.kt`, `SyncthingEngine.kt`, `SyncthingService.kt` | automatic connections: Syncthing inside Gist, codes, and keeping it running |
+| `EasyConnect.kt`, `Syncthing.kt` (**core**) | automatic connections: codes, showing and scanning them, letting in the device with the code, yes and "not this one", unsharing, against the `Syncthing` interface (as the iPhone's `EasyConnect`) |
+| `EasyConnectApp.kt`, `SyncthingEngine.kt`, `SyncthingService.kt` | automatic connections on Android: with the profile's Gist folder, devices and connections; Syncthing inside Gist and keeping it running |
 
 **Start page logic and text**
 
