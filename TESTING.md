@@ -34,6 +34,10 @@ On the plain JVM: `android/core/src/test` for the core (the app's logic, plain K
 its database tests on a desktop SQLite, `JdbcSql`), and `android/app/src/test` for what's
 still in the app (the database schema, Easy Connect codes, diagnostics). They cover:
 
+- **Profiles** (`ProfileListTest`): the first one always there, a new one empty and kept
+  apart, switching only to one that's there, removing (not the first or the current one;
+  nothing of it left), and the alarm screen going to a profile with an alarm waiting; the
+  emulator's `ProfilesTest` has their files, alarms and pages.
 - **Ring in…** (`QuickTimeTest`): one-off times from now, to the minute and across midnight,
   passed ones cleared, and whether a ring was one.
 - **The Gist folder** (`GistFolderTest`, `GistFolderCodeTest`): each profile's folder name

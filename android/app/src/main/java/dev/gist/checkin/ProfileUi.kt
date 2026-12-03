@@ -27,7 +27,7 @@ object ProfileUi {
         return if (n > 0) "$n waiting" else null
     }
 
-    fun add(activity: Activity, then: (Profiles.Profile) -> Unit) {
+    fun add(activity: Activity, then: (Profile) -> Unit) {
         val field = nameField(activity, "")
         AlertDialog.Builder(activity)
             .setTitle("New profile")

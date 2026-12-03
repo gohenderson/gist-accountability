@@ -33,7 +33,7 @@ class ProfilesTest {
     val failureScreenshot = FailureScreenshot()
 
     private val ctx get() = TestEnv.ctx
-    private lateinit var work: Profiles.Profile
+    private lateinit var work: Profile
     private val workCtx: Context get() = Profiles.scoped(ctx, work.id)
 
     @Before
