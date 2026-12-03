@@ -22,7 +22,7 @@ func vectors(t *testing.T, name string, v any) {
 }
 
 func TestVersion(t *testing.T) {
-	if Version() != "3" {
+	if Version() != "4" {
 		t.Error("version")
 	}
 }
@@ -150,5 +150,54 @@ func TestKeysThroughTheFacade(t *testing.T) {
 	}
 	if _, err := Open(key, "b", sealed); err == nil {
 		t.Error("a moved file opened")
+	}
+}
+
+func TestCodesThroughTheFacade(t *testing.T) {
+	var v struct {
+		ParseCode []struct {
+			Text string
+			Code json.RawMessage
+		}
+	}
+	vectors(t, "codes.json", &v)
+	for _, c := range v.ParseCode {
+		got, err := ParseEasyCode(c.Text)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if string(c.Code) == "null" {
+			if got != "" {
+				t.Errorf("ParseEasyCode(%q) = %s, want \"\"", c.Text, got)
+			}
+			continue
+		}
+		var j easyCodeJSON
+		if json.Unmarshal([]byte(got), &j) != nil {
+			t.Fatalf("ParseEasyCode(%q) = %q", c.Text, got)
+		}
+		// What ParseEasyCode gives, EasyCodeQR takes, and it reads back the same.
+		qr, err := EasyCodeQR(got)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if again, _ := ParseEasyCode(qr); again != got {
+			t.Errorf("round trip %s -> %s", got, again)
+		}
+	}
+	if _, err := EasyCodeQR("{}"); err == nil {
+		t.Error("a code with no kind was accepted")
+	}
+	if DeviceID("nope") != "" {
+		t.Error("DeviceID of nothing")
+	}
+	if n, err := FolderName("p1", "Personal", "[]"); err != nil || n[:11] != "Personal - " {
+		t.Error(n, err)
+	}
+	if _, err := FolderName("p1", "Personal", "nope"); err == nil {
+		t.Error("bad taken names were accepted")
+	}
+	if id, err := NewID(); err != nil || len(id) != 8 {
+		t.Error(id, err)
 	}
 }

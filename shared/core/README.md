@@ -5,7 +5,7 @@ process through gomobile, built into the same library as Syncthing's bridge
 ([../syncthing](../syncthing/README.md)): `gistsync.aar` (Java class `gistcore.Gistcore`) and
 `Gistsync.xcframework` (`GistcoreDayForAlarm`…). One Go runtime per app.
 
-- `days/`, `links/`, …: the domain packages, Gist's rules in plain Go (no gomobile).
+- `days/`, `links/`, `easyconnect/`, `gistfolder/`, `ids/`: the domain packages, Gist's rules in plain Go (no gomobile).
 - `gistcore/`: the facade gomobile binds: it only converts types and recovers panics.
 - `vectors/`: shared test files. The domain packages' tests, the Kotlin core's tests
   (`android/core`), the emulator tests (against the facade as built for Android) and the
@@ -37,6 +37,11 @@ Simple values cross directly; lists and records cross as JSON text, as in `gists
 | `AnswerFile(deviceID)` | An automatic connection's answer file name. |
 | `EncodePreview(preview)`, `DecodePreview(text)` | A connection preview (JSON {name, device, sample, count}) as it travels, and read back (JSON, or ""). |
 | `SealPreview(token, encoded)`, `OpenPreview(token, sealed)`, `DeclineMark(token)` | A preview sealed with a code's token, opened, and the "not this one" mark. |
+| `EasyCodeQR(code)`, `ParseEasyCode(text)` | An automatic connection code (JSON {kind, fingerprint, token, deviceId, folderId, name}) as QR text, and read back (JSON, or ""). |
+| `DeviceID(raw)` | A Syncthing device ID in its usual form, or "". |
+| `EasyTag(token)`, `SetupID(tag)`, `DevicesFolderID(groupID)`, `LinkFolderID(linkID)`, `DevicesLabel(profileName)` | An automatic connection's Syncthing names. |
+| `FolderCode(id, length)`, `SafeName(name)`, `FolderName(id, profileName, taken)` | A profile's folder name in the Gist folder (taken: the other profiles' folder names, JSON list). |
+| `NewID()` | A new id for a check-in, step or question (8 hex digits). |
 
 ## Moving a piece here
 
@@ -61,7 +66,7 @@ Until the last step, the Go core uses the app's database connection (one writer 
 | Step | What moves |
 |---|---|
 | G0 | This package, the switch, Diagnostics' load and alarm timing; `Days` |
-| G1 | Pure pieces: connections' keys, codes and previews (G1.1, `links`), other codes (Easy Connect, Gist folder, ids), time rules (Repeat, AlarmPlan, Trigger), numbers (Score, Stats, Grouping, RunDetector, MathGen), formats (Yaml, CheckinText, Models JSON) |
+| G1 | Pure pieces: connections' keys, codes and previews (G1.1, `links`), other codes (G1.2, `codes`: Easy Connect, Gist folder, ids), time rules (Repeat, AlarmPlan, Trigger), numbers (Score, Stats, Grouping, RunDetector, MathGen), formats (Yaml, CheckinText, Models JSON) |
 | G2 | The database through the app (a Go `Sql` the apps implement): Store, Comments, Library, Steps, ProfileList, QuickTime, Notes, Backup |
 | G3 | Connections (with the connection folder's files: hellos, changes, snapshots, receipts), Devices, the Gist folder and media; Easy Connect calls `gistsync` directly |
 | G4 | CheckingIn, Ringing, CheckinEdits |

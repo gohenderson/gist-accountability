@@ -34,7 +34,7 @@ class GoCoreOnPhoneTest {
         JSONObject(TestEnv.instrumentation.context.assets.open(name).bufferedReader().readText())
 
     @Test fun theGoCoreLoadsAndHasAVersion() {
-        assertEquals("3", Gistcore.version())
+        assertEquals("4", Gistcore.version())
     }
 
     @Test fun debugBuildsCompareBothCores() {
@@ -200,6 +200,50 @@ class GoCoreOnPhoneTest {
         LinkInvites.proof(inv.token, "link1", "sideb", b.first, 1L)
         Handshake.open(inv.token, Handshake.seal(inv.token, ConnectPreview("A", "B", listOf("c"), 1)))
         Handshake.declineMark(inv.token)
+        assertEquals(emptyList<JSONObject>(), GoCoreLog.differences(ctx))
+    }
+
+    private fun easyCode(o: JSONObject) = EasyConnect.Code(
+        LinkInvite(o.getString("kind")[0], unhex(o.getString("fingerprintHex")), unhex(o.getString("tokenHex"))),
+        o.getString("deviceId"), o.getString("folderId"), if (o.isNull("name")) null else o.getString("name"))
+
+    /** The Go core as built for Android gives the shared file's answers (shared/core/vectors/codes.json). */
+    @Test fun codesMatchTheSharedFile() {
+        val go = GoCoreOnPhone(ctx)
+        val v = vectors("codes.json")
+        cases(v, "qr").forEach { assertEquals(it.getString("qr"), go.easyCodeQr(easyCode(it.getJSONObject("code")))) }
+        cases(v, "parseCode").forEach {
+            val want = it.optJSONObject("code")?.let { c -> easyCode(c) }
+            assertEquals(it.getString("text"), want, go.parseEasyCode(it.getString("text")))
+        }
+        cases(v, "deviceId").forEach {
+            assertEquals(it.getString("raw"), if (it.isNull("id")) null else it.getString("id"), go.deviceId(it.getString("raw")))
+        }
+        cases(v, "tag").forEach { assertEquals(it.getString("tag"), go.easyTag(unhex(it.getString("tokenHex")))) }
+        cases(v, "folderId").forEach { assertEquals(it.getString("folderId"), go.devicesFolderId(it.getString("id"))) }
+        cases(v, "linkFolderId").forEach { assertEquals(it.getString("folderId"), go.linkFolderId(it.getString("id"))) }
+        cases(v, "setupId").forEach { assertEquals(it.getString("setupId"), go.setupId(it.getString("tag"))) }
+        cases(v, "devicesLabel").forEach { assertEquals(it.getString("label"), go.devicesLabel(it.getString("profile"))) }
+        cases(v, "folderCode").forEach { assertEquals(it.getString("code"), go.folderCode(it.getString("id"), it.getInt("length"))) }
+        cases(v, "safeName").forEach { assertEquals(it.getString("name"), it.getString("safe"), go.safeName(it.getString("name"))) }
+        cases(v, "folderName").forEach {
+            val taken = it.getJSONArray("taken").let { a -> (0 until a.length()).map { i -> a.getString(i) } }
+            assertEquals(it.getString("folder"), go.folderName(it.getString("id"), it.getString("name"), taken))
+        }
+        assertTrue(Ids.ID.matches(go.newId()))
+    }
+
+    /** Making an automatic connection's code and the Gist folder's names run through both cores without differences. */
+    @Test fun codesThroughBothCoresLeaveNoDifferences() {
+        val inv = LinkInvite('c', LinkInvites.fingerprint("k"), LinkInvites.newToken())
+        val id = "MFZWI3D-BONSGYC-YLTMRWG-C43ENR5-QXGZDMM-FZWI3DP-BONSGYY-LTMRWAD"
+        val code = EasyConnect.Code(inv, id, EasyConnect.linkFolderId("link1"), "Zoë 🙂")
+        EasyConnect.Code.parse(code.qr)
+        EasyConnect.setupId(EasyConnect.tag(inv.token))
+        EasyConnect.folderId("group1")
+        EasyConnect.devicesLabel("Personal")
+        GistFolder.nameFor("p1", "Work: mine", listOf("Other - abcd"))
+        Ids.newId()
         assertEquals(emptyList<JSONObject>(), GoCoreLog.differences(ctx))
     }
 }

@@ -38,17 +38,23 @@ class EasyConnect(db: GistDb, profile: String, val setupRoot: File, private val 
      * person ([LinkInvite.kind] 'c') ":<your name>" (base64url), to name their folder for you.
      */
     data class Code(val invite: LinkInvite, val deviceId: String, val folderId: String, val name: String? = null) {
-        val qr: String get() = "$PREFIX${invite.code.replace("-", "")}:${deviceId.replace("-", "")}:$folderId" +
-            (name?.let { ":" + java.util.Base64.getUrlEncoder().withoutPadding().encodeToString(it.toByteArray()) } ?: "")
+        /** The QR code's text; an empty name is none. */
+        val qr: String get() = GoCore.pick(GoCore.CODES, { "easyCodeQr $folderId" }, ::qrKotlin, secret = true) { it.easyCodeQr(this) }
+
+        private fun qrKotlin() = "$PREFIX${invite.code.replace("-", "")}:${deviceId.replace("-", "")}:$folderId" +
+            (name?.takeIf { it.isNotEmpty() }?.let { ":" + java.util.Base64.getUrlEncoder().withoutPadding().encodeToString(it.toByteArray()) } ?: "")
 
         companion object {
             const val PREFIX = "GISTEC1:"
             private val FOLDER = Regex("[A-Za-z0-9-]{1,64}")
 
-            /** A scanned code (for your devices or a person), or null if it isn't one. */
-            fun parse(text: String): Code? {
+            /** A scanned code (for your devices or a person; the prefix in any case), or null if it isn't one. */
+            fun parse(text: String): Code? =
+                GoCore.pick(GoCore.CODES, { "parseEasyCode" }, { parseKotlin(text) }, secret = true) { it.parseEasyCode(text) }
+
+            private fun parseKotlin(text: String): Code? {
                 val t = text.trim()
-                if (!t.startsWith(PREFIX, ignoreCase = true)) return null
+                if (t.take(PREFIX.length).map { if (it in 'a'..'z') it.uppercaseChar() else it }.joinToString("") != PREFIX) return null
                 val parts = t.substring(PREFIX.length).split(':')
                 if (parts.size !in 3..4) return null
                 val invite = LinkInvite.parse(parts[0]) ?: return null
@@ -60,9 +66,15 @@ class EasyConnect(db: GistDb, profile: String, val setupRoot: File, private val 
                 return Code(invite, id, folder, name?.ifEmpty { null })
             }
 
-            /** A Syncthing device ID in its usual form (8 groups of 7), from any spacing or case; null if it isn't one. */
-            fun deviceId(raw: String): String? {
-                val s = raw.uppercase().filter { it.isLetterOrDigit() }
+            /**
+             * A Syncthing device ID in its usual form (8 groups of 7), from any spacing or case (only
+             * ASCII letters and digits count); null if it isn't one.
+             */
+            fun deviceId(raw: String): String? =
+                GoCore.pick(GoCore.CODES, { "deviceId" }, { deviceIdKotlin(raw) }) { it.deviceId(raw) }
+
+            private fun deviceIdKotlin(raw: String): String? {
+                val s = raw.filter { it in 'a'..'z' || it in 'A'..'Z' || it in '0'..'9' }.uppercase()
                 if (s.length != 56 || s.any { it !in 'A'..'Z' && it !in '2'..'7' }) return null
                 return s.chunked(7).joinToString("-")
             }
@@ -288,23 +300,32 @@ class EasyConnect(db: GistDb, profile: String, val setupRoot: File, private val 
         const val SEND_GRACE_MS = 20_000L
 
         /** The name a device scanning the invite with [token] gives its Syncthing, so the device that showed it can tell it apart. */
-        fun tag(token: ByteArray): String {
+        fun tag(token: ByteArray): String = GoCore.pick(GoCore.CODES, { "easyTag" }, { tagKotlin(token) }) { it.easyTag(token) }
+
+        private fun tagKotlin(token: ByteArray): String {
             val mac = Mac.getInstance("HmacSHA256")
             mac.init(SecretKeySpec(token, "HmacSHA256"))
             return "gist-ec-" + LinkInvites.base32(mac.doFinal("gist-easy-connect".toByteArray())).take(12).lowercase()
         }
 
         /** The Syncthing folder id for My devices of group [groupId]. */
-        fun folderId(groupId: String): String = "gist-devices-${groupId.filter { it.isLetterOrDigit() }.take(40)}"
+        fun folderId(groupId: String): String = GoCore.pick(GoCore.CODES, { "devicesFolderId $groupId" },
+            { "gist-devices-${idPart(groupId)}" }) { it.devicesFolderId(groupId) }
 
         /** The Syncthing folder id for connection [linkId]'s folder. */
-        fun linkFolderId(linkId: String): String = "gist-link-${linkId.filter { it.isLetterOrDigit() }.take(40)}"
+        fun linkFolderId(linkId: String): String = GoCore.pick(GoCore.CODES, { "linkFolderId $linkId" },
+            { "gist-link-${idPart(linkId)}" }) { it.linkFolderId(linkId) }
+
+        /** [id]'s ASCII letters and digits, at most 40. */
+        private fun idPart(id: String) = id.filter { it in 'a'..'z' || it in 'A'..'Z' || it in '0'..'9' }.take(40)
 
         /** The setup folder's Syncthing id for the code going by [tag]. */
-        fun setupId(tag: String) = "gist-hs-" + tag.removePrefix("gist-ec-")
+        fun setupId(tag: String): String =
+            GoCore.pick(GoCore.CODES, { "setupId $tag" }, { "gist-hs-" + tag.removePrefix("gist-ec-") }) { it.setupId(tag) }
 
         /** The label Syncthing shows for My devices of profile [profileName]. */
-        fun devicesLabel(profileName: String) = "Gist · My devices ($profileName)"
+        fun devicesLabel(profileName: String): String = GoCore.pick(GoCore.CODES, { "devicesLabel" },
+            { "Gist · My devices ($profileName)" }) { it.devicesLabel(profileName) }
 
         /** What the status line says, connected to [n] other devices. */
         fun status(n: Int): String =

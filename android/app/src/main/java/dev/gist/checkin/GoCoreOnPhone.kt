@@ -77,6 +77,34 @@ class GoCoreOnPhone(private val app: Context) : GoCoreCalls {
     override fun openPreview(token: ByteArray, sealed: ByteArray): ConnectPreview? = preview(go { Gistcore.openPreview(token, sealed) })
     override fun declineMark(token: ByteArray): ByteArray = bytes(go { Gistcore.declineMark(token) })
 
+    override fun easyCodeQr(code: EasyConnect.Code): String = go {
+        val b64 = Base64.getEncoder()
+        Gistcore.easyCodeQR(JSONObject().put("kind", code.invite.kind.toString())
+            .put("fingerprint", b64.encodeToString(code.invite.fingerprint)).put("token", b64.encodeToString(code.invite.token))
+            .put("deviceId", code.deviceId).put("folderId", code.folderId).put("name", code.name ?: JSONObject.NULL).toString())
+    }
+
+    override fun parseEasyCode(text: String): EasyConnect.Code? {
+        val s = go { Gistcore.parseEasyCode(text) }
+        if (s.isEmpty()) return null
+        val o = JSONObject(s)
+        val b64 = Base64.getDecoder()
+        return EasyConnect.Code(LinkInvite(o.getString("kind")[0], b64.decode(o.getString("fingerprint")), b64.decode(o.getString("token"))),
+            o.getString("deviceId"), o.getString("folderId"), if (o.isNull("name")) null else o.getString("name"))
+    }
+
+    override fun deviceId(raw: String): String? = go { Gistcore.deviceID(raw) }.ifEmpty { null }
+    override fun easyTag(token: ByteArray): String = go { Gistcore.easyTag(token) }
+    override fun devicesFolderId(groupId: String): String = go { Gistcore.devicesFolderID(groupId) }
+    override fun linkFolderId(linkId: String): String = go { Gistcore.linkFolderID(linkId) }
+    override fun setupId(tag: String): String = go { Gistcore.setupID(tag) }
+    override fun devicesLabel(profileName: String): String = go { Gistcore.devicesLabel(profileName) }
+    override fun folderCode(id: String, length: Int): String = go { Gistcore.folderCode(id, length.toLong()) }
+    override fun safeName(name: String): String = go { Gistcore.safeName(name) }
+    override fun folderName(id: String, profileName: String, taken: List<String>): String =
+        go { Gistcore.folderName(id, profileName, JSONArray(taken).toString()) }
+    override fun newId(): String = go { Gistcore.newID() }
+
     /** Every call: the first one loads the library (and times it). */
     private inline fun <T> go(call: () -> T): T {
         check(ready)

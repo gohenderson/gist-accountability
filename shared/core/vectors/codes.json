@@ -1,0 +1,387 @@
+{
+ "about": "Automatic connection codes and names, Gist folder names and ids (android/core EasyConnect.kt, GistFolder.kt, Ids.kt; shared/core easyconnect, gistfolder, ids). Codes: hex for bytes, null name for none; null where the answer is 'not one'.",
+ "qr": [
+  {
+   "code": {
+    "kind": "d",
+    "fingerprintHex": "0b140f8ed13575fb9e5f",
+    "tokenHex": "15161718191a1b1c1d1e",
+    "deviceId": "ABCDEFG-HIJKLMN-OPQRSTU-VWXYZ23-4567ABC-DEFGHIJ-KLMNOPQ-RSTUVWX",
+    "folderId": "gist-devices-testgroup1",
+    "name": null
+   },
+   "qr": "GISTEC1:AFSAWFAPR3ITK5P3TZPRKFQXDAMRUGY4DUPA:ABCDEFGHIJKLMNOPQRSTUVWXYZ234567ABCDEFGHIJKLMNOPQRSTUVWX:gist-devices-testgroup1"
+  },
+  {
+   "code": {
+    "kind": "c",
+    "fingerprintHex": "0b140f8ed13575fb9e5f",
+    "tokenHex": "0102030405060708090a",
+    "deviceId": "ABCDEFG-HIJKLMN-OPQRSTU-VWXYZ23-4567ABC-DEFGHIJ-KLMNOPQ-RSTUVWX",
+    "folderId": "gist-link-testlink1",
+    "name": "Alex"
+   },
+   "qr": "GISTEC1:AFRQWFAPR3ITK5P3TZPQCAQDAQCQMBYIBEFA:ABCDEFGHIJKLMNOPQRSTUVWXYZ234567ABCDEFGHIJKLMNOPQRSTUVWX:gist-link-testlink1:QWxleA"
+  },
+  {
+   "code": {
+    "kind": "c",
+    "fingerprintHex": "0b140f8ed13575fb9e5f",
+    "tokenHex": "0102030405060708090a",
+    "deviceId": "ABCDEFG-HIJKLMN-OPQRSTU-VWXYZ23-4567ABC-DEFGHIJ-KLMNOPQ-RSTUVWX",
+    "folderId": "gist-link-abc",
+    "name": "Jess: the one from work"
+   },
+   "qr": "GISTEC1:AFRQWFAPR3ITK5P3TZPQCAQDAQCQMBYIBEFA:ABCDEFGHIJKLMNOPQRSTUVWXYZ234567ABCDEFGHIJKLMNOPQRSTUVWX:gist-link-abc:SmVzczogdGhlIG9uZSBmcm9tIHdvcms"
+  },
+  {
+   "code": {
+    "kind": "c",
+    "fingerprintHex": "0b140f8ed13575fb9e5f",
+    "tokenHex": "0102030405060708090a",
+    "deviceId": "ABCDEFG-HIJKLMN-OPQRSTU-VWXYZ23-4567ABC-DEFGHIJ-KLMNOPQ-RSTUVWX",
+    "folderId": "gist-link-abc",
+    "name": "Zoë 🙂"
+   },
+   "qr": "GISTEC1:AFRQWFAPR3ITK5P3TZPQCAQDAQCQMBYIBEFA:ABCDEFGHIJKLMNOPQRSTUVWXYZ234567ABCDEFGHIJKLMNOPQRSTUVWX:gist-link-abc:Wm_DqyDwn5mC"
+  }
+ ],
+ "parseCode": [
+  {
+   "text": "GISTEC1:AFSAWFAPR3ITK5P3TZPRKFQXDAMRUGY4DUPA:ABCDEFGHIJKLMNOPQRSTUVWXYZ234567ABCDEFGHIJKLMNOPQRSTUVWX:gist-devices-testgroup1",
+   "code": {
+    "kind": "d",
+    "fingerprintHex": "0b140f8ed13575fb9e5f",
+    "tokenHex": "15161718191a1b1c1d1e",
+    "deviceId": "ABCDEFG-HIJKLMN-OPQRSTU-VWXYZ23-4567ABC-DEFGHIJ-KLMNOPQ-RSTUVWX",
+    "folderId": "gist-devices-testgroup1",
+    "name": null
+   }
+  },
+  {
+   "text": "GISTEC1:AFRQWFAPR3ITK5P3TZPQCAQDAQCQMBYIBEFA:ABCDEFGHIJKLMNOPQRSTUVWXYZ234567ABCDEFGHIJKLMNOPQRSTUVWX:gist-link-testlink1:QWxleA",
+   "code": {
+    "kind": "c",
+    "fingerprintHex": "0b140f8ed13575fb9e5f",
+    "tokenHex": "0102030405060708090a",
+    "deviceId": "ABCDEFG-HIJKLMN-OPQRSTU-VWXYZ23-4567ABC-DEFGHIJ-KLMNOPQ-RSTUVWX",
+    "folderId": "gist-link-testlink1",
+    "name": "Alex"
+   }
+  },
+  {
+   "text": "GISTEC1:AFRQWFAPR3ITK5P3TZPQCAQDAQCQMBYIBEFA:ABCDEFGHIJKLMNOPQRSTUVWXYZ234567ABCDEFGHIJKLMNOPQRSTUVWX:gist-link-abc:SmVzczogdGhlIG9uZSBmcm9tIHdvcms",
+   "code": {
+    "kind": "c",
+    "fingerprintHex": "0b140f8ed13575fb9e5f",
+    "tokenHex": "0102030405060708090a",
+    "deviceId": "ABCDEFG-HIJKLMN-OPQRSTU-VWXYZ23-4567ABC-DEFGHIJ-KLMNOPQ-RSTUVWX",
+    "folderId": "gist-link-abc",
+    "name": "Jess: the one from work"
+   }
+  },
+  {
+   "text": "GISTEC1:AFRQWFAPR3ITK5P3TZPQCAQDAQCQMBYIBEFA:ABCDEFGHIJKLMNOPQRSTUVWXYZ234567ABCDEFGHIJKLMNOPQRSTUVWX:gist-link-abc:Wm_DqyDwn5mC",
+   "code": {
+    "kind": "c",
+    "fingerprintHex": "0b140f8ed13575fb9e5f",
+    "tokenHex": "0102030405060708090a",
+    "deviceId": "ABCDEFG-HIJKLMN-OPQRSTU-VWXYZ23-4567ABC-DEFGHIJ-KLMNOPQ-RSTUVWX",
+    "folderId": "gist-link-abc",
+    "name": "Zoë 🙂"
+   }
+  },
+  {
+   "text": "  gistec1:AFSAWFAPR3ITK5P3TZPRKFQXDAMRUGY4DUPA:ABCDEFGHIJKLMNOPQRSTUVWXYZ234567ABCDEFGHIJKLMNOPQRSTUVWX:gist-devices-testgroup1\n",
+   "code": {
+    "kind": "d",
+    "fingerprintHex": "0b140f8ed13575fb9e5f",
+    "tokenHex": "15161718191a1b1c1d1e",
+    "deviceId": "ABCDEFG-HIJKLMN-OPQRSTU-VWXYZ23-4567ABC-DEFGHIJ-KLMNOPQ-RSTUVWX",
+    "folderId": "gist-devices-testgroup1",
+    "name": null
+   }
+  },
+  {
+   "text": "GISTEC1:AFSAWFAPR3ITK5P3TZPRKFQXDAMRUGY4DUPA:ABCDEFGHIJKLMNOPQRSTUVWXYZ234567ABCDEFGHIJKLMNOPQRSTUVWX:gist-devices-testgroup1:",
+   "code": {
+    "kind": "d",
+    "fingerprintHex": "0b140f8ed13575fb9e5f",
+    "tokenHex": "15161718191a1b1c1d1e",
+    "deviceId": "ABCDEFG-HIJKLMN-OPQRSTU-VWXYZ23-4567ABC-DEFGHIJ-KLMNOPQ-RSTUVWX",
+    "folderId": "gist-devices-testgroup1",
+    "name": null
+   }
+  },
+  {
+   "text": "GISTEC1:AFSAWFAPR3ITK5P3TZPRKFQXDAMRUGY4DUPA:ABCDEFGHIJKLMNOPQRSTUVWXYZ234567ABCDEFGHIJKLMNOPQRSTUVWX:gist-devices-testgroup1:ICBTYW0gIA",
+   "code": {
+    "kind": "d",
+    "fingerprintHex": "0b140f8ed13575fb9e5f",
+    "tokenHex": "15161718191a1b1c1d1e",
+    "deviceId": "ABCDEFG-HIJKLMN-OPQRSTU-VWXYZ23-4567ABC-DEFGHIJ-KLMNOPQ-RSTUVWX",
+    "folderId": "gist-devices-testgroup1",
+    "name": "Sam"
+   }
+  },
+  {
+   "text": "GISTEC1:AFSAWFAPR3ITK5P3TZPRKFQXDAMRUGY4DUPA:ABCDEFGHIJKLMNOPQRSTUVWXYZ234567ABCDEFGHIJKLMNOPQRSTUVWX:gist-devices-testgroup1:ICAg",
+   "code": {
+    "kind": "d",
+    "fingerprintHex": "0b140f8ed13575fb9e5f",
+    "tokenHex": "15161718191a1b1c1d1e",
+    "deviceId": "ABCDEFG-HIJKLMN-OPQRSTU-VWXYZ23-4567ABC-DEFGHIJ-KLMNOPQ-RSTUVWX",
+    "folderId": "gist-devices-testgroup1",
+    "name": null
+   }
+  },
+  {
+   "text": "GISTEC1:AFSAWFAPR3ITK5P3TZPRKFQXDAMRUGY4DUPA:ABCDEFGHIJKLMNOPQRSTUVWXYZ234567ABCDEFGHIJKLMNOPQRSTUVWX:gist-devices-testgroup1:Wm_DqyB4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4",
+   "code": {
+    "kind": "d",
+    "fingerprintHex": "0b140f8ed13575fb9e5f",
+    "tokenHex": "15161718191a1b1c1d1e",
+    "deviceId": "ABCDEFG-HIJKLMN-OPQRSTU-VWXYZ23-4567ABC-DEFGHIJ-KLMNOPQ-RSTUVWX",
+    "folderId": "gist-devices-testgroup1",
+    "name": "Zoë xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+   }
+  },
+  {
+   "text": "GISTEC1:AFSA-WFAP-R3IT-K5P3-TZPR-KFQX-DAMR-UGY4-DUPA:ABCDEFGHIJKLMNOPQRSTUVWXYZ234567ABCDEFGHIJKLMNOPQRSTUVWX:gist-devices-testgroup1",
+   "code": {
+    "kind": "d",
+    "fingerprintHex": "0b140f8ed13575fb9e5f",
+    "tokenHex": "15161718191a1b1c1d1e",
+    "deviceId": "ABCDEFG-HIJKLMN-OPQRSTU-VWXYZ23-4567ABC-DEFGHIJ-KLMNOPQ-RSTUVWX",
+    "folderId": "gist-devices-testgroup1",
+    "name": null
+   }
+  },
+  {
+   "text": "GIST:AFSAWFAPR3ITK5P3TZPRKFQXDAMRUGY4DUPA",
+   "code": null
+  },
+  {
+   "text": "GISTEC1:nope",
+   "code": null
+  },
+  {
+   "text": "GISTEC1:",
+   "code": null
+  },
+  {
+   "text": "GISTEC1:AFSAWFAPR3ITK5P3TZPRKFQXDAMRUGY4DUPA:ABCDEFGHIJKLMNOPQRSTUVWXYZ234567ABCDEFGHIJKLMNOPQRSTUVWX:../x",
+   "code": null
+  },
+  {
+   "text": "GISTEC1:AFSAWFAPR3ITK5P3TZPRKFQXDAMRUGY4DUPA:ABCDEFGHIJKLMNOPQRSTUVWXYZ234567ABCDEFGHIJKLMNOPQRSTUVWX:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "code": null
+  },
+  {
+   "text": "GISTEC1:AFSAWFAPR3ITK5P3TZPRKFQXDAMRUGY4DUPA:TOOSHORT:gist-devices-testgroup1",
+   "code": null
+  },
+  {
+   "text": "GISTEC1:AFSAWFAPR3ITK5P3TZPRKFQXDAMRUGY4DUPA:ABCDEFGHIJKLMNOPQRSTUVWXYZ234567ABCDEFGHIJKLMNOPQRSTUVWX:gist-devices-testgroup1:!!!not-base64!!!",
+   "code": null
+  },
+  {
+   "text": "GISTEC1:AFSAWFAPR3ITK5P3TZPRKFQXDAMRUGY4DUPA:ABCDEFGHIJKLMNOPQRSTUVWXYZ234567ABCDEFGHIJKLMNOPQRSTUVWX:gist-devices-testgroup1:QQ:QQ",
+   "code": null
+  },
+  {
+   "text": "GISTEC2:AFSAWFAPR3ITK5P3TZPRKFQXDAMRUGY4DUPA:ABCDEFGHIJKLMNOPQRSTUVWXYZ234567ABCDEFGHIJKLMNOPQRSTUVWX:gist-devices-testgroup1",
+   "code": null
+  }
+ ],
+ "deviceId": [
+  {
+   "raw": "ABCDEFG-HIJKLMN-OPQRSTU-VWXYZ23-4567ABC-DEFGHIJ-KLMNOPQ-RSTUVWX",
+   "id": "ABCDEFG-HIJKLMN-OPQRSTU-VWXYZ23-4567ABC-DEFGHIJ-KLMNOPQ-RSTUVWX"
+  },
+  {
+   "raw": "abcdefg hijklmn opqrstu vwxyz23 4567abc defghij klmnopq rstuvwx",
+   "id": "ABCDEFG-HIJKLMN-OPQRSTU-VWXYZ23-4567ABC-DEFGHIJ-KLMNOPQ-RSTUVWX"
+  },
+  {
+   "raw": "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567ABCDEFGHIJKLMNOPQRSTUVWX",
+   "id": "ABCDEFG-HIJKLMN-OPQRSTU-VWXYZ23-4567ABC-DEFGHIJ-KLMNOPQ-RSTUVWX"
+  },
+  {
+   "raw": "ABCDEFG-HIJKL1N-OPQRSTU-VWXYZ23-4567ABC-DEFGHIJ-KL1NOPQ-RSTUVWX",
+   "id": null
+  },
+  {
+   "raw": "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567ABCDEFGHIJKLMNOPQRSTUVW",
+   "id": null
+  },
+  {
+   "raw": "",
+   "id": null
+  }
+ ],
+ "tag": [
+  {
+   "tokenHex": "15161718191a1b1c1d1e",
+   "tag": "gist-ec-wldvjildnzbc"
+  },
+  {
+   "tokenHex": "00000000000000000000",
+   "tag": "gist-ec-rl4mt7oiaxfx"
+  }
+ ],
+ "folderId": [
+  {
+   "id": "testgroup1",
+   "folderId": "gist-devices-testgroup1"
+  },
+  {
+   "id": "a/b.c-d",
+   "folderId": "gist-devices-abcd"
+  },
+  {
+   "id": "é1x",
+   "folderId": "gist-devices-1x"
+  },
+  {
+   "id": "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy",
+   "folderId": "gist-devices-yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy"
+  }
+ ],
+ "linkFolderId": [
+  {
+   "id": "testlink1",
+   "folderId": "gist-link-testlink1"
+  },
+  {
+   "id": "ab/12",
+   "folderId": "gist-link-ab12"
+  }
+ ],
+ "setupId": [
+  {
+   "tag": "gist-ec-wldvjildnzbc",
+   "setupId": "gist-hs-wldvjildnzbc"
+  },
+  {
+   "tag": "other",
+   "setupId": "gist-hs-other"
+  }
+ ],
+ "devicesLabel": [
+  {
+   "profile": "Personal",
+   "label": "Gist · My devices (Personal)"
+  }
+ ],
+ "folderCode": [
+  {
+   "id": "",
+   "length": 16,
+   "code": "crtiymu3cvsid5ue"
+  },
+  {
+   "id": "a1b2c3d4e5f6a7b8",
+   "length": 16,
+   "code": "99vb6rzwyv7rb3zm"
+  },
+  {
+   "id": "x",
+   "length": 4,
+   "code": "2q63"
+  },
+  {
+   "id": "profile-7",
+   "length": 12,
+   "code": "sa7qivf32mnc"
+  },
+  {
+   "id": "",
+   "length": 0,
+   "code": ""
+  }
+ ],
+ "safeName": [
+  {
+   "name": "Work: mine",
+   "safe": "Work mine"
+  },
+  {
+   "name": "  ..Jess  ",
+   "safe": "Jess"
+  },
+  {
+   "name": "Zoë 🙂",
+   "safe": "Zo"
+  },
+  {
+   "name": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "safe": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  },
+  {
+   "name": "_-.x",
+   "safe": "x"
+  },
+  {
+   "name": "",
+   "safe": ""
+  },
+  {
+   "name": "x  y\tz",
+   "safe": "x y z"
+  },
+  {
+   "name": "a.b_c-d",
+   "safe": "a.b_c-d"
+  },
+  {
+   "name": "日本",
+   "safe": ""
+  },
+  {
+   "name": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa b",
+   "safe": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  }
+ ],
+ "folderName": [
+  {
+   "id": "p1",
+   "name": "Personal",
+   "taken": [],
+   "folder": "Personal - kawa"
+  },
+  {
+   "id": "p1",
+   "name": "Personal",
+   "taken": [
+    "PERSONAL - KAWA"
+   ],
+   "folder": "Personal - kawav4"
+  },
+  {
+   "id": "p1",
+   "name": "Personal",
+   "taken": [
+    "Personal - kawa",
+    "Personal - kawav4",
+    "Personal - kawav47j",
+    "Personal - kawav47j2igp"
+   ],
+   "folder": "Personal - kawav47j2igpnbwk"
+  },
+  {
+   "id": "p2",
+   "name": "!!!",
+   "taken": [],
+   "folder": "Profile - waze"
+  },
+  {
+   "id": "p3",
+   "name": "Work: mine",
+   "taken": [
+    "Other - abcd"
+   ],
+   "folder": "Work mine - y2wg"
+  }
+ ]
+}
