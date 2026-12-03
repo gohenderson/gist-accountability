@@ -106,7 +106,8 @@ class GoCoreTest {
 
     @Test fun bytesCompareByContentAndAreReportedByAHash() {
         val go = object : GoCoreCalls by FakeGo() {
-            override fun fingerprint(publicKey: String) = LinkInvites.fingerprint(publicKey).copyOf()
+            override fun fingerprint(publicKey: String) =
+                java.security.MessageDigest.getInstance("SHA-256").digest(publicKey.toByteArray()).copyOf(LinkInvites.FINGERPRINT)
         }
         install(go, GoCore.Use.BOTH)
         LinkInvites.fingerprint("key")
