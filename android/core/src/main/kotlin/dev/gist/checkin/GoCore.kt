@@ -36,6 +36,20 @@ interface GoCoreCalls {
     fun sealPreview(token: ByteArray, encoded: String): ByteArray = missing()
     fun openPreview(token: ByteArray, sealed: ByteArray): ConnectPreview? = missing()
     fun declineMark(token: ByteArray): ByteArray = missing()
+
+    // Automatic connection codes and names (EasyConnect), Gist folder names (GistFolder), ids (Ids).
+    fun easyCodeQr(code: EasyConnect.Code): String = missing()
+    fun parseEasyCode(text: String): EasyConnect.Code? = missing()
+    fun deviceId(raw: String): String? = missing()
+    fun easyTag(token: ByteArray): String = missing()
+    fun devicesFolderId(groupId: String): String = missing()
+    fun linkFolderId(linkId: String): String = missing()
+    fun setupId(tag: String): String = missing()
+    fun devicesLabel(profileName: String): String = missing()
+    fun folderCode(id: String, length: Int): String = missing()
+    fun safeName(name: String): String = missing()
+    fun folderName(id: String, profileName: String, taken: List<String>): String = missing()
+    fun newId(): String = missing()
 }
 
 private fun missing(): Nothing = throw UnsupportedOperationException("Not in this Go core")
@@ -59,6 +73,7 @@ object GoCore {
     /** Pieces in the Go core, by name. */
     const val DAYS = "days"
     const val LINKS = "links"
+    const val CODES = "codes"
 
     /** The Go core, when this build has it (set by the app at start). */
     @Volatile var go: GoCoreCalls? = null

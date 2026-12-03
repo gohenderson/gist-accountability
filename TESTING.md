@@ -359,7 +359,7 @@ still in the app (the database schema, diagnostics). They cover:
 Gist's Go core (`shared/core`, standard library only) has its own Go tests: the domain
 packages (`days`, `links`) against the shared test files in `shared/core/vectors`, and the
 `gistcore` facade for its conversions (JSON shapes, "" for none, errors, panics). The Kotlin core checks the same files
-(`DaysVectorsTest`, `LinkVectorsTest`; links also use `shared/sync/files/vectors.json`), and the emulator checks them against the Go core as gomobile built it
+(`DaysVectorsTest`, `LinkVectorsTest`, `CodeVectorsTest`; links also use `shared/sync/files/vectors.json`), and the emulator checks them against the Go core as gomobile built it
 for Android (`GoCoreOnPhoneTest`, from the test APK's assets). They run first in Build:
 Android's **Syncthing for Android** job. To run them yourself, with Go:
 

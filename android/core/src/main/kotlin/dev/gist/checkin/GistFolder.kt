@@ -50,12 +50,8 @@ class GistFolder(
         prefs.getString(K_FOLDER, null)?.let { return it }
         val id = profile
         val names = profileNames()
-        val base = safeName(names[id] ?: "").ifEmpty { "Profile" }
-        val others = names.keys.filter { it != id }.mapNotNull {
-            db.prefs(it, PREFS).getString(K_FOLDER, null)?.lowercase()
-        }.toSet()
-        val name = sequenceOf(4, 6, 8, 12).map { "$base - ${code(id, it)}" }.firstOrNull { it.lowercase() !in others }
-            ?: "$base - ${code(id, 16)}"
+        val taken = names.keys.filter { it != id }.mapNotNull { db.prefs(it, PREFS).getString(K_FOLDER, null) }
+        val name = nameFor(id, names[id] ?: "", taken)
         prefs.edit().putString(K_FOLDER, name).commit()
         return name
     }
@@ -124,17 +120,39 @@ class GistFolder(
         fun at(root: String, sub: String) =
             if (root.startsWith("content://") && '#' !in root) "$root#$sub" else "$root/$sub"
 
-        /** [length] lowercase letters and digits from profile [id] (always the same for it). */
-        fun code(id: String, length: Int): String {
+        /**
+         * Profile [id]'s folder name: [profileName] made safe ("Profile" if nothing's left) and the
+         * shortest code from its id (4, 6, 8 or 12 characters, else 16) that no other profile's
+         * folder ([taken], any case) has.
+         */
+        fun nameFor(id: String, profileName: String, taken: List<String>): String =
+            GoCore.pick(GoCore.CODES, { "folderName $id" }, { nameForKotlin(id, profileName, taken) }) {
+                it.folderName(id, profileName, taken)
+            }
+
+        private fun nameForKotlin(id: String, profileName: String, taken: List<String>): String {
+            val base = safeName(profileName).ifEmpty { "Profile" }
+            val others = taken.map { it.lowercase() }.toSet()
+            return sequenceOf(4, 6, 8, 12).map { "$base - ${code(id, it)}" }.firstOrNull { it.lowercase() !in others }
+                ?: "$base - ${code(id, 16)}"
+        }
+
+        /** [length] (at most 32) lowercase letters and digits from profile [id] (always the same for it). */
+        fun code(id: String, length: Int): String =
+            GoCore.pick(GoCore.CODES, { "folderCode $id $length" }, { codeKotlin(id, length) }) { it.folderCode(id, length) }
+
+        private fun codeKotlin(id: String, length: Int): String {
             val alphabet = "abcdefghijkmnpqrstuvwxyz23456789" // no l, o, 0 or 1 to mix up
             val hash = java.security.MessageDigest.getInstance("SHA-256").digest("gist-profile:$id".toByteArray())
-            return (0 until length).map { alphabet[(hash[it].toInt() and 0xff) % alphabet.length] }.joinToString("")
+            return (0 until length.coerceIn(0, hash.size)).map { alphabet[(hash[it].toInt() and 0xff) % alphabet.length] }.joinToString("")
         }
 
         private fun valid(name: String) = try { LinkPath.parts(name).size == 1 } catch (e: Exception) { false }
 
         /** A person's name as a folder name: letters, digits, spaces, dots, dashes, underscores. */
-        fun safeName(name: String): String =
+        fun safeName(name: String): String = GoCore.pick(GoCore.CODES, { "safeName" }, { safeNameKotlin(name) }) { it.safeName(name) }
+
+        private fun safeNameKotlin(name: String): String =
             name.map { if (it.isLetterOrDigit() && it.code < 128 || it in " ._-") it else ' ' }.joinToString("")
                 .replace(Regex(" +"), " ").trim().trimStart('.', '_', '-', ' ').take(40).trim()
     }
