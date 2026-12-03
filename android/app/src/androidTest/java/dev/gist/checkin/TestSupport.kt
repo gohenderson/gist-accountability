@@ -51,6 +51,13 @@ object TestEnv {
         pending: List<Pending> = emptyList(),
         entries: Map<String, Map<String, Boolean>> = emptyMap(),
     ) {
+        // Debug builds run the Kotlin and Go cores side by side: any difference fails the test
+        // that caused it (most tests reset in their @After).
+        val differences = GoCoreLog.differences(ctx)
+        if (differences.isNotEmpty()) {
+            GoCoreLog.clear(ctx)
+            throw AssertionError("The Kotlin and Go cores differ: $differences")
+        }
         readyDevice()
         // Only the first profile, and on it (ProfilesTest adds others).
         Profiles.setCurrent(ctx, Profiles.DEFAULT)

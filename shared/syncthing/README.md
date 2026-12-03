@@ -11,6 +11,8 @@ protocol over TLS, discovery and relays).
 - **From Syncthing's own source**, at the release in `android/syncthing.version`, unchanged.
   CI copies `gistsync/` into Syncthing's source tree and builds it there, so it uses exactly
   that release's dependencies, and can reach Syncthing's packages as one of its own.
+- **With Gist's Go core** (`shared/core/gistcore`, see its README), copied in beside the bridge
+  and bound with it, so both apps have one Go runtime.
 - **gomobile** (pinned in `gomobile.version`) makes:
   - Android: `gistsync.aar` (`libgojni.so` per ABI, plus its Java class `gistsync.Gistsync`),
     by `.github/scripts/build-syncthing.sh`;

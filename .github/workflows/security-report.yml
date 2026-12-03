@@ -49,8 +49,9 @@ jobs:
           set -euo pipefail
           version="$(tr -d '[:space:]' < android/syncthing.version)"
           git clone -q --depth 1 --branch "$version" https://github.com/syncthing/syncthing _syncthing-src
-          # Gist's bridge too, built inside Syncthing's source as the apps build it.
+          # Gist's bridge and Go core too, built inside Syncthing's source as the apps build them.
           cp -R shared/syncthing/gistsync _syncthing-src/gistsync
+          mkdir _syncthing-src/gistcore && cp shared/core/gistcore/*.go _syncthing-src/gistcore/ && rm _syncthing-src/gistcore/*_test.go
 
       - name: Set up Go
         uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0

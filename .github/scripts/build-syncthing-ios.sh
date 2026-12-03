@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Builds Syncthing for the iPhone app: Gistsync.xcframework, a static library with Gist's bridge
-# (shared/syncthing/gistsync, the same one Android uses) and Syncthing in it, for iPhones and the
-# simulator.
+# (shared/syncthing/gistsync, the same one Android uses), Syncthing, and Gist's Go core
+# (shared/core/gistcore, its calls named Gistcore…), for iPhones and the simulator.
 #
 #   build-syncthing-ios.sh <syncthing source> <out dir>
 #
@@ -18,8 +18,11 @@ out="$(mkdir -p "$2" && cd "$2" && pwd)"
 version="$(git -C "$src" describe --tags --exact-match 2>/dev/null || echo unknown-dev)"
 mobile="$(tr -d '[:space:]' < "$repo/shared/syncthing/gomobile.version")"
 
-rm -rf "$src/gistsync"
+rm -rf "$src/gistsync" "$src/gistcore"
 cp -R "$repo/shared/syncthing/gistsync" "$src/gistsync"
+mkdir "$src/gistcore"
+cp "$repo"/shared/core/gistcore/*.go "$src/gistcore/"
+rm -f "$src"/gistcore/*_test.go
 
 cd "$src"
 export PATH="$(go env GOPATH)/bin:$PATH"
@@ -36,5 +39,5 @@ gomobile bind -target ios,iossimulator -iosversion 17.0 -trimpath -tags noupgrad
 		-X github.com/syncthing/syncthing/lib/build.User=gist \
 		-X github.com/syncthing/syncthing/lib/build.Host=github-actions \
 		-X github.com/syncthing/syncthing/lib/build.Tags=noupgrade,noassets" \
-	-o "$out/Gistsync.xcframework" ./gistsync
+	-o "$out/Gistsync.xcframework" ./gistsync ./gistcore
 du -sh "$out/Gistsync.xcframework"

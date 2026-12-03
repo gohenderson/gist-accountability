@@ -9,6 +9,7 @@ import android.os.Build
 /** Fired by AlarmManager at a check-in's time (or right after arriving at / leaving its place). */
 class AlarmReceiver : BroadcastReceiver() {
     override fun onReceive(app: Context, intent: Intent) {
+        AlarmTiming.received()
         val context = Profiles.fromIntent(app, intent) // the profile this alarm is for
         val store = Store(context)
         val ringing = Ringing(store)

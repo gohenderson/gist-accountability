@@ -171,6 +171,7 @@ class AlarmService : Service(), ProfileScoped {
                 mp.release()
             }
         }
+        AlarmTiming.sounded(this)
 
         val vib = if (Build.VERSION.SDK_INT >= 31) {
             getSystemService(VibratorManager::class.java).defaultVibrator
