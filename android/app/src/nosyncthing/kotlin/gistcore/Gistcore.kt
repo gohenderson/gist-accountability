@@ -28,7 +28,7 @@ object Gistcore {
     @JvmStatic fun inviteCode(kind: String, fingerprint: ByteArray, token: ByteArray): String = missing()
     @JvmStatic fun parseInvite(text: String): String = missing()
     @JvmStatic fun answerFile(deviceID: String): String = missing()
-    @JvmStatic fun encodePreview(name: String, device: String, hasName: Boolean, hasDevice: Boolean, sample: String, count: Long): String = missing()
+    @JvmStatic fun encodePreview(preview: String): String = missing()
     @JvmStatic fun decodePreview(text: String): String = missing()
     @JvmStatic fun sealPreview(token: ByteArray, encoded: String): ByteArray = missing()
     @JvmStatic fun openPreview(token: ByteArray, sealed: ByteArray): String = missing()

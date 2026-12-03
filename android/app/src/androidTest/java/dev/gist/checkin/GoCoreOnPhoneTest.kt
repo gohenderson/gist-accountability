@@ -34,7 +34,7 @@ class GoCoreOnPhoneTest {
         JSONObject(TestEnv.instrumentation.context.assets.open(name).bufferedReader().readText())
 
     @Test fun theGoCoreLoadsAndHasAVersion() {
-        assertEquals("2", Gistcore.version())
+        assertEquals("3", Gistcore.version())
     }
 
     @Test fun debugBuildsCompareBothCores() {
@@ -83,6 +83,8 @@ class GoCoreOnPhoneTest {
             Days.forAlarmNow(false)
             val d = GoCoreLog.differences(ctx).single()
             assertEquals(GoCore.DAYS, d.getString("piece"))
+            assertEquals(Gistcore.version(), d.getString("core"))
+            assertTrue(d.getString("app").isNotEmpty())
             assertEquals("1999-01-01", d.getString("go"))
         } finally {
             GoCore.go = before

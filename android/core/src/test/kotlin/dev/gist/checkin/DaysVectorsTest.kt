@@ -10,7 +10,7 @@ import java.time.LocalDateTime
 
 /**
  * The shared Days test file (repo root shared/core/vectors/days.json), the one the Go core
- * (shared/core/gistcore) checks too: both cores must give the same days.
+ * (shared/core/days) checks too: both cores must give the same days.
  */
 class DaysVectorsTest {
     private val v = JSONObject(File("../../shared/core/vectors/days.json").readText())

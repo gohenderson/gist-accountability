@@ -68,8 +68,10 @@ class GoCoreOnPhone(private val app: Context) : GoCoreCalls {
     }
 
     override fun answerFile(deviceId: String): String = go { Gistcore.answerFile(deviceId) }
-    override fun encodePreview(preview: ConnectPreview): String = go { Gistcore.encodePreview(preview.name ?: "",
-        preview.device ?: "", preview.name != null, preview.device != null, JSONArray(preview.sample).toString(), preview.count.toLong()) }
+    override fun encodePreview(preview: ConnectPreview): String = go {
+        Gistcore.encodePreview(JSONObject().put("name", preview.name ?: JSONObject.NULL).put("device", preview.device ?: JSONObject.NULL)
+            .put("sample", JSONArray(preview.sample)).put("count", preview.count).toString())
+    }
     override fun decodePreview(text: String): ConnectPreview? = preview(go { Gistcore.decodePreview(text) })
     override fun sealPreview(token: ByteArray, encoded: String): ByteArray = bytes(go { Gistcore.sealPreview(token, encoded) })
     override fun openPreview(token: ByteArray, sealed: ByteArray): ConnectPreview? = preview(go { Gistcore.openPreview(token, sealed) })
@@ -150,9 +152,16 @@ object GoCoreLog {
 
     fun lastLoad(context: Context): String? = prefs(context).getString(K_LOAD, null)
 
+    /** A difference, with the Go core's contract version and the app's build, to reproduce it. */
     fun difference(context: Context, d: GoCore.Difference) = add(context, K_DIFFERENCES, JSONObject()
         .put("piece", d.piece).put("input", d.input).put("kotlin", d.kotlin).put("go", d.go)
+        .put("core", runCatching { Gistcore.version() }.getOrDefault("?")).put("app", appBuild(context))
         .put("at", System.currentTimeMillis()))
+
+    private fun appBuild(context: Context): String = runCatching {
+        val info = context.packageManager.getPackageInfo(context.packageName, 0)
+        "${info.versionName} (${info.longVersionCode})"
+    }.getOrDefault("?")
 
     fun differences(context: Context): List<JSONObject> = list(context, K_DIFFERENCES)
 
