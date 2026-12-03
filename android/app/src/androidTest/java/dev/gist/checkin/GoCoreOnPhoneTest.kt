@@ -29,7 +29,9 @@ class GoCoreOnPhoneTest {
         GoCoreLog.clear(ctx)
     }
 
-    private fun vectors(name: String) = JSONObject(ctx.assets.open(name).bufferedReader().readText())
+    /** From the test APK's assets (shared/core/vectors), not the app's. */
+    private fun vectors(name: String) =
+        JSONObject(TestEnv.instrumentation.context.assets.open(name).bufferedReader().readText())
 
     @Test fun theGoCoreLoadsAndHasAVersion() {
         assertEquals("1", Gistcore.version())
