@@ -18,11 +18,17 @@ out="$(mkdir -p "$2" && cd "$2" && pwd)"
 version="$(git -C "$src" describe --tags --exact-match 2>/dev/null || echo unknown-dev)"
 mobile="$(tr -d '[:space:]' < "$repo/shared/syncthing/gomobile.version")"
 
-rm -rf "$src/gistsync" "$src/gistcore"
+rm -rf "$src/gistsync" "$src/gistcore" "$src/_gistcore"
 cp -R "$repo/shared/syncthing/gistsync" "$src/gistsync"
-mkdir "$src/gistcore"
-cp "$repo"/shared/core/gistcore/*.go "$src/gistcore/"
-rm -f "$src"/gistcore/*_test.go
+# The core is its own module (gist.dev/core: the gistcore facade over its domain packages),
+# added to Syncthing's as a local replacement (an absolute path: gomobile works in a temporary
+# folder), without its tests and test files. The leading underscore keeps it out of Syncthing's
+# ./... patterns.
+mkdir "$src/_gistcore"
+cp -R "$repo/shared/core/." "$src/_gistcore/"
+find "$src/_gistcore" -name '*_test.go' -delete
+rm -rf "$src/_gistcore/vectors"
+(cd "$src" && go mod edit -require=gist.dev/core@v0.0.0 -replace="gist.dev/core=$src/_gistcore")
 
 cd "$src"
 export PATH="$(go env GOPATH)/bin:$PATH"
@@ -39,5 +45,5 @@ gomobile bind -target ios,iossimulator -iosversion 17.0 -trimpath -tags noupgrad
 		-X github.com/syncthing/syncthing/lib/build.User=gist \
 		-X github.com/syncthing/syncthing/lib/build.Host=github-actions \
 		-X github.com/syncthing/syncthing/lib/build.Tags=noupgrade,noassets" \
-	-o "$out/Gistsync.xcframework" ./gistsync ./gistcore
+	-o "$out/Gistsync.xcframework" ./gistsync gist.dev/core/gistcore
 du -sh "$out/Gistsync.xcframework"

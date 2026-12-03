@@ -44,11 +44,17 @@ ldflags="-s -w -checklinkname=0 \
 echo "Testing Gist's Go core"
 (cd "$repo/shared/core" && go vet ./... && go test -count=1 ./...)
 
-rm -rf "$src/gistsync" "$src/gistcore"
+rm -rf "$src/gistsync" "$src/gistcore" "$src/_gistcore"
 cp -R "$repo/shared/syncthing/gistsync" "$src/gistsync"
-mkdir "$src/gistcore"
-cp "$repo"/shared/core/gistcore/*.go "$src/gistcore/"
-rm -f "$src"/gistcore/*_test.go
+# The core is its own module (gist.dev/core: the gistcore facade over its domain packages),
+# added to Syncthing's as a local replacement (an absolute path: gomobile works in a temporary
+# folder), without its tests and test files. The leading underscore keeps it out of Syncthing's
+# ./... patterns.
+mkdir "$src/_gistcore"
+cp -R "$repo/shared/core/." "$src/_gistcore/"
+find "$src/_gistcore" -name '*_test.go' -delete
+rm -rf "$src/_gistcore/vectors"
+(cd "$src" && go mod edit -require=gist.dev/core@v0.0.0 -replace="gist.dev/core=$src/_gistcore")
 cd "$src"
 export PATH="$(go env GOPATH)/bin:$PATH"
 go install "golang.org/x/mobile/cmd/gomobile@$mobile" "golang.org/x/mobile/cmd/gobind@$mobile"
@@ -79,5 +85,5 @@ echo "Building Syncthing $version for Gist ($(IFS=,; echo "${targets[*]}"), gomo
 gomobile init
 rm -f "$out/gistsync.aar"
 gomobile bind -target "$(IFS=,; echo "${targets[*]}")" -androidapi "$api" -trimpath -tags "$tags" \
-	-ldflags "$ldflags" -o "$out/gistsync.aar" ./gistsync ./gistcore
+	-ldflags "$ldflags" -o "$out/gistsync.aar" ./gistsync gist.dev/core/gistcore
 unzip -l "$out/gistsync.aar"

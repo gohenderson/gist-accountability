@@ -187,7 +187,8 @@ class DiagnosticsActivity : BaseActivity() {
         val diffs = GoCoreLog.differences(this)
         set("go-differences", if (diffs.isEmpty()) "None" else
             "${diffs.size}${if (diffs.size >= GoCoreLog.KEEP) "+" else ""}, last: " + diffs[0].let {
-                "${it.optString("piece")} ${it.optString("input")}: Kotlin ${it.optString("kotlin")}, Go ${it.optString("go")}"
+                "${it.optString("piece")} ${it.optString("input")}: Kotlin ${it.optString("kotlin")}, Go ${it.optString("go")}" +
+                    " (core ${it.optString("core", "?")}, app ${it.optString("app", "?")})"
             })
     }
 

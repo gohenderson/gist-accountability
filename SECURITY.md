@@ -43,7 +43,7 @@ Gist is designed to have as little to protect as possible:
   process. The bridge's tests check it starts with no GUI or API and listens on nothing
   but its own sync port. A rare fatal error in Syncthing ends Gist's process too (alarms
   already set still ring; one ringing at that moment stops).
-- **Gist's Go core** (`shared/core/gistcore`), where Gist's rules are moving, is built into
+- **Gist's Go core** (`shared/core`), where Gist's rules are moving, is built into
   the same library, from the repository, with Go's standard library only: no network code
   and no other dependencies. Each call returns a panic as an error instead of ending the app.
   Connections' encryption is there too (Go's `crypto` packages: P-256 ECDH, HKDF-SHA256,

@@ -1,4 +1,4 @@
-package gistcore
+package links
 
 import (
 	"bytes"
@@ -9,56 +9,30 @@ import (
 	"strings"
 )
 
-// Before a connection is made (android/core Handshake.kt, ConnectPreview.kt): the side showing
-// a code puts a preview of itself where the other can read it, encrypted with the code's token,
-// and the other can leave a "not this one" mark only the code could make.
+// Before a connection is made, the side showing a code puts a preview of itself where the
+// other can read it, encrypted with the code's token, and the other can leave a "not this one"
+// mark only the code could make.
 
-// Preview sizes: names in the sample, and how long each can be.
+// Preview sizes: names in the sample, how long each can be, and how long a name or device is.
 const (
-	previewSample  = 3
-	previewNameMax = 40
+	PreviewSample  = 3
+	PreviewNameMax = 40
 	previewTextMax = 64
 )
 
-type preview struct {
-	Name   *string  `json:"name"`
-	Device *string  `json:"device"`
-	Sample []string `json:"sample"`
-	Count  int      `json:"count"`
+// Preview is what a connection code says about the side showing it: who (Name, "" if none),
+// which device (Device, "" if none) and, for your own devices, a few check-in and task names
+// (Sample) and how many there are in all (Count).
+type Preview struct {
+	Name   string
+	Device string
+	Sample []string
+	Count  int
 }
 
-func handshakeKey(token []byte, what string) []byte {
-	return hmacSHA256(token, []byte("gist-invite-"+what))
-}
-
-// AnswerFile is the name of the scanning device's answer, in an automatic connection's setup
-// folder.
-func AnswerFile(deviceID string) string {
-	var id []rune
-	for _, c := range deviceID {
-		if len(id) == 7 {
-			break
-		}
-		switch {
-		case c >= 'A' && c <= 'Z':
-			id = append(id, c-'A'+'a')
-		case c >= 'a' && c <= 'z', c >= '0' && c <= '9':
-			id = append(id, c)
-		}
-	}
-	return "answer-" + string(id) + ".json"
-}
-
-// EncodePreview is a preview as it travels (unpadded URL-safe base64 of compact JSON).
-// sample is a JSON list of names; it and count go in only when the sample isn't empty.
-func EncodePreview(name, device string, hasName, hasDevice bool, sample string, count int) (text string, err error) {
-	defer guard(&err)
-	var s []string
-	if sample != "" {
-		if err := json.Unmarshal([]byte(sample), &s); err != nil {
-			return "", err
-		}
-	}
+// Encode is a preview as it travels (unpadded URL-safe base64 of compact JSON); the sample and
+// count go in only when the sample isn't empty.
+func (p Preview) Encode() string {
 	var b bytes.Buffer
 	b.WriteByte('{')
 	field := func(k string, v any) {
@@ -69,18 +43,18 @@ func EncodePreview(name, device string, hasName, hasDevice bool, sample string, 
 		b.WriteByte(':')
 		b.Write(jsonText(v))
 	}
-	if hasName {
-		field("n", name)
+	if p.Name != "" {
+		field("n", p.Name)
 	}
-	if hasDevice {
-		field("d", device)
+	if p.Device != "" {
+		field("d", p.Device)
 	}
-	if len(s) > 0 {
-		field("s", s)
-		field("c", count)
+	if len(p.Sample) > 0 {
+		field("s", p.Sample)
+		field("c", p.Count)
 	}
 	b.WriteByte('}')
-	return base64.RawURLEncoding.EncodeToString(b.Bytes()), nil
+	return base64.RawURLEncoding.EncodeToString(b.Bytes())
 }
 
 func jsonText(v any) []byte {
@@ -91,54 +65,37 @@ func jsonText(v any) []byte {
 	return bytes.TrimRight(b.Bytes(), "\n")
 }
 
-// DecodePreview reads an encoded preview as JSON {"name", "device", "sample", "count"}, or ""
-// when it isn't one. Names are trimmed and cut short as the Kotlin core does.
-func DecodePreview(text string) (p string, err error) {
-	defer guard(&err)
-	v, ok := decodePreview(text)
-	if !ok {
-		return "", nil
-	}
-	return toJSON(v)
-}
-
-func decodePreview(text string) (preview, bool) {
+// DecodePreview reads an encoded preview; names are trimmed and cut short as the Kotlin core
+// does. ok is false when it isn't one.
+func DecodePreview(text string) (p Preview, ok bool) {
 	raw, err := base64.RawURLEncoding.DecodeString(strings.TrimRight(text, "="))
 	if err != nil || strings.ContainsAny(text, "\r\n") {
-		return preview{}, false
+		return Preview{}, false
 	}
 	var o map[string]json.RawMessage
 	if json.Unmarshal(raw, &o) != nil || o == nil {
-		return preview{}, false
+		return Preview{}, false
 	}
-	p := preview{Sample: []string{}}
-	text64 := func(k string) *string {
-		s := strings.TrimFunc(optString(o[k]), isJavaSpace)
-		s = takeUTF16(s, previewTextMax)
-		if s == "" {
-			return nil
-		}
-		return &s
+	p = Preview{Sample: []string{}}
+	text64 := func(k string) string {
+		return takeUTF16(strings.TrimFunc(optString(o[k]), IsKotlinSpace), previewTextMax)
 	}
 	p.Name = text64("n")
 	p.Device = text64("d")
 	if s, ok := o["s"]; ok {
 		var items []json.RawMessage
 		if json.Unmarshal(s, &items) == nil {
-			for i := 0; i < len(items) && i < previewSample; i++ {
+			for i := 0; i < len(items) && i < PreviewSample; i++ {
 				var name string
 				if json.Unmarshal(items[i], &name) != nil {
-					return preview{}, false
+					return Preview{}, false
 				}
-				p.Sample = append(p.Sample, takeUTF16(name, previewNameMax))
+				p.Sample = append(p.Sample, takeUTF16(name, PreviewNameMax))
 			}
 		}
 	}
 	if c, ok := o["c"]; ok {
-		p.Count = optInt(c)
-	}
-	if p.Count < 0 {
-		p.Count = 0
+		p.Count = max(optInt(c), 0)
 	}
 	return p, true
 }
@@ -189,10 +146,13 @@ func takeUTF16(s string, n int) string {
 	return s
 }
 
+func handshakeKey(token []byte, what string) []byte {
+	return hmacSHA256(token, []byte("gist-invite-"+what))
+}
+
 // SealPreview encrypts an encoded preview for whoever has the code with token: base64 of a
 // 12-byte nonce, then AES-256-GCM.
-func SealPreview(token []byte, encoded string) (sealed []byte, err error) {
-	defer guard(&err)
+func SealPreview(token []byte, encoded string) ([]byte, error) {
 	nonce := make([]byte, 12)
 	if _, err := rand.Read(nonce); err != nil {
 		return nil, err
@@ -209,21 +169,20 @@ func sealPreview(token []byte, encoded string, nonce []byte) ([]byte, error) {
 	return []byte(base64.StdEncoding.EncodeToString(raw)), nil
 }
 
-// OpenPreview is the preview sealed with token, as DecodePreview gives it, or "" when it's
-// another code's, was changed, or isn't one.
-func OpenPreview(token []byte, sealed []byte) (p string, err error) {
-	defer guard(&err)
+// OpenPreview is the preview sealed with token; ok is false when it's another code's, was
+// changed, or isn't one.
+func OpenPreview(token, sealed []byte) (p Preview, ok bool) {
 	raw, err := base64.StdEncoding.DecodeString(string(sealed))
 	if err != nil || bytes.ContainsAny(sealed, "\r\n") || len(raw) < 12 {
-		return "", nil
+		return Preview{}, false
 	}
 	g, err := gcm(handshakeKey(token, "preview"))
 	if err != nil {
-		return "", err
+		return Preview{}, false
 	}
 	plain, err := g.Open(nil, raw[:12], raw[12:], nil)
 	if err != nil {
-		return "", nil
+		return Preview{}, false
 	}
 	return DecodePreview(string(plain))
 }
@@ -231,4 +190,22 @@ func OpenPreview(token []byte, sealed []byte) (p string, err error) {
 // DeclineMark is the "not this one" mark for the code with token.
 func DeclineMark(token []byte) []byte {
 	return []byte(base64.StdEncoding.EncodeToString(handshakeKey(token, "declined")))
+}
+
+// AnswerFile is the name of the scanning device's answer in an automatic connection's setup
+// folder.
+func AnswerFile(deviceID string) string {
+	var id []rune
+	for _, c := range deviceID {
+		if len(id) == 7 {
+			break
+		}
+		switch {
+		case c >= 'A' && c <= 'Z':
+			id = append(id, c-'A'+'a')
+		case c >= 'a' && c <= 'z', c >= '0' && c <= '9':
+			id = append(id, c)
+		}
+	}
+	return "answer-" + string(id) + ".json"
 }

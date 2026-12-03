@@ -1,4 +1,4 @@
-package gistcore
+package links
 
 import (
 	"bytes"
@@ -10,23 +10,31 @@ import (
 	"testing"
 )
 
+func load(t *testing.T, path string, v any) {
+	t.Helper()
+	b, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := json.Unmarshal(b, v); err != nil {
+		t.Fatal(err)
+	}
+}
+
 // The shared sync test file both apps check (shared/sync/files/vectors.json).
 type syncVectors struct {
-	A, B         struct{ Public, Private string }
+	A, B         KeyPair
 	Link         string
 	SharedKeyHex string
 	Code         string
 	Seal         struct{ NonceHex, Label, Plain, SealedBase64 string }
-	Invite       struct{ Kind, FingerprintHex, TokenHex, Code, Qr string }
+	Invite       inviteVector
 	Proof        struct {
 		Scope, Side, PublicKey, Proof string
 		JoinedAt                      int64
 	}
-	Devices struct {
-		Group  string
-		Invite struct{ Kind, FingerprintHex, TokenHex, Code, Qr string }
-	}
-	Easy struct {
+	Devices struct{ Invite inviteVector }
+	Easy    struct {
 		DeviceID   string `json:"deviceId"`
 		AnswerFile string
 	}
@@ -37,16 +45,11 @@ type syncVectors struct {
 	}
 }
 
+type inviteVector struct{ Kind, FingerprintHex, TokenHex, Code, Qr string }
+
 func syncFile(t *testing.T) syncVectors {
-	t.Helper()
-	b, err := os.ReadFile("../../sync/files/vectors.json")
-	if err != nil {
-		t.Fatal(err)
-	}
 	var v syncVectors
-	if err := json.Unmarshal(b, &v); err != nil {
-		t.Fatal(err)
-	}
+	load(t, "../../sync/files/vectors.json", &v)
 	return v
 }
 
@@ -75,8 +78,8 @@ func TestSharedKeyMatchesBothSides(t *testing.T) {
 	if PairCode(v.A.Public, v.B.Public) != v.Code {
 		t.Errorf("pair code %s, want %s", PairCode(v.A.Public, v.B.Public), v.Code)
 	}
-	if CheckKeyPair(v.A.Public, v.A.Private) != nil || CheckKeyPair(v.A.Public, v.B.Private) == nil {
-		t.Error("CheckKeyPair")
+	if v.A.Check() != nil || (KeyPair{v.A.Public, v.B.Private}).Check() == nil {
+		t.Error("Check")
 	}
 }
 
@@ -100,18 +103,13 @@ func TestSealMatchesTheSharedFile(t *testing.T) {
 }
 
 func TestNewKeysWork(t *testing.T) {
-	var a, b struct{ Public, Private string }
-	for _, k := range []*struct{ Public, Private string }{&a, &b} {
-		s, err := NewKeyPair()
-		if err != nil {
-			t.Fatal(err)
-		}
-		if err := json.Unmarshal([]byte(s), k); err != nil {
-			t.Fatal(err)
-		}
-		if err := CheckKeyPair(k.Public, k.Private); err != nil {
-			t.Fatal(err)
-		}
+	a, err := NewKeyPair()
+	if err != nil {
+		t.Fatal(err)
+	}
+	b, _ := NewKeyPair()
+	if a.Check() != nil || b.Check() != nil {
+		t.Fatal("new keys aren't pairs")
 	}
 	ab, _ := SharedKey(a.Private, b.Public, "l")
 	ba, _ := SharedKey(b.Private, a.Public, "l")
@@ -128,10 +126,10 @@ func TestNewKeysWork(t *testing.T) {
 
 func TestInvitesMatchTheSharedFile(t *testing.T) {
 	v := syncFile(t)
-	for _, inv := range []struct{ Kind, FingerprintHex, TokenHex, Code, Qr string }{v.Invite, v.Devices.Invite} {
-		code, err := InviteCode(inv.Kind, unhex(t, inv.FingerprintHex), unhex(t, inv.TokenHex))
-		if err != nil || code != inv.Code {
-			t.Errorf("code %s, want %s", code, inv.Code)
+	for _, c := range []inviteVector{v.Invite, v.Devices.Invite} {
+		inv := Invite{c.Kind[0], unhex(t, c.FingerprintHex), unhex(t, c.TokenHex)}
+		if inv.Code() != c.Code || inv.QR() != c.Qr {
+			t.Errorf("code %s / %s, want %s / %s", inv.Code(), inv.QR(), c.Code, c.Qr)
 		}
 	}
 	p := v.Proof
@@ -146,49 +144,48 @@ func TestInvitesMatchTheSharedFile(t *testing.T) {
 func TestHandshakeMatchesTheSharedFile(t *testing.T) {
 	v := syncFile(t)
 	pv := v.Preview
-	sample, _ := json.Marshal(pv.Sample)
-	enc, err := EncodePreview(pv.Name, pv.Device, true, true, string(sample), pv.Count)
-	if err != nil || enc != pv.Encoded {
-		t.Errorf("encoded %s, want %s", enc, pv.Encoded)
+	p := Preview{pv.Name, pv.Device, pv.Sample, pv.Count}
+	if p.Encode() != pv.Encoded {
+		t.Errorf("encoded %s, want %s", p.Encode(), pv.Encoded)
 	}
 	token := unhex(t, pv.TokenHex)
 	if string(DeclineMark(token)) != pv.Declined {
 		t.Errorf("decline mark %s", DeclineMark(token))
 	}
-	s, err := SealPreview(token, enc)
+	s, err := SealPreview(token, p.Encode())
 	if err != nil {
 		t.Fatal(err)
 	}
-	a, _ := OpenPreview(token, s)
-	b, _ := OpenPreview(token, []byte(pv.Sealed))
-	if a == "" || a != b {
-		t.Errorf("opened %s / %s", a, b)
+	a, okA := OpenPreview(token, s)
+	b, okB := OpenPreview(token, []byte(pv.Sealed))
+	if !okA || !okB || !reflect.DeepEqual(a, p) || !reflect.DeepEqual(b, p) {
+		t.Errorf("opened %+v / %+v", a, b)
 	}
 	if AnswerFile(v.Easy.DeviceID) != v.Easy.AnswerFile {
 		t.Errorf("answer file %s", AnswerFile(v.Easy.DeviceID))
 	}
-	if e, _ := EncodePreview("", "", false, false, "", 0); e != "e30" {
+	if e := (Preview{}).Encode(); e != "e30" {
 		t.Errorf("empty preview %s", e)
 	}
 }
 
-type previewWant struct {
+// PreviewJSON is a preview as the shared file writes it (null for none).
+type PreviewJSON struct {
 	Name   *string
 	Device *string
 	Sample []string
 	Count  int
 }
 
-func previewOf(t *testing.T, s string) *previewWant {
-	t.Helper()
-	if s == "" {
-		return nil
+func (w *PreviewJSON) preview() Preview {
+	p := Preview{Sample: w.Sample, Count: w.Count}
+	if w.Name != nil {
+		p.Name = *w.Name
 	}
-	var p previewWant
-	if err := json.Unmarshal([]byte(s), &p); err != nil {
-		t.Fatal(err)
+	if w.Device != nil {
+		p.Device = *w.Device
 	}
-	return &p
+	return p
 }
 
 func TestLinksVectors(t *testing.T) {
@@ -223,17 +220,17 @@ func TestLinksVectors(t *testing.T) {
 		}
 		DecodePreview []struct {
 			Text    string
-			Preview *previewWant
+			Preview *PreviewJSON
 		}
 		OpenPreview []struct {
 			TokenHex, Sealed string
-			Preview          *previewWant
+			Preview          *PreviewJSON
 		}
 		DeclineMark []struct{ TokenHex, Mark string }
 	}
-	vectors(t, "links.json", &v)
+	load(t, "../vectors/links.json", &v)
 	for _, c := range v.Hkdf {
-		got, err := Hkdf(unhex(t, c.SecretHex), unhex(t, c.SaltHex), unhex(t, c.InfoHex), c.Length)
+		got, err := HKDF(unhex(t, c.SecretHex), unhex(t, c.SaltHex), unhex(t, c.InfoHex), c.Length)
 		if err != nil || hex.EncodeToString(got) != c.OutHex {
 			t.Errorf("hkdf %x %v", got, err)
 		}
@@ -264,31 +261,19 @@ func TestLinksVectors(t *testing.T) {
 		}
 	}
 	for _, c := range v.InviteCode {
-		if got, _ := InviteCode(c.Kind, unhex(t, c.FingerprintHex), unhex(t, c.TokenHex)); got != c.Code {
+		if got := (Invite{c.Kind[0], unhex(t, c.FingerprintHex), unhex(t, c.TokenHex)}).Code(); got != c.Code {
 			t.Errorf("invite code %s, want %s", got, c.Code)
 		}
 	}
-	if _, err := InviteCode("", nil, nil); err == nil {
-		t.Error("a bad kind was accepted")
-	}
 	for _, c := range v.ParseInvite {
-		s, err := ParseInvite(c.Text)
-		if err != nil {
-			t.Fatal(err)
-		}
+		got, ok := ParseInvite(c.Text)
 		if c.Invite == nil {
-			if s != "" {
-				t.Errorf("ParseInvite(%q) = %s, want none", c.Text, s)
+			if ok {
+				t.Errorf("ParseInvite(%q) = %+v, want none", c.Text, got)
 			}
-			continue
-		}
-		var got invite
-		if err := json.Unmarshal([]byte(s), &got); err != nil {
-			t.Errorf("ParseInvite(%q) = %q", c.Text, s)
-			continue
-		}
-		if got.Kind != c.Invite.Kind || hex.EncodeToString(got.Fingerprint) != c.Invite.FingerprintHex || hex.EncodeToString(got.Token) != c.Invite.TokenHex {
-			t.Errorf("ParseInvite(%q) = %+v", c.Text, got)
+		} else if !ok || string(got.Kind) != c.Invite.Kind || hex.EncodeToString(got.Fingerprint) != c.Invite.FingerprintHex ||
+			hex.EncodeToString(got.Token) != c.Invite.TokenHex {
+			t.Errorf("ParseInvite(%q) = %+v %v", c.Text, got, ok)
 		}
 	}
 	for _, c := range v.Proof {
@@ -300,8 +285,8 @@ func TestLinksVectors(t *testing.T) {
 		sealed, _ := base64.StdEncoding.DecodeString(c.SealedBase64)
 		got, err := Open(unhex(t, c.KeyHex), c.Label, sealed)
 		if c.Plain == nil {
-			if err == nil {
-				t.Errorf("open %d = %q, want an error", i, got)
+			if err != ErrNotOpened {
+				t.Errorf("open %d = %q %v, want ErrNotOpened", i, got, err)
 			}
 		} else if err != nil || string(got) != *c.Plain {
 			t.Errorf("open %d = %q %v", i, got, err)
@@ -313,21 +298,30 @@ func TestLinksVectors(t *testing.T) {
 		}
 	}
 	for _, c := range v.DecodePreview {
-		s, err := DecodePreview(c.Text)
-		if got := previewOf(t, s); err != nil || !reflect.DeepEqual(got, c.Preview) {
-			t.Errorf("DecodePreview(%q) = %s %v, want %+v", c.Text, s, err, c.Preview)
-		}
+		got, ok := DecodePreview(c.Text)
+		checkPreview(t, c.Text, got, ok, c.Preview)
 	}
 	for _, c := range v.OpenPreview {
-		s, err := OpenPreview(unhex(t, c.TokenHex), []byte(c.Sealed))
-		if got := previewOf(t, s); err != nil || !reflect.DeepEqual(got, c.Preview) {
-			t.Errorf("OpenPreview = %s %v", s, err)
-		}
+		got, ok := OpenPreview(unhex(t, c.TokenHex), []byte(c.Sealed))
+		checkPreview(t, c.Sealed, got, ok, c.Preview)
 	}
 	for _, c := range v.DeclineMark {
 		if string(DeclineMark(unhex(t, c.TokenHex))) != c.Mark {
 			t.Error("decline mark")
 		}
+	}
+}
+
+func checkPreview(t *testing.T, in string, got Preview, ok bool, want *PreviewJSON) {
+	t.Helper()
+	if want == nil {
+		if ok {
+			t.Errorf("%q gave %+v, want none", in, got)
+		}
+		return
+	}
+	if !ok || !reflect.DeepEqual(got, want.preview()) {
+		t.Errorf("%q gave %+v %v, want %+v", in, got, ok, want.preview())
 	}
 }
 

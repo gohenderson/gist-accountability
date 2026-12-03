@@ -5,14 +5,17 @@ process through gomobile, built into the same library as Syncthing's bridge
 ([../syncthing](../syncthing/README.md)): `gistsync.aar` (Java class `gistcore.Gistcore`) and
 `Gistsync.xcframework` (`GistcoreDayForAlarm`…). One Go runtime per app.
 
-- `gistcore/`: the package. Go's standard library only. Every call recovers a panic and
-  returns it as an error.
-- `vectors/`: shared test files. The Go tests, the Kotlin core's tests (`android/core`), the
-  emulator tests (against the Go core as built for Android) and the iPhone core's tests all
-  check the same files.
+- `days/`, `links/`, …: the domain packages, Gist's rules in plain Go (no gomobile).
+- `gistcore/`: the facade gomobile binds: it only converts types and recovers panics.
+- `vectors/`: shared test files. The domain packages' tests, the Kotlin core's tests
+  (`android/core`), the emulator tests (against the facade as built for Android) and the
+  iPhone core's tests all check the same files.
+- `CONTRACT.md`: how the apps and the core talk (calls, types, errors, effects, events,
+  versions).
 
 Run the tests with `go test ./...` here. CI runs them before building the library
-(`.github/scripts/build-syncthing.sh`).
+(`.github/scripts/build-syncthing.sh`), which adds this module to Syncthing's as a local
+replacement and binds `gist.dev/core/gistcore`.
 
 ## Calls
 
@@ -32,7 +35,7 @@ Simple values cross directly; lists and records cross as JSON text, as in `gists
 | `Base32(b)`, `Unbase32(text)` | Base32 without padding. |
 | `InviteCode(kind, fingerprint, token)`, `ParseInvite(text)` | An invite's text code; reading a scanned or typed one (JSON, or "" when it isn't one). |
 | `AnswerFile(deviceID)` | An automatic connection's answer file name. |
-| `EncodePreview(…)`, `DecodePreview(text)` | A connection preview as it travels, and read back (JSON, or ""). |
+| `EncodePreview(preview)`, `DecodePreview(text)` | A connection preview (JSON {name, device, sample, count}) as it travels, and read back (JSON, or ""). |
 | `SealPreview(token, encoded)`, `OpenPreview(token, sealed)`, `DeclineMark(token)` | A preview sealed with a code's token, opened, and the "not this one" mark. |
 
 ## Moving a piece here
@@ -40,7 +43,7 @@ Simple values cross directly; lists and records cross as JSON text, as in `gists
 Android goes first; the iPhone takes each piece a step or two later. For each piece:
 
 1. Shared test files in `vectors/`, checked by Go and by the Kotlin core's tests.
-2. The Go version, and a method on the Kotlin core's `GoCoreCalls` (`android/core`,
+2. The Go version in a domain package, its facade call in `gistcore`, and a method on the Kotlin core's `GoCoreCalls` (`android/core`,
    `GoCore.kt`) that the app implements with `gistcore.Gistcore` (`GoCoreOnPhone`).
 3. The Kotlin code calls `GoCore.pick(piece, …)`. Release builds use Kotlin; debug builds
    run both and keep differences for Diagnostics, and a difference fails the emulator test

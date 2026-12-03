@@ -51,7 +51,8 @@ jobs:
           git clone -q --depth 1 --branch "$version" https://github.com/syncthing/syncthing _syncthing-src
           # Gist's bridge and Go core too, built inside Syncthing's source as the apps build them.
           cp -R shared/syncthing/gistsync _syncthing-src/gistsync
-          mkdir _syncthing-src/gistcore && cp shared/core/gistcore/*.go _syncthing-src/gistcore/ && rm _syncthing-src/gistcore/*_test.go
+          mkdir _syncthing-src/_gistcore && cp -R shared/core/. _syncthing-src/_gistcore/
+          (cd _syncthing-src && go mod edit -require=gist.dev/core@v0.0.0 -replace="gist.dev/core=$PWD/_gistcore")
 
       - name: Set up Go
         uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
@@ -63,7 +64,7 @@ jobs:
         run: |
           mkdir -p build-logs
           go install golang.org/x/vuln/cmd/govulncheck@v1.10.0
-          (cd _syncthing-src && "$(go env GOPATH)/bin/govulncheck" -format json ./...) > build-logs/govulncheck.json \
+          (cd _syncthing-src && "$(go env GOPATH)/bin/govulncheck" -format json ./... gist.dev/core/...) > build-logs/govulncheck.json \
             || echo "::warning title=govulncheck::it didn't finish; see build-logs/govulncheck.json"
 
       - name: Build the report
