@@ -24,36 +24,28 @@ import java.io.File
  */
 object ProfilePicture {
     /** Pictures are kept at this size (square). */
-    const val SIDE = 256
+    const val SIDE = ProfilePictures.SIDE
 
-    fun file(context: Context, id: String): File =
-        File(Profiles.filesDir(Profiles.scoped(context, id)), "picture.png")
+    private fun dir(context: Context, id: String) = Profiles.filesDir(Profiles.scoped(context, id))
+
+    fun file(context: Context, id: String): File = ProfilePictures.file(dir(context, id))
 
     fun has(context: Context, id: String): Boolean = file(context, id).isFile
 
     /** The copy that goes to your devices and connections. */
-    private fun jpegFile(context: Context, id: String): File =
-        File(Profiles.filesDir(Profiles.scoped(context, id)), "picture.jpg")
+    private fun jpegFile(context: Context, id: String): File = ProfilePictures.jpegFile(dir(context, id))
 
-    private fun prefs(context: Context, id: String) = Profiles.prefs(Profiles.scoped(context, id), "picture")
+    /** When [id]'s picture last changed (set or removed), 0 if never ([ProfilePictures], in the core). */
+    fun changedAt(context: Context, id: String): Long = ProfilePictures.changedAt(Db.get(context).core, id, dir(context, id))
 
-    /** When [id]'s picture last changed (set or removed), 0 if never. */
-    fun changedAt(context: Context, id: String): Long {
-        val at = prefs(context, id).getLong(K_AT, 0)
-        if (at == 0L && has(context, id)) return file(context, id).lastModified() // set before pictures were shared
-        return at
-    }
-
-    private fun stamp(context: Context, id: String, at: Long) {
-        prefs(context, id).edit().putLong(K_AT, at).commit()
-    }
+    private fun stamp(context: Context, id: String, at: Long) = ProfilePictures.stamp(Db.get(context).core, id, at)
 
     /** The picture of [context]'s profile as it goes to devices and people (JPEG), or null without one. */
     fun shared(context: Context): ByteArray? {
         val id = Profiles.of(context)
         if (!has(context, id)) return null
         val jpeg = jpegFile(context, id)
-        if (!jpeg.isFile || jpeg.lastModified() < file(context, id).lastModified()) {
+        if (ProfilePictures.jpegStale(dir(context, id))) {
             val b = bitmap(context, id) ?: return null
             writeAtomically(jpeg) { b.compress(Bitmap.CompressFormat.JPEG, JPEG_QUALITY, it) }
         }
@@ -66,7 +58,7 @@ object ProfilePicture {
      */
     fun take(context: Context, jpeg: ByteArray?, at: Long): Boolean {
         val id = Profiles.of(context)
-        if (at <= changedAt(context, id)) return false
+        if (!ProfilePictures.takes(at, changedAt(context, id))) return false
         if (jpeg == null || jpeg.isEmpty()) {
             file(context, id).delete()
             jpegFile(context, id).delete()
@@ -84,7 +76,7 @@ object ProfilePicture {
         if (bytes.size > MAX_BYTES) return null
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
-        if (bounds.outWidth !in 1..MAX_SIDE || bounds.outHeight !in 1..MAX_SIDE) return null
+        if (!ProfilePictures.smallEnough(bytes.size, bounds.outWidth, bounds.outHeight)) return null
         return BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
     }
 
@@ -144,33 +136,17 @@ object ProfilePicture {
     }
 
     /** The letter shown without a picture: the name's first letter (or digit), capitalised. */
-    fun initial(name: String): String {
-        val trimmed = name.trim()
-        if (trimmed.isEmpty()) return "?"
-        val i = trimmed.indexOfFirst { it.isLetterOrDigit() }.coerceAtLeast(0)
-        return String(Character.toChars(trimmed.codePointAt(i))).uppercase()
-    }
+    fun initial(name: String): String = ProfilePictures.initial(name)
 
     /** A steady color per profile for its letter's circle. */
-    fun colorFor(id: String): Int = PALETTE[Math.floorMod(id.ifEmpty { "default" }.hashCode(), PALETTE.size)]
-
-    private val PALETTE = intArrayOf(
-        Color.parseColor("#1E7D5B"), // Gist green
-        Color.parseColor("#3D6FB6"),
-        Color.parseColor("#8A4FB0"),
-        Color.parseColor("#C0573A"),
-        Color.parseColor("#B07A12"),
-        Color.parseColor("#2F8A99"),
-        Color.parseColor("#B04A7A"),
-    )
+    fun colorFor(id: String): Int = ProfilePictures.PALETTE[ProfilePictures.colorIndex(id)] or 0xFF000000.toInt()
 
     private val cache = HashMap<String, Bitmap>()
 
-    private const val K_AT = "pictureAt"
     private const val JPEG_QUALITY = 85
     /** The most a picture from elsewhere may be. */
-    const val MAX_BYTES = 256 * 1024
-    const val MAX_SIDE = 1024
+    const val MAX_BYTES = ProfilePictures.MAX_BYTES
+    const val MAX_SIDE = ProfilePictures.MAX_SIDE
 }
 
 /**

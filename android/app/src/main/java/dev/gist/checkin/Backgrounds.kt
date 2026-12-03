@@ -18,33 +18,31 @@ import java.io.File
  */
 object Backgrounds {
     private const val MAX_SIDE = 1600
-    const val MAX_PHOTOS = Background.MAX_PHOTOS
-    const val MAX_VIDEO_BYTES = 30L * 1024 * 1024
+    const val MAX_PHOTOS = MediaFolder.MAX_PHOTOS
+    const val MAX_VIDEO_BYTES = MediaFolder.MAX_VIDEO_BYTES
+    const val MAX_CLIP_BYTES = MediaFolder.MAX_CLIP_BYTES
 
     /** The profile's media: a folder per check-in. */
     fun root(context: Context) = File(Profiles.filesDir(context), "backgrounds")
 
-    fun dir(context: Context, checkinId: String): File = File(root(context), checkinId).apply { mkdirs() }
+    /** The profile's media folder ([MediaFolder], in the core: the layout and what's kept). */
+    fun folder(context: Context) = MediaFolder(root(context))
 
-    fun photoFile(context: Context, checkinId: String, index: Int): File = File(dir(context, checkinId), "photo-$index.jpg")
+    fun dir(context: Context, checkinId: String): File = folder(context).dir(checkinId)
 
-    fun videoFile(context: Context, checkinId: String): File = File(dir(context, checkinId), "video.mp4")
+    fun photoFile(context: Context, checkinId: String, index: Int): File = folder(context).photoFile(checkinId, index)
+
+    fun videoFile(context: Context, checkinId: String): File = folder(context).videoFile(checkinId)
 
     /** The check-in's photos, in order. */
-    fun photos(context: Context, checkinId: String): List<File> =
-        (dir(context, checkinId).listFiles() ?: emptyArray())
-            .mapNotNull { f -> Regex("photo-(\\d+)\\.jpg").matchEntire(f.name)?.let { it.groupValues[1].toInt() to f } }
-            .sortedBy { it.first }
-            .map { it.second }
+    fun photos(context: Context, checkinId: String): List<File> = folder(context).photoFiles(checkinId)
 
-    fun hasVideo(context: Context, checkinId: String): Boolean = videoFile(context, checkinId).exists()
-
-    const val MAX_CLIP_BYTES = 10L * 1024 * 1024
+    fun hasVideo(context: Context, checkinId: String): Boolean = folder(context).hasVideo(checkinId)
 
     /** A voice check-in's clip (recorded in the app, or a picked audio file). */
-    fun voiceFile(context: Context, checkinId: String): File = File(dir(context, checkinId), "voice.m4a")
+    fun voiceFile(context: Context, checkinId: String): File = folder(context).voiceFile(checkinId)
 
-    fun hasVoice(context: Context, checkinId: String): Boolean = voiceFile(context, checkinId).let { it.exists() && it.length() > 0 }
+    fun hasVoice(context: Context, checkinId: String): Boolean = folder(context).hasVoice(checkinId)
 
     /** The clip's length in seconds, or null if there isn't one (or it can't be read). */
     fun voiceSeconds(context: Context, checkinId: String): Int? {
@@ -148,31 +146,18 @@ object Backgrounds {
     }
 
     /** True if the media for [bg] is actually there. */
-    fun ready(context: Context, checkinId: String, bg: Background): Boolean = when (bg.kind) {
-        Background.PHOTO, Background.SLIDESHOW -> photos(context, checkinId).isNotEmpty()
-        Background.VIDEO -> hasVideo(context, checkinId)
-        else -> false
-    }
+    fun ready(context: Context, checkinId: String, bg: Background): Boolean = folder(context).ready(checkinId, bg)
 
-    fun clearPhotos(context: Context, checkinId: String) = photos(context, checkinId).forEach { it.delete() }
+    fun clearPhotos(context: Context, checkinId: String) = folder(context).clearPhotos(checkinId)
 
-    fun clearVideo(context: Context, checkinId: String) {
-        videoFile(context, checkinId).delete()
-    }
+    fun clearVideo(context: Context, checkinId: String) = folder(context).clearVideo(checkinId)
 
     /** Removes media that [bg] doesn't use (e.g. the video after switching to photos). */
-    fun keepOnly(context: Context, checkinId: String, bg: Background) {
-        if (bg.kind != Background.PHOTO && bg.kind != Background.SLIDESHOW) clearPhotos(context, checkinId)
-        if (bg.kind != Background.VIDEO) clearVideo(context, checkinId)
-    }
+    fun keepOnly(context: Context, checkinId: String, bg: Background) = folder(context).keepOnly(checkinId, bg)
 
-    fun delete(context: Context, checkinId: String) {
-        File(root(context), checkinId).deleteRecursively()
-    }
+    fun delete(context: Context, checkinId: String) = folder(context).delete(checkinId)
 
-    fun deleteAll(context: Context) {
-        root(context).deleteRecursively()
-    }
+    fun deleteAll(context: Context) = folder(context).deleteAll()
 
     private fun decode(context: Context, uri: Uri): Bitmap {
         val source = ImageDecoder.createSource(context.contentResolver, uri)

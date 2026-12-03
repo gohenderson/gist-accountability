@@ -216,6 +216,8 @@ is in `android/app/src/main/java/dev/gist/checkin/`, and its plain-Kotlin logic 
 | `Background.kt` (**core**) | background type (none, photo, slideshow, video) and caption |
 | `SafeUri.kt` | rejects picked files that point into the app's private storage |
 | `ProfileList.kt` (**core**), `Profiles.kt` | profiles: names, order, the one you're on, adding, renaming, removing (as the iPhone's `Profiles`); in the app, which profile a Context, intent or alarm is for and where it keeps its files |
+| `MediaFolder.kt` (**core**), `Backgrounds.kt` | a check-in's photos, video and voice clip: where they're kept and what's kept when the background changes; in the app, picking, shrinking and checking them |
+| `ProfilePictures.kt` (**core**), `ProfilePicture.kt` | a profile's picture: when it changed (the later change wins), what one from elsewhere may be, the letter and color without one; in the app, decoding, cropping and drawing |
 | `QuickTime.kt` (**core**), `QuickTimeApp.kt` | Ring in… and Ring again in…: one-off times, clearing passed ones |
 | `Notes.kt` (**core**), `NotesApp.kt` | notes, and the note a check-in points to |
 | `Days.kt` (**core**) | date helpers, including the before-4 AM rollover |

@@ -328,12 +328,4 @@ class NavDrawerTest {
         }
     }
 
-    @Test
-    fun initials() {
-        assertEquals("W", ProfilePicture.initial("work"))
-        assertEquals("2", ProfilePicture.initial("  2nd phone"))
-        assertEquals("S", ProfilePicture.initial("(side)"))
-        assertEquals("?", ProfilePicture.initial(""))
-        assertEquals("😀", ProfilePicture.initial("😀"))
-    }
 }
