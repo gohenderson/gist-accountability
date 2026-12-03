@@ -85,6 +85,16 @@ state restoration), so it survives the process ending. No Go object is ever hand
 and nothing is written until submit. The core checks the state against the database on
 submit; a state with a version it doesn't know starts the check-in again.
 
+The run detector already works this way (G1.4): each step-counter reading takes its state value
+and gives the next one and maybe "a run started" or "finished"; the app keeps the state.
+
+## Randomness
+
+Anything random that must come out the same in every core comes from a seed through Gist's
+generator: SplitMix64 (version 1), 64-bit seed taken as its bits, `Between(lo, hi)` = lo + the
+next 64 bits (unsigned) modulo the range's size. `shared/core/vectors/numbers.json` checks the
+sequence. Keys, tokens and ids use each platform's secure random, and aren't compared.
+
 ## Events (G3+, only if needed)
 
 There's no event stream: nothing needs one. Pages query the latest state (one coarse query

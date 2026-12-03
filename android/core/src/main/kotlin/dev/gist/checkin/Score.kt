@@ -13,14 +13,22 @@ object Score {
     const val DAYS = 7
 
     /** 0.0–1.0, or null when nothing was logged in the last [DAYS] days. */
-    fun of(c: Checkin, results: Map<String, Map<String, SlotResult>>, days: List<String> = Days.lastN(DAYS)): Double? {
-        val logged = Stats.logged(c, results, days)
+    fun of(c: Checkin, results: Map<String, Map<String, SlotResult>>, days: List<String> = Days.lastN(DAYS)): Double? =
+        GoCore.pick(GoCore.NUMBERS, { "score ${c.id} ${days.firstOrNull()} ${days.size}" }, { ofKotlin(c, results, days) }) {
+            it.score(c.questions, results, days)
+        }
+
+    private fun ofKotlin(c: Checkin, results: Map<String, Map<String, SlotResult>>, days: List<String>): Double? {
+        val logged = Stats.loggedKotlin(results, days)
         if (logged.isEmpty()) return null
-        return logged.count { Stats.onTrack(c, it) }.toDouble() / logged.size
+        return logged.count { Stats.onTrackKotlin(c.questions, it) }.toDouble() / logged.size
     }
 
     /** The average of the known scores, or null if there are none. */
-    fun average(scores: List<Double?>): Double? = scores.filterNotNull().takeIf { it.isNotEmpty() }?.average()
+    fun average(scores: List<Double?>): Double? =
+        GoCore.pick(GoCore.NUMBERS, { "average ${scores.size}" }, { scores.filterNotNull().takeIf { it.isNotEmpty() }?.average() }) {
+            it.average(scores)
+        }
 
     fun percent(score: Double): String = "${(score * 100).roundToInt()}%"
 

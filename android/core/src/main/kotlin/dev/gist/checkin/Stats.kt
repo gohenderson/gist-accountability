@@ -13,7 +13,10 @@ enum class Mark { ON_TRACK, OFF_TRACK, SKIPPED, NONE }
  *  - · NONE if nothing rang that day.
  */
 object Stats {
-    fun dayMark(q: Question, day: Map<String, SlotResult>): Mark {
+    fun dayMark(q: Question, day: Map<String, SlotResult>): Mark =
+        GoCore.pick(GoCore.NUMBERS, { "dayMark ${q.id} ${day.keys}" }, { dayMarkKotlin(q, day) }) { it.dayMark(q, day) }
+
+    private fun dayMarkKotlin(q: Question, day: Map<String, SlotResult>): Mark {
         val counted = day.values.filter { it.status != SlotResult.SKIPPED }
         if (counted.any { it.status == SlotResult.RANG }) return Mark.OFF_TRACK // missed
         val marks = counted.mapNotNull { q.onTrack(it) }
@@ -24,12 +27,20 @@ object Stats {
     }
 
     /** Days among [days] when the check-in rang or was answered (skipped-only days don't count). */
-    fun logged(c: Checkin, results: Map<String, Map<String, SlotResult>>, days: List<String>) =
+    fun logged(c: Checkin, results: Map<String, Map<String, SlotResult>>, days: List<String>): List<Map<String, SlotResult>> =
+        GoCore.pick(GoCore.NUMBERS, { "logged ${c.id} ${days.firstOrNull()} ${days.size}" }, { loggedKotlin(results, days) }) { g ->
+            g.loggedDays(results, days).map { results.getValue(it) }
+        }
+
+    internal fun loggedKotlin(results: Map<String, Map<String, SlotResult>>, days: List<String>) =
         days.mapNotNull { results[it] }.filter { day -> day.values.any { it.status != SlotResult.SKIPPED } }
 
     /** A logged day is fully on track if no question was off track (or missed) at any time. */
     fun onTrack(c: Checkin, day: Map<String, SlotResult>): Boolean =
-        c.questions.none { q -> dayMark(q, day) == Mark.OFF_TRACK } &&
+        GoCore.pick(GoCore.NUMBERS, { "onTrack ${c.id} ${day.keys}" }, { onTrackKotlin(c.questions, day) }) { it.dayOnTrack(c.questions, day) }
+
+    internal fun onTrackKotlin(questions: List<Question>, day: Map<String, SlotResult>): Boolean =
+        questions.none { q -> dayMarkKotlin(q, day) == Mark.OFF_TRACK } &&
             day.values.none { it.status == SlotResult.RANG }
 
     /** e.g. "Last 7 days: 5 logged, 4 fully on track" */
@@ -62,6 +73,9 @@ object Timing {
 
     /** Days among [days] (most recent first, as given) that have timings. */
     fun days(results: Map<String, Map<String, SlotResult>>, days: List<String>): List<Day> =
+        GoCore.pick(GoCore.NUMBERS, { "timing ${days.firstOrNull()} ${days.size}" }, { daysKotlin(results, days) }) { it.timingDays(results, days) }
+
+    private fun daysKotlin(results: Map<String, Map<String, SlotResult>>, days: List<String>): List<Day> =
         days.mapNotNull { d ->
             val took = results[d]?.values?.mapNotNull { it.took }.orEmpty()
             if (took.isEmpty()) return@mapNotNull null
@@ -69,7 +83,9 @@ object Timing {
             Day(d, if (starts.isEmpty()) null else starts.sum() / starts.size, took.sumOf { it.steps } / took.size)
         }
 
-    fun median(values: List<Int>): Int? {
+    fun median(values: List<Int>): Int? = GoCore.pick(GoCore.NUMBERS, { "median $values" }, { medianKotlin(values) }) { it.median(values) }
+
+    private fun medianKotlin(values: List<Int>): Int? {
         if (values.isEmpty()) return null
         val s = values.sorted()
         return if (s.size % 2 == 1) s[s.size / 2] else (s[s.size / 2 - 1] + s[s.size / 2]) / 2

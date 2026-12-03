@@ -34,43 +34,70 @@ object Grouping {
         how: String,
         next: (Checkin) -> Long?,
         score: (Checkin) -> Double?,
-    ): List<Checkin> = when (how) {
-        SORT_NEXT -> checkins.sortedWith(compareBy(nullsLast()) { next(it) })
-        SORT_ATTENTION -> checkins.sortedWith(compareBy(nullsLast()) { score(it) })
-        SORT_NAME -> checkins.sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.name.trim() })
-        else -> checkins
+    ): List<Checkin> {
+        // Each check-in's next ring or score, worked out once.
+        val n = if (how == SORT_NEXT) checkins.indices.associateWith { next(checkins[it]) } else emptyMap()
+        val s = if (how == SORT_ATTENTION) checkins.indices.associateWith { score(checkins[it]) } else emptyMap()
+        val order = GoCore.pick(GoCore.NUMBERS, { "groupSort $how ${checkins.size}" }, { sortKotlin(checkins, how, n, s) }) {
+            it.groupSort(checkins, how, n, s)
+        }
+        return order.map { checkins[it] }
     }
+
+    /** Positions in [checkins], sorted. */
+    private fun sortKotlin(checkins: List<Checkin>, how: String, next: Map<Int, Long?>, score: Map<Int, Double?>): List<Int> =
+        when (how) {
+            SORT_NEXT -> checkins.indices.sortedWith(compareBy(nullsLast()) { next[it] })
+            SORT_ATTENTION -> checkins.indices.sortedWith(compareBy(nullsLast()) { score[it] })
+            SORT_NAME -> checkins.indices.sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { checkins[it].name.trim() })
+            else -> checkins.indices.toList()
+        }
 
     /**
      * Expand all / Collapse all (groups only): all folded when every group in [groups] is.
      * Then the button expands them all; otherwise it folds them all.
      */
-    fun allFolded(groups: Set<String>, foldedGroups: Set<String>): Boolean = foldedGroups.containsAll(groups)
+    fun allFolded(groups: Set<String>, foldedGroups: Set<String>): Boolean =
+        GoCore.pick(GoCore.NUMBERS, { "allFolded ${groups.size} ${foldedGroups.size}" }, { foldedGroups.containsAll(groups) }) {
+            it.groupAllFolded(groups, foldedGroups)
+        }
 
     /** The key for remembering a group's position and collapsed state ("Health" = "health "). */
-    fun key(category: String): String = category.trim().lowercase()
+    fun key(category: String): String =
+        GoCore.pick(GoCore.NUMBERS, { "groupKey" }, { keyKotlin(category) }) { it.groupKey(category) }
+
+    private fun keyKotlin(category: String): String = category.trim().lowercase()
 
     /**
      * (category, its check-ins in your order). Groups follow [order] (keys, see [key]); groups
      * not in it come after, A–Z, with uncategorized ("Other") last.
      */
-    fun byCategory(checkins: List<Checkin>, order: List<String> = emptyList()): List<Pair<String, List<Checkin>>> {
+    fun byCategory(checkins: List<Checkin>, order: List<String> = emptyList()): List<Pair<String, List<Checkin>>> =
+        GoCore.pick(GoCore.NUMBERS, { "groupByCategory ${checkins.size} ${order.size}" }, { byCategoryKotlin(checkins, order) }) {
+            it.groupByCategory(checkins, order)
+        }.map { (name, positions) -> name to positions.map { checkins[it] } }
+
+    /** (heading, positions in [checkins]). */
+    private fun byCategoryKotlin(checkins: List<Checkin>, order: List<String>): List<Pair<String, List<Int>>> {
         // "Health" and "health " are the same category, shown as first written.
-        val named = checkins.filter { it.category.isNotBlank() }
-            .groupBy { it.category.trim().lowercase() }
-            .map { (_, v) -> v.first().category.trim() to v }
+        val named = checkins.indices.filter { checkins[it].category.isNotBlank() }
+            .groupBy { checkins[it].category.trim().lowercase() }
+            .map { (_, v) -> checkins[v.first()].category.trim() to v }
             .sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.first })
-        val rest = checkins.filter { it.category.isBlank() }
+        val rest = checkins.indices.filter { checkins[it].category.isBlank() }
         val all = if (rest.isEmpty()) named else named + (OTHER to rest)
         if (order.isEmpty()) return all
         val pos = order.withIndex().associate { (i, k) -> k to i }
         // Stable sort: groups you've placed first, in your order; the rest keep A–Z / Other last.
-        return all.sortedBy { pos[key(it.first)] ?: Int.MAX_VALUE }
+        return all.sortedBy { pos[keyKotlin(it.first)] ?: Int.MAX_VALUE }
     }
 
     /** The group order after dragging the group at [from] to [to] (in [shown], the order on screen). */
-    fun moveGroup(shown: List<String>, from: Int, to: Int): List<String> {
-        val keys = shown.map { key(it) }.toMutableList()
+    fun moveGroup(shown: List<String>, from: Int, to: Int): List<String> =
+        GoCore.pick(GoCore.NUMBERS, { "groupMove ${shown.size} $from $to" }, { moveGroupKotlin(shown, from, to) }) { it.groupMove(shown, from, to) }
+
+    private fun moveGroupKotlin(shown: List<String>, from: Int, to: Int): List<String> {
+        val keys = shown.map { keyKotlin(it) }.toMutableList()
         if (from !in keys.indices || to !in keys.indices) return keys
         keys.add(to, keys.removeAt(from))
         return keys
@@ -78,6 +105,9 @@ object Grouping {
 
     /** The categories in use, A–Z. */
     fun categories(checkins: List<Checkin>): List<String> =
+        GoCore.pick(GoCore.NUMBERS, { "groupCategories ${checkins.size}" }, { categoriesKotlin(checkins) }) { it.groupCategories(checkins) }
+
+    private fun categoriesKotlin(checkins: List<Checkin>): List<String> =
         checkins.map { it.category.trim() }.filter { it.isNotEmpty() }.distinctBy { it.lowercase() }
             .sortedWith(String.CASE_INSENSITIVE_ORDER)
 
@@ -85,7 +115,12 @@ object Grouping {
      * The whole list's order after moving item [from] to [to] within [group] (ids, in their
      * current order). Everything outside the group stays where it was.
      */
-    fun reorderWithin(all: List<String>, group: List<String>, from: Int, to: Int): List<String> {
+    fun reorderWithin(all: List<String>, group: List<String>, from: Int, to: Int): List<String> =
+        GoCore.pick(GoCore.NUMBERS, { "groupReorderWithin ${all.size} ${group.size} $from $to" }, { reorderWithinKotlin(all, group, from, to) }) {
+            it.groupReorderWithin(all, group, from, to)
+        }
+
+    private fun reorderWithinKotlin(all: List<String>, group: List<String>, from: Int, to: Int): List<String> {
         if (from !in group.indices || to !in group.indices || from == to) return all
         val moved = group.toMutableList().apply { add(to, removeAt(from)) }
         val members = group.toSet()

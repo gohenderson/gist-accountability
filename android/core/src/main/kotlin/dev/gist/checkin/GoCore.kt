@@ -64,6 +64,27 @@ interface GoCoreCalls {
     fun locationAllows(where: String, place: Place?, distanceM: Double?): Boolean = missing()
     fun distanceM(lat1: Double, lon1: Double, lat2: Double, lon2: Double): Double = missing()
     fun parseCoordinates(text: String): Pair<Double, Double>? = missing()
+
+    // Maths problems (MathGen), stats and scores (Stats, Score, Timing), grouping (Grouping), runs (RunDetector).
+    fun mathProblem(level: Int, seed: Long): MathGen.Problem = missing()
+    fun dayMark(q: Question, day: Map<String, SlotResult>): Mark = missing()
+    fun loggedDays(results: Map<String, Map<String, SlotResult>>, days: List<String>): List<String> = missing()
+    fun dayOnTrack(questions: List<Question>, day: Map<String, SlotResult>): Boolean = missing()
+    fun score(questions: List<Question>, results: Map<String, Map<String, SlotResult>>, days: List<String>): Double? = missing()
+    fun average(scores: List<Double?>): Double? = missing()
+    fun timingDays(results: Map<String, Map<String, SlotResult>>, days: List<String>): List<Timing.Day> = missing()
+    fun median(values: List<Int>): Int? = missing()
+    /** Positions in [checkins], sorted [how]; [next] and [score] by position. */
+    fun groupSort(checkins: List<Checkin>, how: String, next: Map<Int, Long?>, score: Map<Int, Double?>): List<Int> = missing()
+    /** (heading, positions in [checkins]). */
+    fun groupByCategory(checkins: List<Checkin>, order: List<String>): List<Pair<String, List<Int>>> = missing()
+    fun groupKey(category: String): String = missing()
+    fun groupMove(shown: List<String>, from: Int, to: Int): List<String> = missing()
+    fun groupCategories(checkins: List<Checkin>): List<String> = missing()
+    fun groupReorderWithin(all: List<String>, group: List<String>, from: Int, to: Int): List<String> = missing()
+    fun groupAllFolded(groups: Set<String>, folded: Set<String>): Boolean = missing()
+    fun runStep(config: RunDetector.Config, state: RunDetector.State, tick: Boolean, t: Long, total: Long): Pair<RunDetector.State, RunDetector.Event?> = missing()
+    fun runCadence(config: RunDetector.Config, state: RunDetector.State, now: Long): Double = missing()
 }
 
 private fun missing(): Nothing = throw UnsupportedOperationException("Not in this Go core")
@@ -89,6 +110,7 @@ object GoCore {
     const val LINKS = "links"
     const val CODES = "codes"
     const val TIME = "time"
+    const val NUMBERS = "numbers"
 
     /** The Go core, when this build has it (set by the app at start). */
     @Volatile var go: GoCoreCalls? = null

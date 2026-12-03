@@ -157,6 +157,67 @@ class GoCoreOnPhone(private val app: Context) : GoCoreCalls {
         return a.getDouble(0) to a.getDouble(1)
     }
 
+    override fun mathProblem(level: Int, seed: Long): MathGen.Problem {
+        val o = JSONObject(go { Gistcore.mathProblem(level.toLong(), seed) })
+        return MathGen.Problem(o.getString("text"), o.getLong("answer"))
+    }
+
+    override fun dayMark(q: Question, day: Map<String, SlotResult>): Mark =
+        Mark.valueOf(go { Gistcore.dayMark(NumbersJson.question(q).toString(), NumbersJson.day(day).toString()) })
+
+    override fun loggedDays(results: Map<String, Map<String, SlotResult>>, days: List<String>): List<String> =
+        NumbersJson.stringList(go { Gistcore.loggedDays(NumbersJson.results(results), NumbersJson.strings(days)) })
+
+    override fun dayOnTrack(questions: List<Question>, day: Map<String, SlotResult>): Boolean =
+        go { Gistcore.dayOnTrack(NumbersJson.questions(questions), NumbersJson.day(day).toString()) }
+
+    override fun score(questions: List<Question>, results: Map<String, Map<String, SlotResult>>, days: List<String>): Double? =
+        go { Gistcore.score(NumbersJson.questions(questions), NumbersJson.results(results), NumbersJson.strings(days)) }.takeIf { it >= 0 }
+
+    override fun average(scores: List<Double?>): Double? =
+        go { Gistcore.averageScore(JSONArray(scores.map { it ?: JSONObject.NULL }).toString()) }.takeIf { it >= 0 }
+
+    override fun timingDays(results: Map<String, Map<String, SlotResult>>, days: List<String>): List<Timing.Day> {
+        val a = JSONArray(go { Gistcore.timingDays(NumbersJson.results(results), NumbersJson.strings(days)) })
+        return (0 until a.length()).map { i ->
+            a.getJSONObject(i).let { Timing.Day(it.getString("day"), if (it.isNull("start")) null else it.getInt("start"), it.getInt("steps")) }
+        }
+    }
+
+    override fun median(values: List<Int>): Int? = go { Gistcore.median(JSONArray(values).toString()) }.toInt().takeIf { it >= 0 }
+
+    override fun groupSort(checkins: List<Checkin>, how: String, next: Map<Int, Long?>, score: Map<Int, Double?>): List<Int> =
+        NumbersJson.stringList(go { Gistcore.groupSort(NumbersJson.items(checkins, next, score), how) }).map { it.toInt() }
+
+    override fun groupByCategory(checkins: List<Checkin>, order: List<String>): List<Pair<String, List<Int>>> {
+        val a = JSONArray(go { Gistcore.groupByCategory(NumbersJson.items(checkins), NumbersJson.strings(order)) })
+        return (0 until a.length()).map { i ->
+            a.getJSONObject(i).let { it.getString("name") to NumbersJson.stringList(it.getJSONArray("items").toString()).map { p -> p.toInt() } }
+        }
+    }
+
+    override fun groupKey(category: String): String = go { Gistcore.groupKey(category) }
+    override fun groupMove(shown: List<String>, from: Int, to: Int): List<String> =
+        NumbersJson.stringList(go { Gistcore.groupMove(NumbersJson.strings(shown), from.toLong(), to.toLong()) })
+    override fun groupCategories(checkins: List<Checkin>): List<String> =
+        NumbersJson.stringList(go { Gistcore.groupCategories(NumbersJson.items(checkins)) })
+    override fun groupReorderWithin(all: List<String>, group: List<String>, from: Int, to: Int): List<String> =
+        NumbersJson.stringList(go { Gistcore.groupReorderWithin(NumbersJson.strings(all), NumbersJson.strings(group), from.toLong(), to.toLong()) })
+    override fun groupAllFolded(groups: Set<String>, folded: Set<String>): Boolean =
+        go { Gistcore.groupAllFolded(NumbersJson.strings(groups), NumbersJson.strings(folded)) }
+
+    override fun runStep(config: RunDetector.Config, state: RunDetector.State, tick: Boolean, t: Long, total: Long): Pair<RunDetector.State, RunDetector.Event?> {
+        val o = JSONObject(go { Gistcore.runStep(config.toJson().toString(), state.toJson().toString(), tick, t, total) })
+        val e = o.optJSONObject("event")?.let {
+            if (it.getString("kind") == "started") RunDetector.Event.Started(it.optLong("at"))
+            else RunDetector.Event.Finished(it.optLong("startedAt"), it.optLong("endedAt"))
+        }
+        return RunDetector.State.fromJson(o.getJSONObject("state")) to e
+    }
+
+    override fun runCadence(config: RunDetector.Config, state: RunDetector.State, now: Long): Double =
+        go { Gistcore.runCadence(config.toJson().toString(), state.toJson().toString(), now) }
+
     /** Every call: the first one loads the library (and times it). */
     private inline fun <T> go(call: () -> T): T {
         check(ready)
