@@ -167,7 +167,9 @@ anything else. Each card has:
   - **When I start running** or **When I finish running**;
   - **Partway into a run**: 5 minutes to 4 hours in, once per run.
 - **Time:** the time of day (for set times), or **Anytime** / **Only between…** two times
-  for the others. A window can cross midnight.
+  for the others. A window can cross midnight. When the clocks change, a time the clocks
+  skip rings as they jump past it (2:30 rings at 3:30), and a time that happens twice rings
+  the first time.
 - **Days:** every day, weekdays, weekends, specific days ("every day but Tue"), or monthly
   dates (the 1st, the 15th, the last day; months without that date are skipped).
 - **Where:**

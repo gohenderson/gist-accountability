@@ -10,6 +10,8 @@ a facade of its own. Parts marked **G2+**, **G3+** or **G4** start with that ste
 - **Domain packages** (`days/`, `links/`, …): Gist's rules in plain Go, with idiomatic types
   and no gomobile shaping (no "" for none, no JSON text, no flags for missing values). They
   build and test anywhere Go does, and never check which operating system they're on.
+- **Text for people** (day names, "every day", "when you arrive at Gym") stays in the apps,
+  in their language and format; the core deals in values.
 - **The facade** (`gistcore/`): the only package gomobile binds. It converts gomobile's types
   to the domain's and back, recovers panics, and does nothing else: no rules live here.
 - **The shared test files** (`vectors/`): the behavioural contract. The domain packages, the
@@ -107,9 +109,12 @@ already state in the database. If a consumer appears, events follow these rules:
   happens twice** (fall-back) means its first occurrence. The core works this out from the
   zone's offsets itself; it never relies on Go's `time.Date`, which doesn't promise a choice.
   This is java.time's behaviour, which Gist's alarms have used so far.
-- Each platform's zone database is the authority there. The emulator compares Go's offsets
-  with java.time's for every zone over the next two years; if any differ, or the iPhone has no
-  zone files Go can read, the app passes the offset transitions the call needs instead.
+- Each platform's zone database is the authority there, so **the app passes its zone's
+  offsets** for the window a call needs: JSON {"zone", "offset", "transitions": [{"at",
+  "offset"}]} (Android: `TimeContext`). Go's own zone data isn't used: on Android it reads an
+  older system copy than the one Android 10+ updates, and on the iPhone it has none. The
+  emulator checks, for every zone over the next two years, that the Go core given these
+  offsets agrees with java.time.
 - A zone change while running reconciles every alarm (Android: `TIMEZONE_CHANGED`).
 
 ## The database adapter (G2 to G5)

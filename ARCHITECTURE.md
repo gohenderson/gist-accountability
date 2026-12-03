@@ -129,7 +129,11 @@ How Gist is put together, for anyone reading or changing the code. To build it, 
     (`LinkCrypto`, `LinkInvite(s)`, `Handshake`, `ConnectPreview`: ECDH and HKDF, sealed
     files, invite codes, join proofs, previews and "not this one" marks), and the other
     codes and names (`EasyConnect.Code` and the automatic connection's Syncthing ids, tag and
-    label; `GistFolder`'s profile folder names; `Ids`). Random answers
+    label; `GistFolder`'s profile folder names; `Ids`), and the time rules (`Repeat.matches`,
+    `AlarmPlan`'s rings, `Trigger`'s conditions, distances and coordinates). For time, the
+    app passes its own zone's offsets for the window a call needs (`TimeContext`), so the
+    phone's zone database stays the authority; text for people (day names, "every day")
+    stays in the apps. Random answers
     (new keys, sealed files, tokens) can't be compared, so debug builds check Kotlin's with
     Go instead (`GoCore.pickChecked`: Go opens Kotlin's sealed file, accepts its key pair).
     Secrets never reach Diagnostics: byte answers show as a hash, codes not at all. Until its last step the Go core reaches `gist.db`

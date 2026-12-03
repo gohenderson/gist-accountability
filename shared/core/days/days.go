@@ -34,6 +34,38 @@ func Parse(s string) (Date, error) {
 // String is "2026-12-02".
 func (d Date) String() string { return d.t.Format(layout) }
 
+// Year, Month and Day are the date's parts.
+func (d Date) Year() int         { return d.t.Year() }
+func (d Date) Month() time.Month { return d.t.Month() }
+func (d Date) Day() int          { return d.t.Day() }
+
+// Weekday is 1 (Monday) to 7 (Sunday).
+func (d Date) Weekday() int {
+	w := int(d.t.Weekday())
+	if w == 0 {
+		return 7
+	}
+	return w
+}
+
+// MonthLength is how many days the date's month has.
+func (d Date) MonthLength() int {
+	return time.Date(d.t.Year(), d.t.Month()+1, 0, 0, 0, 0, 0, time.UTC).Day()
+}
+
+// Before reports whether d is earlier than e.
+func (d Date) Before(e Date) bool { return d.t.Before(e.t) }
+
+// Unix is midnight of the date as seconds since 1970 in UTC: what "local time as if it were
+// UTC" arithmetic needs (package zone).
+func (d Date) Unix() int64 { return d.t.Unix() }
+
+// FromUnix is the date of t seconds since 1970, read in UTC.
+func FromUnix(t int64) Date {
+	u := time.Unix(t, 0).UTC()
+	return Of(u.Year(), u.Month(), u.Day())
+}
+
 // Add is the day n days later (earlier when n is negative).
 func (d Date) Add(n int) Date { return Date{d.t.AddDate(0, 0, n)} }
 

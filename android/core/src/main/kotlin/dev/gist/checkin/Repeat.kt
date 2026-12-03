@@ -17,7 +17,11 @@ import java.util.Locale
  */
 data class Repeat(val kind: String = DAILY, val days: Set<Int> = emptySet(), val date: LocalDate? = null) {
 
-    fun matches(date: LocalDate): Boolean = when (kind) {
+    fun matches(date: LocalDate): Boolean =
+        GoCore.pick(GoCore.TIME, { "repeat $kind ${days.sorted()} ${this.date} on $date" }, { matchesKotlin(date) }) { it.repeatMatches(this, date) }
+
+    /** The Kotlin core's [matches] (what its other rules use, so they don't each cross to Go). */
+    fun matchesKotlin(date: LocalDate): Boolean = when (kind) {
         WEEKLY -> date.dayOfWeek.value in days
         MONTHLY -> date.dayOfMonth in days || (LAST_DAY in days && date.dayOfMonth == date.lengthOfMonth())
         ONCE -> date == this.date
