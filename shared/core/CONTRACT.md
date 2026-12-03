@@ -2,8 +2,8 @@
 
 How the apps and the core talk. Android and the iPhone call it in-process through gomobile;
 anything else (a desktop app, tools, tests) would call the domain packages directly or through
-a facade of its own. Parts marked **G2+** start with that step of the plan
-(`README.md`).
+a facade of its own. Parts marked **G2+**, **G3+** or **G4** start with that step of the plan
+(`README.md`); until then they're the agreed design, not code.
 
 ## Layers
 
@@ -19,24 +19,24 @@ a facade of its own. Parts marked **G2+** start with that step of the plan
 ## Calls
 
 - **Queries** (G1): pure functions of their arguments, one exported function each.
-- **Commands** (G2+): one call per user action (`SubmitCheckin`, not a call per field). The
-  response carries the result and the **effects** the app must carry out, as data: schedule or
-  cancel an alarm, show or clear a notification, sync a connection. The core never calls the
-  app to cause a side effect.
-- **Reads from the app** (G2+): what the core can't own yet goes through host interfaces the
-  app implements: the database (until G5), a connection's folder, media files. These are
-  coarse: a query returns all its rows as JSON, a batch runs many statements, transactions
-  are explicit.
-- **Long-running state** (G2+) has an id, not an object: `StartCheckin` returns an id, later
-  calls pass it. The core keeps such state in the database, so it survives Android ending the
-  process. No Go object is ever handed to the app.
+- **Commands** (G2+): one call per user action (`SubmitCheckin`, not a call per field), and
+  one database transaction each. The core never calls the app to cause a side effect: it
+  records **effects** (below) for the app to carry out.
+
+The core meets the app at three kinds of boundary, and only these:
+
+| Boundary | Direction | What |
+|---|---|---|
+| **Database adapter** (G2 to G5) | Core reads and writes through the app | `gist.db` through the app's connection: queries, batches, transactions (below). Goes away in G5, when the core opens `gist.db` itself |
+| **Platform capabilities** | Core reads only | A connection's folder, media files, the device's name: host interfaces the app implements |
+| **Effects** | App acts | Alarms, notifications, syncs, the place and step watchers (below) |
 
 ## Types across gomobile
 
 - `string`, `bool`, `int` (Java `long`), `int64`, `[]byte`, and `error` as the last result
   (an exception in Kotlin, `NSError` in Swift).
 - Records and lists: JSON text. Shapes are documented on each call; missing values are JSON
-  `null`.
+  `null`. The core reads JSON numbers with `UseNumber`, so 64-bit integers survive.
 - "Not one" (not an invite, not a preview) is `""`, not an error. Errors are for bad input and
   failures.
 - An empty `[]byte` arrives as null in Kotlin; the app's adapter turns it back into empty.
@@ -44,24 +44,123 @@ a facade of its own. Parts marked **G2+** start with that step of the plan
 ## Errors
 
 An error's text starts with its category: `invalid:` (bad input), `notfound:`, `conflict:`
-(G2+), `internal:` (a bug, including a recovered panic). Compare mode compares categories.
+(G2+), `internal:` (a bug, including a recovered panic). Go types never cross. Compare mode
+compares categories.
 
-## Events (G2+)
+## Effects (G2+)
 
-Polled, never pushed: `Events(since)` returns the events after cursor `since` and the next
-cursor. Events that must survive the process ending (a person's change arrived, a code was
-declined) are kept in the database; others (progress) live in memory and can be lost. The app
-polls when it comes to the foreground and while a page that shows them is open.
+Every effect Gist has is **idempotent per key**: "make the platform match the database for
+this thing". Setting a check-in's alarm again replaces it; showing a notification again
+replaces it; asking for a sync again is harmless. So effects are reconciled, not delivered
+exactly once:
 
-## Lifecycle and threads
+- **The table:** `pending_effect(kind, key, seq, payload, created_at)`, primary key
+  `(kind, key)`. Kinds: `alarm` (key: check-in id), `notification` (its id), `sync`
+  (connection id), `location` and `movement` (the place and step watchers). Writing the same
+  kind and key again replaces the row and raises `seq`, so effects coalesce. The payload is
+  versioned (`{"v":1,…}`) and may be empty when the app reads the state itself (an alarm).
+- **Atomic:** a command writes its state change and its `pending_effect` rows in the same
+  transaction.
+- **The app:** after a command, and at process start and on resume, it reads the pending rows,
+  carries each out, and deletes it with `WHERE kind=? AND key=? AND seq<=?` (so a newer write
+  of the same effect isn't lost).
+- **The app dies between doing and deleting:** the next drain does it again, which is
+  harmless because every kind is idempotent.
+- **Failure:** an effect that fails stays pending with a failure count, shown in Diagnostics.
+  Nothing is dropped.
+- **Safety net:** the app's full reconcile (`AlarmScheduler.scheduleAll`: after every ring, on
+  boot, after an update, when the time or zone changes) stays.
+- An effect that couldn't be repeated safely gets its own rule when one appears; none does
+  today.
+
+## Long-running state (G4)
+
+An open check-in is a **state value**, not a session. The core's calls take the state (JSON,
+with a version and the check-in's id) and an action, and return the next state, what to show,
+and any effects: `Answer(state, input)`, `Submit(state)` (which writes the database). The app
+keeps the value where it keeps a page's state today (Android's saved instance state, iOS's
+state restoration), so it survives the process ending. No Go object is ever handed to the app,
+and nothing is written until submit. The core checks the state against the database on
+submit; a state with a version it doesn't know starts the check-in again.
+
+## Events (G3+, only if needed)
+
+There's no event stream: nothing needs one. Pages query the latest state (one coarse query
+per page), and anything that must last (a person's change arrived, a code was declined) is
+already state in the database. If a consumer appears, events follow these rules:
+
+- One global sequence (`INTEGER PRIMARY KEY` in the database); payloads carry a version.
+- Each consumer keeps its own cursor in its own place, so no consumer can make another miss
+  events. `Events(since)` returns the events after `since` and the next cursor; reading one
+  twice is safe.
+- Kept: the last 1,000 events or 30 days, whichever is more. A cursor older than the oldest
+  kept event gets `reset: true`: re-query the state instead.
+- Progress (a sync's percentage) is never an event: it's a query.
+
+## Time (G1.3+)
+
+- Calls that need the clock take the **UTC instant** and the **IANA zone id**
+  (`America/New_York`), never only an offset. Days roll over at 4 AM local time (a core
+  constant, not a setting).
+- **A local time that doesn't exist** (in a spring-forward gap) means the same wall time
+  shifted forward by the gap: a 2:30 alarm on that night rings at 3:30. **A local time that
+  happens twice** (fall-back) means its first occurrence. The core works this out from the
+  zone's offsets itself; it never relies on Go's `time.Date`, which doesn't promise a choice.
+  This is java.time's behaviour, which Gist's alarms have used so far.
+- Each platform's zone database is the authority there. The emulator compares Go's offsets
+  with java.time's for every zone over the next two years; if any differ, or the iPhone has no
+  zone files Go can read, the app passes the offset transitions the call needs instead.
+- A zone change while running reconciles every alarm (Android: `TIMEZONE_CHANGED`).
+
+## The database adapter (G2 to G5)
+
+- **One writer:** the app's connection (`SQLiteDatabase` on Android) until G5. Its own locking
+  serializes commands; the core keeps no shared mutable state outside the database.
+- **Thread rule:** Android binds a transaction to the thread that began it. The core calls the
+  adapter only on the goroutine the app called in on (cgo runs those callbacks on the caller's
+  thread), and never starts a goroutine that touches the database.
+- **Coarse:** a query returns all its rows as one JSON list; a batch runs many statements in
+  one call; transactions and savepoints are explicit calls. No call per row.
+- **Values:** SQLite's null, integer (64-bit), real, text and blob. Blobs cross as base64 in
+  JSON; null and empty text stay different.
+- **Errors:** an error from the adapter rolls the command's transaction back and returns
+  `internal:` (or `conflict:` for a constraint).
+- **Proof of concept before G2**, through gomobile on the emulator: a transaction that reads,
+  writes two tables and a `pending_effect` row; a savepoint rolled back; an error mid-way that
+  leaves nothing written; the thread id the same in every callback; null, empty, blob and
+  2^53+1 round trips. If the thread rule can't hold, commands instead return their writes as a
+  change set that the app applies in one transaction.
+
+## Lifecycle, threads and process death
 
 - No setup for queries. From G2, `Init(config)` is lazy, idempotent and cheap: Android starts
-  Gist's process for an alarm, so starting must do no work. `Close()` is for tests.
-- One core per process. Every call is safe from any thread; the core serializes database
-  writes.
-- The core starts no goroutines today. Any it starts later go through one helper that
-  recovers panics into an error log (shown in Diagnostics), and each one's stop condition is
-  written here. Syncthing's goroutines are outside the core.
+  Gist's process for an alarm, so starting must do no work. There's no shutdown (mobile gives
+  none reliably); `Close()` is for tests.
+- **Killed at any moment:** every command is one transaction and the core keeps no state in
+  memory that matters, so a process ending loses nothing. Pending effects and the reconcile
+  cover what was mid-way.
+- One core per process. Queries are pure and safe from any thread; commands (G2+) may be
+  called from any thread, serialized by the database.
+- **Goroutines:** the core starts none, so nothing runs in it while the app is suspended. Any
+  it starts later go through one helper that recovers panics into an error log (shown in
+  Diagnostics), and each one's stop condition is written here. Every exported call recovers
+  panics. Syncthing's goroutines are outside the core.
+- **No crash isolation:** the core runs in the app's process. A fatal Go error (Syncthing's
+  included) ends the app.
+
+## Performance budgets
+
+p95 on the slowest phone we test (a Galaxy S9+, Android 10), measured in Diagnostics' debug
+benchmark before G2 and again with database work:
+
+| Kind of call | Budget |
+|---|---|
+| On the main thread | 4 ms per crossing, 16 ms per user action |
+| Interactive, off the main thread | 100 ms (open a page's data, submit a check-in) |
+| Alarm path, cold start | At most 50 ms more than the Kotlin path before the ring decision |
+| Background (backup, sync bookkeeping) | No latency budget; allocations and battery watched |
+
+JSON stays unless a budget is missed and serialization is the cause.
 
 ## Versions
 
@@ -69,6 +168,7 @@ polls when it comes to the foreground and while a page that shows them is open.
   ship in one build, so this is for Diagnostics and checks, not negotiation.
 - **Build:** the app's version and build number (with every difference in Diagnostics).
 - **Database schema:** the app's schema version (G2+).
+- **Payloads:** effect and event payloads, and an open check-in's state, carry a version.
 - **Sync files between phones:** the formats in `shared/sync` (`gist-link` version 1, …). Two
   phones can run different releases, so these are the versions that matter most: a change
   must read the old format or bump the version.
@@ -78,5 +178,5 @@ polls when it comes to the foreground and while a page that shows them is open.
 The Kotlin core answers; the Go core runs too and any difference is kept on the phone
 (`GoCore.pick`). Random answers are checked, not compared (`GoCore.pickChecked`). Byte answers
 show as a hash; keys, tokens and codes never show. G2+: database writes are compared by running
-Go inside a savepoint and rolling it back; effects are compared as data and neither core's are
-carried out twice.
+Go inside a savepoint and rolling it back; effects are compared as data (the `pending_effect`
+rows each core would write), and neither core's are carried out twice.

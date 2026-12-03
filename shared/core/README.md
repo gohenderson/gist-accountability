@@ -66,8 +66,8 @@ Until the last step, the Go core uses the app's database connection (one writer 
 | Step | What moves |
 |---|---|
 | G0 | This package, the switch, Diagnostics' load and alarm timing; `Days` |
-| G1 | Pure pieces: connections' keys, codes and previews (G1.1, `links`), other codes (G1.2, `codes`: Easy Connect, Gist folder, ids), time rules (Repeat, AlarmPlan, Trigger), numbers (Score, Stats, Grouping, RunDetector, MathGen), formats (Yaml, CheckinText, Models JSON) |
-| G2 | The database through the app (a Go `Sql` the apps implement): Store, Comments, Library, Steps, ProfileList, QuickTime, Notes, Backup |
+| G1 | Pure pieces: connections' keys, codes and previews (G1.1, `links`), other codes (G1.2, `codes`: Easy Connect, Gist folder, ids), time rules (G1.3, with the time zone rule in CONTRACT.md: Repeat, AlarmPlan, Trigger), numbers (Score, Stats, Grouping, RunDetector, MathGen), formats (Yaml, CheckinText, Models JSON) |
+| G2 | First a proof of concept of the database adapter and a phone benchmark; then the database through the app (a Go `Sql` the apps implement), commands with pending effects: Store, Comments, Library, Steps, ProfileList, QuickTime, Notes, Backup |
 | G3 | Connections (with the connection folder's files: hellos, changes, snapshots, receipts), Devices, the Gist folder and media; Easy Connect calls `gistsync` directly |
-| G4 | CheckingIn, Ringing, CheckinEdits |
+| G4 | CheckingIn (a state value the app keeps, no Go object), Ringing, CheckinEdits; the ring decision only if it fits the alarm budget |
 | G5 | Go opens `gist.db`; the Kotlin core goes |
