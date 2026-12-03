@@ -23,6 +23,17 @@ Simple values cross directly; lists and records cross as JSON text, as in `gists
 | `Version()` | The core's version; changes when a call is added or changes. |
 | `DayForAlarm(date, hour, aboutYesterday)` | The day a check-in ringing at `hour` on `date` is about (before 4 AM is the day before). |
 | `LastDays(n, today)` | The `n` days up to `today`, most recent first (JSON list). |
+| `NewKeyPair()`, `CheckKeyPair(public, private)` | A P-256 key pair as JSON {public, private} (base64 X.509 / PKCS#8); whether two keys are a pair. |
+| `SharedKey(myPrivate, theirPublic, linkID)` | A connection's key: ECDH, then HKDF-SHA256 with the connection id. |
+| `Hkdf(secret, salt, info, length)` | HKDF-SHA256 (RFC 5869). |
+| `PairCode(keyA, keyB)` | "4F7A-91C2": the code both phones show. |
+| `Seal(key, label, plain)`, `Open(key, label, sealed)` | A sealed file: "GIST1", a nonce, AES-256-GCM with the label as additional data. |
+| `Fingerprint(publicKey)`, `NewToken()`, `JoinProof(token, scope, side, publicKey, joinedAt)` | An invite's parts, and a joiner's proof it had the token. |
+| `Base32(b)`, `Unbase32(text)` | Base32 without padding. |
+| `InviteCode(kind, fingerprint, token)`, `ParseInvite(text)` | An invite's text code; reading a scanned or typed one (JSON, or "" when it isn't one). |
+| `AnswerFile(deviceID)` | An automatic connection's answer file name. |
+| `EncodePreview(…)`, `DecodePreview(text)` | A connection preview as it travels, and read back (JSON, or ""). |
+| `SealPreview(token, encoded)`, `OpenPreview(token, sealed)`, `DeclineMark(token)` | A preview sealed with a code's token, opened, and the "not this one" mark. |
 
 ## Moving a piece here
 
@@ -34,6 +45,8 @@ Android goes first; the iPhone takes each piece a step or two later. For each pi
 3. The Kotlin code calls `GoCore.pick(piece, …)`. Release builds use Kotlin; debug builds
    run both and keep differences for Diagnostics, and a difference fails the emulator test
    that caused it.
+   Random answers (keys, sealed files) use `GoCore.pickChecked`: debug builds check Kotlin's
+   answer with Go instead of comparing.
 4. After a release with no differences, release builds use Go for the piece; a release
    later, its Kotlin version is deleted.
 
@@ -45,8 +58,8 @@ Until the last step, the Go core uses the app's database connection (one writer 
 | Step | What moves |
 |---|---|
 | G0 | This package, the switch, Diagnostics' load and alarm timing; `Days` |
-| G1 | Pure pieces: sync and link formats, codes, time rules (Repeat, AlarmPlan, Trigger), numbers (Score, Stats, Grouping, RunDetector, MathGen), formats (Yaml, CheckinText, Models JSON) |
+| G1 | Pure pieces: connections' keys, codes and previews (G1.1, `links`), other codes (Easy Connect, Gist folder, ids), time rules (Repeat, AlarmPlan, Trigger), numbers (Score, Stats, Grouping, RunDetector, MathGen), formats (Yaml, CheckinText, Models JSON) |
 | G2 | The database through the app (a Go `Sql` the apps implement): Store, Comments, Library, Steps, ProfileList, QuickTime, Notes, Backup |
-| G3 | Connections, Devices, the Gist folder and media; Easy Connect calls `gistsync` directly |
+| G3 | Connections (with the connection folder's files: hellos, changes, snapshots, receipts), Devices, the Gist folder and media; Easy Connect calls `gistsync` directly |
 | G4 | CheckingIn, Ringing, CheckinEdits |
 | G5 | Go opens `gist.db`; the Kotlin core goes |

@@ -12,7 +12,33 @@ interface GoCoreCalls {
 
     /** Days: the [n] days up to [today], most recent first. */
     fun lastDays(n: Int, today: String): List<String>
+
+    // Connections' keys, codes and previews (LinkCrypto, LinkInvite(s), Handshake, ConnectPreview).
+    // Stand-ins in tests only override what they need.
+    fun newKeyPair(): Pair<String, String> = missing()
+    /** Throws unless [private] is the private key for [public]. */
+    fun checkKeyPair(public: String, private: String): Unit = missing()
+    fun sharedKey(myPrivate: String, theirPublic: String, linkId: String): ByteArray = missing()
+    fun hkdf(secret: ByteArray, salt: ByteArray, info: ByteArray, length: Int): ByteArray = missing()
+    fun pairCode(keyA: String, keyB: String): String = missing()
+    fun seal(key: ByteArray, label: String, plain: ByteArray): ByteArray = missing()
+    fun open(key: ByteArray, label: String, sealed: ByteArray): ByteArray? = missing()
+    fun fingerprint(publicKey: String): ByteArray = missing()
+    fun newToken(): ByteArray = missing()
+    fun joinProof(token: ByteArray, scope: String, side: String, publicKey: String, joinedAt: Long): String = missing()
+    fun base32(bytes: ByteArray): String = missing()
+    fun unbase32(text: String): ByteArray? = missing()
+    fun inviteCode(kind: Char, fingerprint: ByteArray, token: ByteArray): String = missing()
+    fun parseInvite(text: String): LinkInvite? = missing()
+    fun answerFile(deviceId: String): String = missing()
+    fun encodePreview(preview: ConnectPreview): String = missing()
+    fun decodePreview(text: String): ConnectPreview? = missing()
+    fun sealPreview(token: ByteArray, encoded: String): ByteArray = missing()
+    fun openPreview(token: ByteArray, sealed: ByteArray): ConnectPreview? = missing()
+    fun declineMark(token: ByteArray): ByteArray = missing()
 }
+
+private fun missing(): Nothing = throw UnsupportedOperationException("Not in this Go core")
 
 object GoCore {
     /** Which core answers a piece. */
@@ -32,6 +58,7 @@ object GoCore {
 
     /** Pieces in the Go core, by name. */
     const val DAYS = "days"
+    const val LINKS = "links"
 
     /** The Go core, when this build has it (set by the app at start). */
     @Volatile var go: GoCoreCalls? = null
@@ -49,9 +76,23 @@ object GoCore {
     /**
      * [kotlin]'s or [go]'s answer for [piece], as [useFor] says. With [Use.BOTH], both run and
      * Kotlin's answer is used; a different answer or a failure in Go is reported with [input]
-     * (a short description of the arguments). A failure in Go with [Use.GO] falls back to Kotlin.
+     * (a short description of the arguments, never a secret). A failure in Go with [Use.GO]
+     * falls back to Kotlin. Byte arrays compare by content and are reported by a hash; with
+     * [secret], other answers aren't reported at all.
      */
-    fun <T> pick(piece: String, input: () -> String, kotlin: () -> T, go: (GoCoreCalls) -> T): T {
+    fun <T> pick(piece: String, input: () -> String, kotlin: () -> T, secret: Boolean = false, go: (GoCoreCalls) -> T): T =
+        pickChecked(piece, input, kotlin, go, secret) { g, k ->
+            val r = go(g)
+            if (same(r, k)) null else show(r, secret)
+        }
+
+    /**
+     * [pick] for an answer that can't be compared because it's random (a new key, a sealed
+     * file): with [Use.BOTH], [check] looks at Kotlin's answer with the Go core and says what's
+     * wrong with it, or null.
+     */
+    fun <T> pickChecked(piece: String, input: () -> String, kotlin: () -> T, go: (GoCoreCalls) -> T,
+                        secret: Boolean = false, check: (GoCoreCalls, T) -> String?): T {
         val g = this.go ?: return kotlin()
         return when (useFor(piece)) {
             Use.KOTLIN -> kotlin()
@@ -63,16 +104,26 @@ object GoCore {
             }
             Use.BOTH -> {
                 val k = kotlin()
-                val r = try {
-                    Result.success(go(g))
+                val problem = try {
+                    check(g, k)
                 } catch (e: Exception) {
-                    Result.failure(e)
+                    "failed: ${e.message}"
                 }
-                if (r.isFailure) report(piece, input, k.toString(), "failed: ${r.exceptionOrNull()?.message}")
-                else if (r.getOrNull() != k) report(piece, input, k.toString(), r.getOrNull().toString())
+                if (problem != null) report(piece, input, show(k, secret), problem)
                 k
             }
         }
+    }
+
+    /** Equal answers: byte arrays by content. */
+    fun same(a: Any?, b: Any?): Boolean = if (a is ByteArray && b is ByteArray) a.contentEquals(b) else a == b
+
+    /** An answer for Diagnostics: byte arrays as their size and a hash, secrets not at all. */
+    fun show(x: Any?, secret: Boolean = false): String = when {
+        x is ByteArray -> "${x.size} bytes #" + java.security.MessageDigest.getInstance("SHA-256").digest(x)
+            .take(4).joinToString("") { "%02x".format(it) }
+        secret -> "(secret)"
+        else -> x.toString()
     }
 
     private fun report(piece: String, input: () -> String, kotlin: String, go: String) {

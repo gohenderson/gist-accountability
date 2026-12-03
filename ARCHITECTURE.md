@@ -123,7 +123,12 @@ How Gist is put together, for anyone reading or changing the code. To build it, 
     fails the emulator test that caused it. The app sets this up at start (`GistApp`,
     `GoCoreOnPhone`); the library loads on the first call, and Diagnostics shows how long
     that took and how long recent alarms took to sound (`AlarmTiming`). Moved so far: `Days`
-    (the 4 AM day roll, the last n days). Until its last step the Go core reaches `gist.db`
+    (the 4 AM day roll, the last n days) and connections' keys, codes and previews
+    (`LinkCrypto`, `LinkInvite(s)`, `Handshake`, `ConnectPreview`: ECDH and HKDF, sealed
+    files, invite codes, join proofs, previews and "not this one" marks). Random answers
+    (new keys, sealed files, tokens) can't be compared, so debug builds check Kotlin's with
+    Go instead (`GoCore.pickChecked`: Go opens Kotlin's sealed file, accepts its key pair).
+    Secrets never reach Diagnostics: byte answers show as a hash, codes not at all. Until its last step the Go core reaches `gist.db`
     through the app's connection, so there's one writer. Everything that needs a device is covered by UI tests
   ([TESTING.md](TESTING.md)).
 

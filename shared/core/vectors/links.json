@@ -1,0 +1,381 @@
+{
+ "about": "Connections' keys, codes and previews (android/core LinkCore.kt, Handshake.kt, ConnectPreview.kt; shared/core/gistcore links.go, handshake.go), beyond shared/sync/files/vectors.json. Hex for bytes; null where the answer is 'not one'.",
+ "hkdf": [
+  {
+   "secretHex": "0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b",
+   "saltHex": "000102030405060708090a0b0c",
+   "infoHex": "f0f1f2f3f4f5f6f7f8f9",
+   "length": 42,
+   "outHex": "3cb25f25faacd57a90434f64d0362f2a2d2d0a90cf1a5a4c5db02d56ecc4c5bf34007208d5b887185865"
+  },
+  {
+   "secretHex": "0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b",
+   "saltHex": "",
+   "infoHex": "",
+   "length": 42,
+   "outHex": "8da4e775a563c18f715f802a063c5a31b8a11f5c5ee1879ec3454e5f3c738d2d9d201395faa4b61a96c8"
+  }
+ ],
+ "pairCode": [
+  {
+   "a": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEBjaSBUoA8Gbyxd6OVtF507pqXUiuI5BCAsRTSVPjOBq6iVnDjBtqzDWy69YMCM8ZoCLHf4jMwMPy2MHCZNVWyQ==",
+   "b": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAElGckrXMgAs+A5XbocGBAOSu4zRpoAu8PjQWoa66Ezx/ywZjBML/T+SUM6JTTHWtaVVdMMapeNiXElpzEelbB4Q==",
+   "code": "B9F7-48B2"
+  },
+  {
+   "a": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAElGckrXMgAs+A5XbocGBAOSu4zRpoAu8PjQWoa66Ezx/ywZjBML/T+SUM6JTTHWtaVVdMMapeNiXElpzEelbB4Q==",
+   "b": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEBjaSBUoA8Gbyxd6OVtF507pqXUiuI5BCAsRTSVPjOBq6iVnDjBtqzDWy69YMCM8ZoCLHf4jMwMPy2MHCZNVWyQ==",
+   "code": "B9F7-48B2"
+  }
+ ],
+ "base32": [
+  {
+   "hex": "",
+   "text": ""
+  },
+  {
+   "hex": "66",
+   "text": "MY"
+  },
+  {
+   "hex": "666f",
+   "text": "MZXQ"
+  },
+  {
+   "hex": "666f6f",
+   "text": "MZXW6"
+  },
+  {
+   "hex": "666f6f62",
+   "text": "MZXW6YQ"
+  },
+  {
+   "hex": "666f6f6261",
+   "text": "MZXW6YTB"
+  },
+  {
+   "hex": "666f6f626172",
+   "text": "MZXW6YTBOI"
+  },
+  {
+   "hex": "00ff10",
+   "text": "AD7RA"
+  }
+ ],
+ "unbase32": [
+  {
+   "text": "MZXW6YTBOI",
+   "hex": "666f6f626172"
+  },
+  {
+   "text": "MZXW6YTBOIA",
+   "hex": "666f6f626172"
+  },
+  {
+   "text": "mzxw",
+   "hex": null
+  },
+  {
+   "text": "A1",
+   "hex": null
+  },
+  {
+   "text": "MY=",
+   "hex": null
+  },
+  {
+   "text": "",
+   "hex": ""
+  }
+ ],
+ "fingerprint": [
+  {
+   "publicKey": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEBjaSBUoA8Gbyxd6OVtF507pqXUiuI5BCAsRTSVPjOBq6iVnDjBtqzDWy69YMCM8ZoCLHf4jMwMPy2MHCZNVWyQ==",
+   "hex": "0b140f8ed13575fb9e5f"
+  }
+ ],
+ "inviteCode": [
+  {
+   "kind": "c",
+   "fingerprintHex": "0b140f8ed13575fb9e5f",
+   "tokenHex": "0102030405060708090a",
+   "code": "AFRQ-WFAP-R3IT-K5P3-TZPQ-CAQD-AQCQ-MBYI-BEFA"
+  },
+  {
+   "kind": "d",
+   "fingerprintHex": "0b140f8ed13575fb9e5f",
+   "tokenHex": "15161718191a1b1c1d1e",
+   "code": "AFSA-WFAP-R3IT-K5P3-TZPR-KFQX-DAMR-UGY4-DUPA"
+  }
+ ],
+ "parseInvite": [
+  {
+   "text": "GIST:AFRQWFAPR3ITK5P3TZPQCAQDAQCQMBYIBEFA",
+   "invite": {
+    "kind": "c",
+    "fingerprintHex": "0b140f8ed13575fb9e5f",
+    "tokenHex": "0102030405060708090a"
+   }
+  },
+  {
+   "text": "AFRQ-WFAP-R3IT-K5P3-TZPQ-CAQD-AQCQ-MBYI-BEFA",
+   "invite": {
+    "kind": "c",
+    "fingerprintHex": "0b140f8ed13575fb9e5f",
+    "tokenHex": "0102030405060708090a"
+   }
+  },
+  {
+   "text": "  afrq wfap r3it k5p3 tzpq caqd aqcq mbyi befa\n",
+   "invite": {
+    "kind": "c",
+    "fingerprintHex": "0b140f8ed13575fb9e5f",
+    "tokenHex": "0102030405060708090a"
+   }
+  },
+  {
+   "text": "gist:afrqwfapr3itk5p3tzpqcaqdaqcqmbyibefa",
+   "invite": {
+    "kind": "c",
+    "fingerprintHex": "0b140f8ed13575fb9e5f",
+    "tokenHex": "0102030405060708090a"
+   }
+  },
+  {
+   "text": "GIST:AFSAWFAPR3ITK5P3TZPRKFQXDAMRUGY4DUPA",
+   "invite": {
+    "kind": "d",
+    "fingerprintHex": "0b140f8ed13575fb9e5f",
+    "tokenHex": "15161718191a1b1c1d1e"
+   }
+  },
+  {
+   "text": "GIST:AJRQWFAPR3ITK5P3TZPQCAQDAQCQMBYIBEFA",
+   "invite": null
+  },
+  {
+   "text": "GIST:AF4AWFAPR3ITK5P3TZPQCAQDAQCQMBYIBEFA",
+   "invite": null
+  },
+  {
+   "text": "GIST:AFRQWFAPR3ITK5P3TZPQCAQDAQCQMBYIBE",
+   "invite": null
+  },
+  {
+   "text": "GIST:AFRQWFAPR3ITK5P3TZPQCAQDAQCQMBYIBEFAA",
+   "invite": null
+  },
+  {
+   "text": "hello",
+   "invite": null
+  },
+  {
+   "text": "",
+   "invite": null
+  },
+  {
+   "text": "GIST1:AFRQWFAPR3ITK5P3TZPQCAQDAQCQMBYIBEFA",
+   "invite": null
+  }
+ ],
+ "proof": [
+  {
+   "tokenHex": "0102030405060708090a",
+   "scope": "testlink1",
+   "side": "sideb",
+   "publicKey": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAElGckrXMgAs+A5XbocGBAOSu4zRpoAu8PjQWoa66Ezx/ywZjBML/T+SUM6JTTHWtaVVdMMapeNiXElpzEelbB4Q==",
+   "joinedAt": 1764000000000,
+   "proof": "kJ+L/hvrkKhdxrW0zk+nGHJEkvUoLmmLFBRNosjape4="
+  }
+ ],
+ "open": [
+  {
+   "keyHex": "53c1989a1001c3d94d560178db16e09edfefee5ed03d3b666d0ef657bc5ee701",
+   "label": "testlink1/from-sidea/000001.gist",
+   "sealedBase64": "R0lTVDEAAQIDBAUGBwgJCgshCYzpqT7hl/bPgUUmNOlvOmc5wGfNriBRUzdTK2EBKxw=",
+   "plain": "{\"hello\":\"world\"}"
+  },
+  {
+   "keyHex": "53c1989a1001c3d94d560178db16e09edfefee5ed03d3b666d0ef657bc5ee701",
+   "label": "testlink1/from-sidea/000001.gistx",
+   "sealedBase64": "R0lTVDEAAQIDBAUGBwgJCgshCYzpqT7hl/bPgUUmNOlvOmc5wGfNriBRUzdTK2EBKxw=",
+   "plain": null
+  },
+  {
+   "keyHex": "0000000000000000000000000000000000000000000000000000000000000000",
+   "label": "testlink1/from-sidea/000001.gist",
+   "sealedBase64": "R0lTVDEAAQIDBAUGBwgJCgshCYzpqT7hl/bPgUUmNOlvOmc5wGfNriBRUzdTK2EBKxw=",
+   "plain": null
+  },
+  {
+   "keyHex": "53c1989a1001c3d94d560178db16e09edfefee5ed03d3b666d0ef657bc5ee701",
+   "label": "testlink1/from-sidea/000001.gist",
+   "sealedBase64": "R0lTVDEAAQIDBAUGBwgJCgshCYzpqT7hl/bPgUUmNOlvOmc5wGfNriBRUzdTK2EBKw==",
+   "plain": null
+  },
+  {
+   "keyHex": "53c1989a1001c3d94d560178db16e09edfefee5ed03d3b666d0ef657bc5ee701",
+   "label": "testlink1/from-sidea/000001.gist",
+   "sealedBase64": "R0lTVDEAAQIDBAUGBwgJCgshCYzpqT7hl/bPgUUmNOlv",
+   "plain": null
+  },
+  {
+   "keyHex": "53c1989a1001c3d94d560178db16e09edfefee5ed03d3b666d0ef657bc5ee701",
+   "label": "testlink1/from-sidea/000001.gist",
+   "sealedBase64": "R0lTVDIAAQIDBAUGBwgJCgshCYzpqT7hl/bPgUUmNOlvOmc5wGfNriBRUzdTK2EBKxw=",
+   "plain": null
+  }
+ ],
+ "answerFile": [
+  {
+   "deviceId": "ABCDEFG-HIJKLMN-OPQRSTU-VWXYZ23-4567ABC-DEFGHIJ-KLMNOPQ-RSTUVWX",
+   "file": "answer-abcdefg.json"
+  },
+  {
+   "deviceId": "ab-CD-12-x9z",
+   "file": "answer-abcd12x.json"
+  },
+  {
+   "deviceId": "",
+   "file": "answer-.json"
+  }
+ ],
+ "decodePreview": [
+  {
+   "text": "eyJuIjoiQWxleCIsImQiOiJQaXhlbCA4IFBybyIsInMiOlsiRXZlbmluZyB3YWxrIOKckyIsIlJlYWQgXCIxMFwiIHBhZ2VzIl0sImMiOjJ9",
+   "preview": {
+    "name": "Alex",
+    "device": "Pixel 8 Pro",
+    "sample": [
+     "Evening walk ✓",
+     "Read \"10\" pages"
+    ],
+    "count": 2
+   }
+  },
+  {
+   "text": "eyJuIjoiQWxleCIsImQiOiJQaXhlbCA4IFBybyIsInMiOlsiRXZlbmluZyB3YWxrIOKckyIsIlJlYWQgXCIxMFwiIHBhZ2VzIl0sImMiOjJ9",
+   "preview": {
+    "name": "Alex",
+    "device": "Pixel 8 Pro",
+    "sample": [
+     "Evening walk ✓",
+     "Read \"10\" pages"
+    ],
+    "count": 2
+   }
+  },
+  {
+   "text": "eyJuIjoiSm8ifQ==",
+   "preview": {
+    "name": "Jo",
+    "device": null,
+    "sample": [],
+    "count": 0
+   }
+  },
+  {
+   "text": "e30",
+   "preview": {
+    "name": null,
+    "device": null,
+    "sample": [],
+    "count": 0
+   }
+  },
+  {
+   "text": "eyJuIjoiICBKZXNzICAiLCJkIjoiICJ9",
+   "preview": {
+    "name": "Jess",
+    "device": null,
+    "sample": [],
+    "count": 0
+   }
+  },
+  {
+   "text": "eyJuIjoieHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eCIsInMiOlsiYSIsImIiLCJjIiwiZCJdLCJjIjotM30",
+   "preview": {
+    "name": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    "device": null,
+    "sample": [
+     "a",
+     "b",
+     "c"
+    ],
+    "count": 0
+   }
+  },
+  {
+   "text": "eyJzIjpbInl5eXl5eXl5eXl5eXl5eXl5eXl5eXl5eXl5eXl5eXl5eXl5eXl5eXl5eXl5eSJdLCJjIjoiNSJ9",
+   "preview": {
+    "name": null,
+    "device": null,
+    "sample": [
+     "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy"
+    ],
+    "count": 5
+   }
+  },
+  {
+   "text": "eyJuIjo1LCJjIjoyLjd9",
+   "preview": {
+    "name": "5",
+    "device": null,
+    "sample": [],
+    "count": 2
+   }
+  },
+  {
+   "text": "eyJzIjoibm90IGEgbGlzdCJ9",
+   "preview": {
+    "name": null,
+    "device": null,
+    "sample": [],
+    "count": 0
+   }
+  },
+  {
+   "text": "WzEsMl0",
+   "preview": null
+  },
+  {
+   "text": "!!!",
+   "preview": null
+  },
+  {
+   "text": "bm90IGpzb24",
+   "preview": null
+  }
+ ],
+ "openPreview": [
+  {
+   "tokenHex": "15161718191a1b1c1d1e",
+   "sealed": "CQkJCQkJCQkJCQkJy7ygnSblkzlFMUryVyn+Gf4JMb/o8/OPAynzuN6p2DD3xFjkPQQWlsx8yEAj/OLfHhHmN25pLvLf+HnVUiRxrazDKBFRM1AQT9gkBhPtDmi17kI8KB4NgbLet9zcL17R7e96tYLAQi8XEjRyRTRKGUDQZAaGDzD1uwBv0w==",
+   "preview": {
+    "name": "Alex",
+    "device": "Pixel 8 Pro",
+    "sample": [
+     "Evening walk ✓",
+     "Read \"10\" pages"
+    ],
+    "count": 2
+   }
+  },
+  {
+   "tokenHex": "0102030405060708090a",
+   "sealed": "CQkJCQkJCQkJCQkJy7ygnSblkzlFMUryVyn+Gf4JMb/o8/OPAynzuN6p2DD3xFjkPQQWlsx8yEAj/OLfHhHmN25pLvLf+HnVUiRxrazDKBFRM1AQT9gkBhPtDmi17kI8KB4NgbLet9zcL17R7e96tYLAQi8XEjRyRTRKGUDQZAaGDzD1uwBv0w==",
+   "preview": null
+  },
+  {
+   "tokenHex": "15161718191a1b1c1d1e",
+   "sealed": "bm90IHNlYWxlZA==",
+   "preview": null
+  }
+ ],
+ "declineMark": [
+  {
+   "tokenHex": "15161718191a1b1c1d1e",
+   "mark": "jdEk4LGLXySllyXFjqUldU1zmTcuW+33I07AhuF1k0Q="
+  }
+ ]
+}

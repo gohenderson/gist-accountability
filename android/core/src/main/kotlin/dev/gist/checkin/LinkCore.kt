@@ -91,7 +91,10 @@ object LinkCrypto {
     private const val MAGIC = "GIST1"
 
     /** A new key pair: (public, private), each base64 (X.509 / PKCS#8). */
-    fun newKeyPair(): Pair<String, String> {
+    fun newKeyPair(): Pair<String, String> = GoCore.pickChecked(GoCore.LINKS, { "newKeyPair" }, ::newKeyPairKotlin,
+        { it.newKeyPair() }, secret = true) { g, k -> g.checkKeyPair(k.first, k.second); null }
+
+    private fun newKeyPairKotlin(): Pair<String, String> {
         val g = KeyPairGenerator.getInstance("EC").apply { initialize(ECGenParameterSpec("secp256r1"), random) }
         val kp = g.generateKeyPair()
         return b64.encodeToString(kp.public.encoded) to b64.encodeToString(kp.private.encoded)
@@ -101,17 +104,25 @@ object LinkCrypto {
     private fun privateKey(s: String): PrivateKey = KeyFactory.getInstance("EC").generatePrivate(PKCS8EncodedKeySpec(unb64.decode(s)))
 
     /** The connection's key: the same on both sides (my private + their public = their private + my public). */
-    fun sharedKey(myPrivate: String, theirPublic: String, linkId: String): ByteArray {
+    fun sharedKey(myPrivate: String, theirPublic: String, linkId: String): ByteArray =
+        GoCore.pick(GoCore.LINKS, { "sharedKey $linkId" }, { sharedKeyKotlin(myPrivate, theirPublic, linkId) }) {
+            it.sharedKey(myPrivate, theirPublic, linkId)
+        }
+
+    private fun sharedKeyKotlin(myPrivate: String, theirPublic: String, linkId: String): ByteArray {
         val ka = KeyAgreement.getInstance("ECDH")
         ka.init(privateKey(myPrivate))
         ka.doPhase(publicKey(theirPublic), true)
-        return hkdf(ka.generateSecret(), linkId.toByteArray(), "gist-link v1".toByteArray(), 32)
+        return hkdfKotlin(ka.generateSecret(), linkId.toByteArray(), "gist-link v1".toByteArray(), 32)
     }
 
     /** HKDF-SHA256 (RFC 5869). */
-    fun hkdf(secret: ByteArray, salt: ByteArray, info: ByteArray, length: Int): ByteArray {
+    fun hkdf(secret: ByteArray, salt: ByteArray, info: ByteArray, length: Int): ByteArray =
+        GoCore.pick(GoCore.LINKS, { "hkdf $length" }, { hkdfKotlin(secret, salt, info, length) }) { it.hkdf(secret, salt, info, length) }
+
+    private fun hkdfKotlin(secret: ByteArray, salt: ByteArray, info: ByteArray, length: Int): ByteArray {
         val mac = Mac.getInstance("HmacSHA256")
-        mac.init(SecretKeySpec(salt, "HmacSHA256"))
+        mac.init(SecretKeySpec(if (salt.isEmpty()) ByteArray(32) else salt, "HmacSHA256")) // RFC 5869: no salt is HashLen zeros
         val prk = mac.doFinal(secret)
         mac.init(SecretKeySpec(prk, "HmacSHA256"))
         val out = java.io.ByteArrayOutputStream()
@@ -129,15 +140,20 @@ object LinkCrypto {
     }
 
     /** "4F7A-91C2": both phones show the same code when nobody swapped a key. Compare them once. */
-    fun code(keyA: String, keyB: String): String {
+    fun code(keyA: String, keyB: String): String =
+        GoCore.pick(GoCore.LINKS, { "pairCode" }, { codeKotlin(keyA, keyB) }) { it.pairCode(keyA, keyB) }
+
+    private fun codeKotlin(keyA: String, keyB: String): String {
         val d = MessageDigest.getInstance("SHA-256").digest(listOf(keyA, keyB).sorted().joinToString("|").toByteArray())
         val hex = d.take(4).joinToString("") { "%02X".format(it) }
         return hex.take(4) + "-" + hex.drop(4)
     }
 
     /** Encrypts [plain] for a file; [label] (where it's written) must match to open it, so files can't be swapped. */
-    fun seal(key: ByteArray, label: String, plain: ByteArray): ByteArray =
-        seal(key, label, plain, ByteArray(12).also { random.nextBytes(it) })
+    fun seal(key: ByteArray, label: String, plain: ByteArray): ByteArray = GoCore.pickChecked(GoCore.LINKS, { "seal $label" },
+        { seal(key, label, plain, ByteArray(12).also { random.nextBytes(it) }) }, { it.seal(key, label, plain) }) { g, k ->
+        if (g.open(key, label, k)?.contentEquals(plain) == true) null else "doesn't open Kotlin's"
+    }
 
     /** [seal] with a given nonce: only for tests (shared/sync), never twice with one key. */
     internal fun seal(key: ByteArray, label: String, plain: ByteArray, nonce: ByteArray): ByteArray {
@@ -148,7 +164,10 @@ object LinkCrypto {
     }
 
     /** The plain text, or null when it's not ours, was changed, or was moved from elsewhere. */
-    fun open(key: ByteArray, label: String, sealed: ByteArray): ByteArray? = try {
+    fun open(key: ByteArray, label: String, sealed: ByteArray): ByteArray? =
+        GoCore.pick(GoCore.LINKS, { "open $label" }, { openKotlin(key, label, sealed) }) { it.open(key, label, sealed) }
+
+    private fun openKotlin(key: ByteArray, label: String, sealed: ByteArray): ByteArray? = try {
         val m = MAGIC.toByteArray()
         require(sealed.size > m.size + 12 + 16 && sealed.copyOfRange(0, m.size).contentEquals(m))
         val nonce = sealed.copyOfRange(m.size, m.size + 12)
@@ -175,15 +194,31 @@ data class LinkHello(val side: String, val name: String, val key: String, val pr
  */
 class LinkInvite(val kind: Char, val fingerprint: ByteArray, val token: ByteArray) {
     /** The text code: 36 letters and digits in groups of 4 ("ABCD-EFGH-…"); the QR code holds it too. */
-    val code: String get() = LinkInvites.base32(byteArrayOf(1, kind.code.toByte()) + fingerprint + token).chunked(4).joinToString("-")
+    val code: String get() = GoCore.pick(GoCore.LINKS, { "inviteCode $kind" }, ::codeKotlin, secret = true) {
+        it.inviteCode(kind, fingerprint, token)
+    }
+
+    private fun codeKotlin() = LinkInvites.base32(byteArrayOf(1, kind.code.toByte()) + fingerprint + token).chunked(4).joinToString("-")
+
+    override fun equals(other: Any?) = other is LinkInvite && other.kind == kind &&
+        other.fingerprint.contentEquals(fingerprint) && other.token.contentEquals(token)
+
+    override fun hashCode() = (kind.hashCode() * 31 + fingerprint.contentHashCode()) * 31 + token.contentHashCode()
 
     /** What the QR code holds. */
     val qr: String get() = "GIST:" + code.replace("-", "")
 
     companion object {
-        /** An invite from a scanned QR code or a typed code (spaces, dashes and case don't matter); null if it isn't one. */
-        fun parse(text: String): LinkInvite? {
-            val raw = text.trim().removePrefix("GIST:").removePrefix("gist:").uppercase().filter { it.isLetterOrDigit() }
+        /**
+         * An invite from a scanned QR code or a typed code (spaces, dashes and case don't matter;
+         * only ASCII letters and digits count); null if it isn't one.
+         */
+        fun parse(text: String): LinkInvite? =
+            GoCore.pick(GoCore.LINKS, { "parseInvite" }, { parseKotlin(text) }, secret = true) { it.parseInvite(text) }
+
+        private fun parseKotlin(text: String): LinkInvite? {
+            val raw = text.trim().removePrefix("GIST:").removePrefix("gist:")
+                .filter { it in 'a'..'z' || it in 'A'..'Z' || it in '0'..'9' }.uppercase()
             val bytes = LinkInvites.unbase32(raw) ?: return null
             if (bytes.size != 2 + LinkInvites.FINGERPRINT + LinkInvites.TOKEN || bytes[0] != 1.toByte()) return null
             val kind = bytes[1].toInt().toChar()
@@ -200,13 +235,21 @@ object LinkInvites {
     const val VALID_MS = 15 * 60 * 1000L
     private const val ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567"
 
-    fun fingerprint(publicKey: String): ByteArray =
-        MessageDigest.getInstance("SHA-256").digest(publicKey.toByteArray()).copyOf(FINGERPRINT)
+    fun fingerprint(publicKey: String): ByteArray = GoCore.pick(GoCore.LINKS, { "fingerprint" },
+        { MessageDigest.getInstance("SHA-256").digest(publicKey.toByteArray()).copyOf(FINGERPRINT) }) { it.fingerprint(publicKey) }
 
-    fun newToken(): ByteArray = ByteArray(TOKEN).also { SecureRandom().nextBytes(it) }
+    fun newToken(): ByteArray = GoCore.pickChecked(GoCore.LINKS, { "newToken" },
+        { ByteArray(TOKEN).also { SecureRandom().nextBytes(it) } }, { it.newToken() }) { g, _ ->
+        g.newToken().size.let { if (it == TOKEN) null else "made $it bytes" }
+    }
 
     /** Proof that the side [side] with [publicKey] joining [scope] (a connection or devices id) at [joinedAt] had [token]. */
-    fun proof(token: ByteArray, scope: String, side: String, publicKey: String, joinedAt: Long): String {
+    fun proof(token: ByteArray, scope: String, side: String, publicKey: String, joinedAt: Long): String =
+        GoCore.pick(GoCore.LINKS, { "proof $scope $side $joinedAt" }, { proofKotlin(token, scope, side, publicKey, joinedAt) }) {
+            it.joinProof(token, scope, side, publicKey, joinedAt)
+        }
+
+    private fun proofKotlin(token: ByteArray, scope: String, side: String, publicKey: String, joinedAt: Long): String {
         val mac = Mac.getInstance("HmacSHA256")
         mac.init(SecretKeySpec(token, "HmacSHA256"))
         return Base64.getEncoder().encodeToString(mac.doFinal("gist-join|$scope|$side|$publicKey|$joinedAt".toByteArray()))
@@ -220,7 +263,10 @@ object LinkInvites {
         return MessageDigest.isEqual(proof.toByteArray(), proof(token, scope, h.side, h.key, at).toByteArray())
     }
 
-    fun base32(bytes: ByteArray): String {
+    fun base32(bytes: ByteArray): String =
+        GoCore.pick(GoCore.LINKS, { "base32 ${bytes.size}" }, { base32Kotlin(bytes) }, secret = true) { it.base32(bytes) }
+
+    private fun base32Kotlin(bytes: ByteArray): String {
         val out = StringBuilder()
         var buffer = 0
         var bits = 0
@@ -236,7 +282,10 @@ object LinkInvites {
         return out.toString()
     }
 
-    fun unbase32(text: String): ByteArray? {
+    fun unbase32(text: String): ByteArray? =
+        GoCore.pick(GoCore.LINKS, { "unbase32 ${text.length}" }, { unbase32Kotlin(text) }) { it.unbase32(text) }
+
+    private fun unbase32Kotlin(text: String): ByteArray? {
         val out = java.io.ByteArrayOutputStream()
         var buffer = 0
         var bits = 0

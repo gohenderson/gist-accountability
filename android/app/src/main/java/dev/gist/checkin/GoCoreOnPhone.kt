@@ -8,6 +8,7 @@ import android.os.SystemClock
 import gistcore.Gistcore
 import org.json.JSONArray
 import org.json.JSONObject
+import java.util.Base64
 
 /**
  * Gist's Go core (shared/core/gistcore) on the phone: gomobile's `gistcore.Gistcore`, in the
@@ -32,7 +33,69 @@ class GoCoreOnPhone(private val app: Context) : GoCoreCalls {
         return strings(Gistcore.lastDays(n.toLong(), today))
     }
 
+    override fun newKeyPair(): Pair<String, String> {
+        val o = JSONObject(go { Gistcore.newKeyPair() })
+        return o.getString("public") to o.getString("private")
+    }
+
+    override fun checkKeyPair(public: String, private: String) = go { Gistcore.checkKeyPair(public, private) }
+    override fun sharedKey(myPrivate: String, theirPublic: String, linkId: String): ByteArray =
+        bytes(go { Gistcore.sharedKey(myPrivate, theirPublic, linkId) })
+    override fun hkdf(secret: ByteArray, salt: ByteArray, info: ByteArray, length: Int): ByteArray =
+        bytes(go { Gistcore.hkdf(secret, salt, info, length.toLong()) })
+    override fun pairCode(keyA: String, keyB: String): String = go { Gistcore.pairCode(keyA, keyB) }
+    override fun seal(key: ByteArray, label: String, plain: ByteArray): ByteArray = bytes(go { Gistcore.seal(key, label, plain) })
+
+    /** Null when it doesn't open (the Go core says why with an error). */
+    override fun open(key: ByteArray, label: String, sealed: ByteArray): ByteArray? =
+        try { go { Gistcore.open(key, label, sealed) } } catch (e: Exception) { null }
+
+    override fun fingerprint(publicKey: String): ByteArray = bytes(go { Gistcore.fingerprint(publicKey) })
+    override fun newToken(): ByteArray = bytes(go { Gistcore.newToken() })
+    override fun joinProof(token: ByteArray, scope: String, side: String, publicKey: String, joinedAt: Long): String =
+        go { Gistcore.joinProof(token, scope, side, publicKey, joinedAt) }
+    override fun base32(bytes: ByteArray): String = go { Gistcore.base32(bytes) }
+    override fun unbase32(text: String): ByteArray? = try { bytes(go { Gistcore.unbase32(text) }) } catch (e: Exception) { null }
+    override fun inviteCode(kind: Char, fingerprint: ByteArray, token: ByteArray): String =
+        go { Gistcore.inviteCode(kind.toString(), fingerprint, token) }
+
+    override fun parseInvite(text: String): LinkInvite? {
+        val s = go { Gistcore.parseInvite(text) }
+        if (s.isEmpty()) return null
+        val o = JSONObject(s)
+        val b64 = Base64.getDecoder()
+        return LinkInvite(o.getString("kind")[0], b64.decode(o.getString("fingerprint")), b64.decode(o.getString("token")))
+    }
+
+    override fun answerFile(deviceId: String): String = go { Gistcore.answerFile(deviceId) }
+    override fun encodePreview(preview: ConnectPreview): String = go { Gistcore.encodePreview(preview.name ?: "",
+        preview.device ?: "", preview.name != null, preview.device != null, JSONArray(preview.sample).toString(), preview.count.toLong()) }
+    override fun decodePreview(text: String): ConnectPreview? = preview(go { Gistcore.decodePreview(text) })
+    override fun sealPreview(token: ByteArray, encoded: String): ByteArray = bytes(go { Gistcore.sealPreview(token, encoded) })
+    override fun openPreview(token: ByteArray, sealed: ByteArray): ConnectPreview? = preview(go { Gistcore.openPreview(token, sealed) })
+    override fun declineMark(token: ByteArray): ByteArray = bytes(go { Gistcore.declineMark(token) })
+
+    /** Every call: the first one loads the library (and times it). */
+    private inline fun <T> go(call: () -> T): T {
+        check(ready)
+        return call()
+    }
+
     private fun strings(json: String): List<String> = JSONArray(json).let { a -> (0 until a.length()).map { a.getString(it) } }
+
+    /** gomobile gives an empty Go slice as null. */
+    private fun bytes(b: ByteArray?): ByteArray = b ?: ByteArray(0)
+
+    private fun preview(json: String): ConnectPreview? {
+        if (json.isEmpty()) return null
+        val o = JSONObject(json)
+        return ConnectPreview(
+            name = if (o.isNull("name")) null else o.getString("name"),
+            device = if (o.isNull("device")) null else o.getString("device"),
+            sample = strings(o.getJSONArray("sample").toString()),
+            count = o.getInt("count"),
+        )
+    }
 
     companion object {
         /**
