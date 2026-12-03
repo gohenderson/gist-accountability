@@ -38,6 +38,10 @@ still in the app (the database schema, Easy Connect codes, diagnostics). They co
   apart, switching only to one that's there, removing (not the first or the current one;
   nothing of it left), and the alarm screen going to a profile with an alarm waiting; the
   emulator's `ProfilesTest` has their files, alarms and pages.
+- **Media and pictures** (`MediaTest`): photos, a video and a clip kept per check-in in order,
+  only what the background shows kept, the picture's later change winning (one set before
+  sharing by its file's time; the JPEG copy made again when older), a picture from
+  elsewhere small enough, and the letter and color without one (as on the iPhone).
 - **Ring in…** (`QuickTimeTest`): one-off times from now, to the minute and across midnight,
   passed ones cleared, and whether a ring was one.
 - **The Gist folder** (`GistFolderTest`, `GistFolderCodeTest`): each profile's folder name
