@@ -89,6 +89,21 @@ func BenchEcho(payload string) (out string, err error) {
 	return toJSON(map[string]any{"goNs": time.Since(t).Nanoseconds(), "data": json.RawMessage(data)})
 }
 
+// BenchEchoNanos is BenchEcho's own time (nanoseconds), without sending the data back: the
+// core's share of a call, measured without reading its answer.
+func BenchEchoNanos(payload string) (ns int64, err error) {
+	defer guard(&err)
+	t := time.Now()
+	var v any
+	if err := json.Unmarshal([]byte(payload), &v); err != nil {
+		return 0, errors.New("invalid: not JSON")
+	}
+	if _, err := json.Marshal(v); err != nil {
+		return 0, err
+	}
+	return time.Since(t).Nanoseconds(), nil
+}
+
 // BenchQuery reads every row of table through the app's connection, as a command's reads
 // would; how many rows.
 func BenchQuery(s Sql, table string) (rows int, err error) {

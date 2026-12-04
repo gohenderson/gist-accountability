@@ -184,9 +184,13 @@ benchmark before G2 and again with database work:
 | Alarm path, cold start | At most 50 ms more than the Kotlin path before the ring decision |
 | Background (backup, sync bookkeeping) | No latency budget; allocations and battery watched |
 
-Diagnostics' **Run speed test** (debug builds, `GoBench`) measures an empty call, 1, 50 and
-300 records both ways (and the core's own share), and reading 50 and 300 rows through the
-adapter, against these budgets. JSON stays unless a budget is missed and serialization is the
+Diagnostics' **Run speed test** (developer mode, any build: `GoBench`) measures an empty call;
+for 1, 50 and 300 records a whole call against these budgets and each part apart (Kotlin
+writing the JSON, the call into Go and back, Go's own share, Kotlin reading the answer); and
+reading 50 and 300 rows through the adapter. Up to 200 runs each, stopping after 1.5 seconds
+once there are 20, so about 30 seconds at most; the row shows its progress. Budgets are judged
+on release builds: a debug build runs Kotlin several times slower.
+JSON stays unless a budget is missed and serialization is the
 cause.
 
 ## Versions

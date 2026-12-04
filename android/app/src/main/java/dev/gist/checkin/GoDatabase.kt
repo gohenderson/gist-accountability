@@ -59,32 +59,44 @@ object GoTrial {
 }
 
 /**
- * Diagnostics' speed test (debug builds): how long crossing into the Go core takes on this
- * phone, by kind of call, against CONTRACT.md's budgets. p50 and p95 of [RUNS] runs each.
+ * Diagnostics' speed test (developer mode, any build): how long calls into the Go core take on
+ * this phone, against CONTRACT.md's budgets. For 1, 50 and 300 records it times a whole call
+ * (Kotlin writes the JSON, the call into Go and back, Kotlin reads the answer) and each part
+ * apart, Go's own share included. Each measurement runs up to [RUNS] times, but stops after
+ * [LIMIT_MS] once it has [MIN_RUNS], so the whole test takes [STEPS] × [LIMIT_MS] at most.
  */
 object GoBench {
     const val RUNS = 200
+    const val MIN_RUNS = 20
+    const val LIMIT_MS = 1_500L
+    const val STEPS = 18
 
-    class Line(val name: String, val p50: Double, val p95: Double, val budgetMs: Double?) {
+    class Line(val name: String, val p50: Double, val p95: Double, val runs: Int, val budgetMs: Double?) {
         val ok: Boolean get() = budgetMs == null || p95 <= budgetMs
-        fun describe() = "$name: ${ms(p50)} / ${ms(p95)} ms" + (budgetMs?.let { if (ok) " ✓" else " over ${ms(it)} ms" } ?: "")
+        fun describe() = "$name: ${ms(p50)} / ${ms(p95)} ms" + (budgetMs?.let { if (ok) " ✓" else " over ${ms(it)} ms" } ?: "") +
+            if (runs < RUNS) " ($runs runs)" else ""
     }
 
     private fun ms(x: Double) = String.format(java.util.Locale.ROOT, if (x < 1) "%.3f" else "%.1f", x)
 
-    private fun percentiles(nanos: LongArray): Pair<Double, Double> {
+    private fun line(name: String, nanos: List<Long>, budgetMs: Double?): Line {
         val s = nanos.sorted()
-        return s[s.size / 2] / 1e6 to s[(s.size * 95 / 100).coerceAtMost(s.size - 1)] / 1e6
+        return Line(name, s[s.size / 2] / 1e6, s[(s.size * 95 / 100).coerceAtMost(s.size - 1)] / 1e6, s.size, budgetMs)
     }
 
-    private fun time(runs: Int, block: () -> Unit): Pair<Double, Double> {
-        block() // once to warm up
-        val t = LongArray(runs) {
-            val start = SystemClock.elapsedRealtimeNanos()
-            block()
-            SystemClock.elapsedRealtimeNanos() - start
-        }
-        return percentiles(t)
+    /** Runs [measure] (which gives one run's nanoseconds) up to [runs] times, or until [limitMs] once there are [MIN_RUNS]. */
+    private fun repeat(runs: Int, limitMs: Long, measure: () -> Long): List<Long> {
+        measure() // once to warm up
+        val out = ArrayList<Long>(runs)
+        val start = SystemClock.elapsedRealtime()
+        while (out.size < runs && (out.size < minOf(MIN_RUNS, runs) || SystemClock.elapsedRealtime() - start < limitMs)) out += measure()
+        return out
+    }
+
+    private fun timed(block: () -> Unit): Long {
+        val start = SystemClock.elapsedRealtimeNanos()
+        block()
+        return SystemClock.elapsedRealtimeNanos() - start
     }
 
     /** n check-in-like records, as JSON. */
@@ -95,28 +107,44 @@ object GoBench {
             .put("score", i).put("note", "A short note about this one")
     }).toString()
 
-    fun run(runs: Int = RUNS): List<Line> {
+    /** The test's lines; [progress] hears each step's number (1 to [STEPS]) as it starts. */
+    fun run(runs: Int = RUNS, limitMs: Long = LIMIT_MS, progress: (Int) -> Unit = {}): List<Line> {
         val out = mutableListOf<Line>()
-        time(runs) { Gistcore.version() }.let { (a, b) -> out += Line("Empty call", a, b, 4.0) }
+        var step = 0
+        fun next() = progress(++step)
+        next()
+        out += line("Empty call", repeat(runs, limitMs) { timed { Gistcore.version() } }, 4.0)
         for ((n, budget) in listOf(1 to 4.0, 50 to 16.0, 300 to 100.0)) {
             val payload = records(n)
-            time(runs) { JSONArray(JSONObject(Gistcore.benchEcho(records(n))).getJSONArray("data").toString()) }
-                .let { (a, b) -> out += Line("$n records, both ways", a, b, budget) }
-            var goNs = LongArray(runs)
-            var i = 0
-            time(runs) { goNs[i++ % runs] = JSONObject(Gistcore.benchEcho(payload)).getLong("goNs") }
-            percentiles(goNs).let { (a, b) -> out += Line("  of which in Go", a, b, null) }
+            val answer = Gistcore.benchEcho(payload)
+            next()
+            out += line("$n records, whole call", repeat(runs, limitMs) { timed { JSONObject(Gistcore.benchEcho(records(n))) } }, budget)
+            next()
+            out += line("  Kotlin writes", repeat(runs, limitMs) { timed { records(n) } }, null)
+            next()
+            out += line("  into Go and back", repeat(runs, limitMs) { timed { Gistcore.benchEcho(payload) } }, null)
+            next()
+            out += line("    of which in Go", repeat(runs, limitMs) { Gistcore.benchEchoNanos(payload) }, null)
+            next()
+            out += line("  Kotlin reads", repeat(runs, limitMs) { timed { JSONObject(answer) } }, null)
         }
         val db = SQLiteDatabase.create(null)
         try {
             db.execSQL("CREATE TABLE bench (id INTEGER PRIMARY KEY, name TEXT, at INTEGER, score REAL, data BLOB)")
-            for (k in 0 until 300) db.execSQL("INSERT INTO bench VALUES (?, ?, ?, ?, ?)", arrayOf<Any?>(k.toLong(), "Walk $k", 1_700_000_000_000L + k, k / 300.0, byteArrayOf(1, 2, 3)))
+            db.beginTransaction()
+            try {
+                for (k in 0 until 300) db.execSQL("INSERT INTO bench VALUES (?, ?, ?, ?, ?)", arrayOf<Any?>(k.toLong(), "Walk $k", 1_700_000_000_000L + k, k / 300.0, byteArrayOf(1, 2, 3)))
+                db.setTransactionSuccessful()
+            } finally {
+                db.endTransaction()
+            }
             db.execSQL("CREATE TABLE bench50 AS SELECT * FROM bench LIMIT 50")
             for ((table, budget) in listOf("bench50" to 16.0, "bench" to 100.0)) {
+                next()
                 db.beginTransaction()
                 try {
                     val sql = GoSql(AndroidSqlTx(db))
-                    time(runs) { Gistcore.benchQuery(sql, table) }.let { (a, b) -> out += Line("Read ${if (table == "bench") 300 else 50} rows", a, b, budget) }
+                    out += line("Read ${if (table == "bench") 300 else 50} rows", repeat(runs, limitMs) { timed { Gistcore.benchQuery(sql, table) } }, budget)
                     db.setTransactionSuccessful()
                 } finally {
                     db.endTransaction()
