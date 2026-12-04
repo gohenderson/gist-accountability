@@ -122,7 +122,7 @@ class AndroidSqlTx(private val w: SQLiteDatabase) : SqlTx {
                 }
             }
             android.database.sqlite.SQLiteCursor(driver, editTable, query)
-        }, sql, null, null).use { rows(it) }
+        }, sql, null, "").use { rows(it) }
 
     override fun exec(sql: String, vararg args: Any?) {
         if (args.isEmpty()) w.execSQL(sql) else w.execSQL(sql, args.map { bindable(it) }.toTypedArray())
