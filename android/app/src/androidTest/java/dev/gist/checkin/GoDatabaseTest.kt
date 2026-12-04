@@ -57,7 +57,7 @@ class GoDatabaseTest {
         needsGo()
         val steps = mutableListOf<Int>()
         val lines = GoBench.run(runs = 5) { steps += it }
-        assertEquals(lines.map { it.name }.toString(), 9, lines.size)
+        assertEquals(lines.map { it.name }.toString(), GoBench.STEPS, lines.size)
         assertEquals((1..GoBench.STEPS).toList(), steps)
         lines.forEach { assertTrue(it.describe(), it.p50 >= 0 && it.p95 >= it.p50 && it.runs == 5) }
     }
@@ -68,6 +68,6 @@ class GoDatabaseTest {
         val start = android.os.SystemClock.elapsedRealtime()
         val lines = GoBench.run(runs = 1_000_000, limitMs = 100)
         assertTrue(lines.all { it.runs >= GoBench.MIN_RUNS && it.runs < 1_000_000 })
-        assertTrue("took ${android.os.SystemClock.elapsedRealtime() - start} ms", android.os.SystemClock.elapsedRealtime() - start < 60_000)
+        assertTrue("took ${android.os.SystemClock.elapsedRealtime() - start} ms", android.os.SystemClock.elapsedRealtime() - start < 120_000)
     }
 }

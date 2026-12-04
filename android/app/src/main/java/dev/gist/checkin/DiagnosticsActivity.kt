@@ -82,7 +82,7 @@ class DiagnosticsActivity : BaseActivity() {
             val c = card()
             c.add(sectionTitle(title))
             rows.forEach { (key, name) -> c.add(line(key, name), dp(6)) }
-            if (title == "Go core" && GoCoreOnPhone.inBuild(this) && GoCoreOnPhone.debuggable(this)) {
+            if (title == "Go core" && GoCoreOnPhone.inBuild(this)) {
                 c.add(textButton("Run speed test") { speedTest() }.apply { tag = "go-speed-test" }, dp(6))
             }
             col.add(c, dp(12))
@@ -121,7 +121,8 @@ class DiagnosticsActivity : BaseActivity() {
     )
 
     /**
-     * Runs the Go core's speed test off the main thread and keeps the result (debug builds).
+     * Runs the Go core's speed test off the main thread and keeps the result. Any build: it
+     * uses a database in memory, never gist.db, and loads the Go core only when you ask.
      * While it runs, the row says which step it's on.
      */
     private fun speedTest() {
@@ -130,8 +131,9 @@ class DiagnosticsActivity : BaseActivity() {
         toast("Running the speed test…")
         val app = applicationContext
         Thread {
+            val kind = if (GoCoreOnPhone.debuggable(app)) "debug build" else "release build"
             val text = try {
-                GoBench.run { step -> speedRunning = "Running… $step of ${GoBench.STEPS}" }.joinToString("\n") { it.describe() }
+                "On a $kind:\n" + GoBench.run { step -> speedRunning = "Running… $step of ${GoBench.STEPS}" }.joinToString("\n") { it.describe() }
             } catch (e: Throwable) {
                 "Failed: ${e.javaClass.simpleName}: ${e.message}"
             }
@@ -207,7 +209,7 @@ class DiagnosticsActivity : BaseActivity() {
             else -> "Kotlin (Go in the build)"
         })
         set("go-load", GoCoreLog.lastLoad(this) ?: "Not loaded yet")
-        set("go-speed", speedRunning ?: GoCoreLog.speed(this) ?: speedLast ?: "Not run (debug builds)")
+        set("go-speed", speedRunning ?: GoCoreLog.speed(this) ?: speedLast ?: "Not run")
         val alarms = GoCoreLog.alarms(this).take(3)
         set("go-alarms", if (alarms.isEmpty()) "None yet" else alarms.joinToString("\n") { AlarmTiming.describe(it) })
         val diffs = GoCoreLog.differences(this)

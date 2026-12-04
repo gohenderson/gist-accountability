@@ -59,16 +59,17 @@ object GoTrial {
 }
 
 /**
- * Diagnostics' speed test (debug builds): how long crossing into the Go core takes on this
- * phone, by kind of call, against CONTRACT.md's budgets. Each measurement runs up to [RUNS]
- * times, but stops after [LIMIT_MS] once it has [MIN_RUNS], so the whole test takes about
- * [STEPS] × 2 seconds at most even in a slow debug build.
+ * Diagnostics' speed test (developer mode, any build): how long calls into the Go core take on
+ * this phone, against CONTRACT.md's budgets. For 1, 50 and 300 records it times a whole call
+ * (Kotlin writes the JSON, the call into Go and back, Kotlin reads the answer) and each part
+ * apart, Go's own share included. Each measurement runs up to [RUNS] times, but stops after
+ * [LIMIT_MS] once it has [MIN_RUNS], so the whole test takes [STEPS] × [LIMIT_MS] at most.
  */
 object GoBench {
     const val RUNS = 200
     const val MIN_RUNS = 20
-    const val LIMIT_MS = 2_000L
-    const val STEPS = 9
+    const val LIMIT_MS = 1_500L
+    const val STEPS = 18
 
     class Line(val name: String, val p50: Double, val p95: Double, val runs: Int, val budgetMs: Double?) {
         val ok: Boolean get() = budgetMs == null || p95 <= budgetMs
@@ -114,13 +115,18 @@ object GoBench {
         next()
         out += line("Empty call", repeat(runs, limitMs) { timed { Gistcore.version() } }, 4.0)
         for ((n, budget) in listOf(1 to 4.0, 50 to 16.0, 300 to 100.0)) {
-            next()
-            out += line("$n records, both ways", repeat(runs, limitMs) {
-                timed { JSONArray(JSONObject(Gistcore.benchEcho(records(n))).getJSONArray("data").toString()) }
-            }, budget)
-            next()
             val payload = records(n)
-            out += line("  of which in Go", repeat(runs, limitMs) { Gistcore.benchEchoNanos(payload) }, null)
+            val answer = Gistcore.benchEcho(payload)
+            next()
+            out += line("$n records, whole call", repeat(runs, limitMs) { timed { JSONObject(Gistcore.benchEcho(records(n))) } }, budget)
+            next()
+            out += line("  Kotlin writes", repeat(runs, limitMs) { timed { records(n) } }, null)
+            next()
+            out += line("  into Go and back", repeat(runs, limitMs) { timed { Gistcore.benchEcho(payload) } }, null)
+            next()
+            out += line("    of which in Go", repeat(runs, limitMs) { Gistcore.benchEchoNanos(payload) }, null)
+            next()
+            out += line("  Kotlin reads", repeat(runs, limitMs) { timed { JSONObject(answer) } }, null)
         }
         val db = SQLiteDatabase.create(null)
         try {
