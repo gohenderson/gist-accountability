@@ -123,7 +123,7 @@ Then tap a check-in's **Test** button (it rings in 10 seconds) and lock the phon
   (whether it runs, its memory and uptime); and Gist's Go core (which core answers, how long
   it took to load, how long recent alarms took to sound, and any differences between the
   two cores in test builds; test builds also have **Run speed test**, which times calls
-  into the Go core on your phone). The numbers update every second. **Copy** puts
+  into the Go core on your phone: about 20 seconds at most, with its progress in the row). The numbers update every second. **Copy** puts
   them on the clipboard for a bug report; **Turn off developer mode** takes Diagnostics away.
 - **Your profile's picture** is at the top right of every page, or the first letter of its
   name if it has no picture. Tap it for the profile's page (see [Profiles](#profiles));

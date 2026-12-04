@@ -23,7 +23,7 @@ func vectors(t *testing.T, name string, v any) {
 }
 
 func TestVersion(t *testing.T) {
-	if Version() != "8" {
+	if Version() != "9" {
 		t.Error("version")
 	}
 }
@@ -319,6 +319,9 @@ func TestBenchEcho(t *testing.T) {
 	s, err := BenchEcho(`[{"a":1}]`)
 	if err != nil || !strings.Contains(s, `"data":[{"a":1}]`) {
 		t.Error(s, err)
+	}
+	if ns, err := BenchEchoNanos(`[{"a":1}]`); err != nil || ns < 0 {
+		t.Error(ns, err)
 	}
 	if _, err := BenchEcho("nope"); err == nil {
 		t.Error("not JSON was accepted")

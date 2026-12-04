@@ -82,6 +82,7 @@ object Gistcore {
     @JvmStatic fun databaseTrial(s: Sql): String = missing()
     @JvmStatic fun databaseTrialFail(s: Sql): Unit = missing()
     @JvmStatic fun benchEcho(payload: String): String = missing()
+    @JvmStatic fun benchEchoNanos(payload: String): Long = missing()
     @JvmStatic fun benchQuery(s: Sql, table: String): Long = missing()
 }
 

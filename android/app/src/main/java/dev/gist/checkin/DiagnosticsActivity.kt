@@ -120,12 +120,24 @@ class DiagnosticsActivity : BaseActivity() {
             "go-differences" to "Differences", "go-speed" to "Speed test (p50 / p95)"),
     )
 
-    /** Runs the Go core's speed test off the main thread and keeps the result (debug builds). */
+    /**
+     * Runs the Go core's speed test off the main thread and keeps the result (debug builds).
+     * While it runs, the row says which step it's on.
+     */
     private fun speedTest() {
+        if (speedRunning != null) return toast("The speed test is already running")
+        speedRunning = "Starting…"
         toast("Running the speed test…")
+        val app = applicationContext
         Thread {
-            val text = runCatching { GoBench.run().joinToString("\n") { it.describe() } }.getOrElse { "Failed: ${it.message}" }
-            GoCoreLog.setSpeed(this, text)
+            val text = try {
+                GoBench.run { step -> speedRunning = "Running… $step of ${GoBench.STEPS}" }.joinToString("\n") { it.describe() }
+            } catch (e: Throwable) {
+                "Failed: ${e.javaClass.simpleName}: ${e.message}"
+            }
+            speedLast = text
+            GoCoreLog.setSpeed(app, text)
+            speedRunning = null
             runOnUiThread { toast("Speed test done") }
         }.start()
     }
@@ -195,7 +207,7 @@ class DiagnosticsActivity : BaseActivity() {
             else -> "Kotlin (Go in the build)"
         })
         set("go-load", GoCoreLog.lastLoad(this) ?: "Not loaded yet")
-        set("go-speed", GoCoreLog.speed(this) ?: "Not run (debug builds)")
+        set("go-speed", speedRunning ?: GoCoreLog.speed(this) ?: speedLast ?: "Not run (debug builds)")
         val alarms = GoCoreLog.alarms(this).take(3)
         set("go-alarms", if (alarms.isEmpty()) "None yet" else alarms.joinToString("\n") { AlarmTiming.describe(it) })
         val diffs = GoCoreLog.differences(this)
@@ -245,6 +257,12 @@ class DiagnosticsActivity : BaseActivity() {
     }
 
     companion object {
+        /** The speed test's progress while it runs (it keeps going if the page closes). */
+        @Volatile var speedRunning: String? = null
+
+        /** Its last result, in case keeping it failed. */
+        @Volatile var speedLast: String? = null
+
         fun intent(context: Context) = Intent(context, DiagnosticsActivity::class.java)
 
         fun mb(bytes: Long): String = if (bytes < 1024 * 1024) "${bytes / 1024} KB" else "%.1f MB".format(bytes / 1048576.0)

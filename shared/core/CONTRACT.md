@@ -186,7 +186,8 @@ benchmark before G2 and again with database work:
 
 Diagnostics' **Run speed test** (debug builds, `GoBench`) measures an empty call, 1, 50 and
 300 records both ways (and the core's own share), and reading 50 and 300 rows through the
-adapter, against these budgets. JSON stays unless a budget is missed and serialization is the
+adapter, against these budgets: up to 200 runs each, stopping after 2 seconds once there are 20,
+so it takes about 20 seconds at most; the row shows its progress. JSON stays unless a budget is missed and serialization is the
 cause.
 
 ## Versions
