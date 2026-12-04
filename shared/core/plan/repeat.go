@@ -5,10 +5,9 @@ package plan
 import (
 	"encoding/json"
 	"math"
-	"strconv"
-	"strings"
 
 	"gist.dev/core/days"
+	"gist.dev/core/jsonx"
 )
 
 // Repeat kinds.
@@ -126,40 +125,17 @@ func Fields(raw []byte) map[string]json.RawMessage {
 	return f
 }
 
-// OptString is a JSON string's text, or def for anything else.
+// OptString is a JSON string's text, or def for anything else (null included).
 func OptString(m json.RawMessage, def string) string {
 	var s string
-	if m == nil || json.Unmarshal(m, &s) != nil {
+	if jsonx.IsNull(m) || json.Unmarshal(m, &s) != nil {
 		return def
 	}
 	return s
 }
 
 // OptBool is a JSON true/false (or the text "true"/"false" in any case), or def.
-func OptBool(m json.RawMessage, def bool) bool {
-	var b bool
-	if m != nil && json.Unmarshal(m, &b) == nil {
-		return b
-	}
-	switch strings.ToLower(OptString(m, "")) {
-	case "true":
-		return true
-	case "false":
-		return false
-	}
-	return def
-}
+func OptBool(m json.RawMessage, def bool) bool { return jsonx.Bool(m, def) }
 
 // OptDouble is a JSON number, or a string holding one.
-func OptDouble(m json.RawMessage) (float64, bool) {
-	var f float64
-	if m != nil && json.Unmarshal(m, &f) == nil {
-		return f, true
-	}
-	if s := OptString(m, ""); s != "" {
-		if f, err := strconv.ParseFloat(strings.TrimSpace(s), 64); err == nil {
-			return f, true
-		}
-	}
-	return 0, false
-}
+func OptDouble(m json.RawMessage) (float64, bool) { return jsonx.Double(m) }

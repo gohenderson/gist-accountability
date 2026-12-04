@@ -85,6 +85,10 @@ interface GoCoreCalls {
     fun groupAllFolded(groups: Set<String>, folded: Set<String>): Boolean = missing()
     fun runStep(config: RunDetector.Config, state: RunDetector.State, tick: Boolean, t: Long, total: Long): Pair<RunDetector.State, RunDetector.Event?> = missing()
     fun runCadence(config: RunDetector.Config, state: RunDetector.State, now: Long): Double = missing()
+
+    // A check-in's stored form (Store.parseCheckin, Store.checkinJson).
+    /** A stored check-in (any form) in its canonical form. */
+    fun normalizeCheckin(json: String): String = missing()
 }
 
 private fun missing(): Nothing = throw UnsupportedOperationException("Not in this Go core")
@@ -111,6 +115,7 @@ object GoCore {
     const val CODES = "codes"
     const val TIME = "time"
     const val NUMBERS = "numbers"
+    const val MODELS = "models"
 
     /** The Go core, when this build has it (set by the app at start). */
     @Volatile var go: GoCoreCalls? = null

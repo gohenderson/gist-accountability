@@ -34,7 +34,7 @@ class GoCoreOnPhoneTest {
         JSONObject(TestEnv.instrumentation.context.assets.open(name).bufferedReader().readText())
 
     @Test fun theGoCoreLoadsAndHasAVersion() {
-        assertEquals("6", Gistcore.version())
+        assertEquals("7", Gistcore.version())
     }
 
     @Test fun debugBuildsCompareBothCores() {
@@ -445,6 +445,40 @@ class GoCoreOnPhoneTest {
         repeat(150) { t += 1000; total += 3; d.steps(t, total) }
         d.tick(t + 15_000)
         d.cadence(t)
+        assertEquals(emptyList<JSONObject>(), GoCoreLog.differences(ctx))
+    }
+
+    /** The Go core as built for Android reads every stored form as the shared file says (shared/core/vectors/models.json). */
+    @Test fun modelsMatchTheSharedFile() {
+        val go = GoCoreOnPhone(ctx)
+        val v = vectors("models.json")
+        cases(v, "cases").forEach {
+            val text = it.getJSONObject("input").toString()
+            val got = JSONObject(go.normalizeCheckin(text))
+            assertTrue("${it.getString("about")}: $got", JsonTrees.same(got, it.getJSONObject("canonical"), text))
+        }
+        cases(v, "errors").forEach {
+            assertTrue(it.getString("about"), runCatching { go.normalizeCheckin(it.get("input").toString()) }.isFailure)
+        }
+    }
+
+    /** Check-ins of every kind go through both cores' reading and writing without differences. */
+    @Test fun checkinsThroughBothCoresLeaveNoDifferences() {
+        val home = Place("Home", 40.7128, -74.006)
+        val all = listOf(
+            Checkin("c1", "Wake up", times = listOf(AlarmTime(6, 30), AlarmTime(7, 0, Repeat.weekly(setOf(6, 7)), Trigger.AT, home)),
+                steps = listOf(Steps.math(3, 2), StepConfig("s2", Steps.QUESTIONS, questions = listOf(Question("q1", "Slept well?", true),
+                    Question("q2", "Weight", type = Question.NUMBER)))), category = "Health", commitment = Checkin.SOFT, snoozeMinutes = 15),
+            Checkin("t1", "Dentist", task = true, enabled = false, backlogAt = 1_700_000_000_000, description = "Call first",
+                timeCommitment = "hour", sharedWith = setOf("lk2", "lk1"), assignee = "me", updatedAt = 1_700_000_000_001),
+            Checkin("n1", "Notes", note = true, times = emptyList()),
+            Checkin("r1", "Run", times = emptyList(), events = listOf(Trigger(Trigger.RUN_FOR, minRunMinutes = 30),
+                Trigger(Trigger.ARRIVE, place = home, windowStart = AlarmTime(22, 0), windowEnd = AlarmTime(2, 0)))),
+        )
+        for (c in all) {
+            val json = Store.checkinJson(c)
+            assertEquals(c.copy(steps = c.steps), Store.parseCheckin(JSONObject(json.toString())))
+        }
         assertEquals(emptyList<JSONObject>(), GoCoreLog.differences(ctx))
     }
 }

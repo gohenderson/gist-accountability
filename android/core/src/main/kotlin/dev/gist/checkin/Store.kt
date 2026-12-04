@@ -536,14 +536,27 @@ class Store(private val db: GistDb, val profile: String, private val clock: Cloc
             }
             return (listed + configured).distinct().map { kind ->
                 when (kind) {
-                    Steps.MATH -> StepConfig(Store.newId(), kind, mathCount = mathCount.coerceAtLeast(1), mathLevel = o.optInt("mathLevel", 3))
+                    Steps.MATH -> StepConfig(Store.newId(), kind, mathCount = mathCount.coerceAtLeast(1), mathLevel = o.optInt("mathLevel", 3).coerceIn(1, MathGen.LEVELS.size))
                     Steps.SCAN -> StepConfig(Store.newId(), kind, scanCode = scanCode, scanLabel = o.optString("scanLabel", ""))
                     else -> StepConfig(Store.newId(), kind, questions = questions)
                 }
             }
         }
 
+        /**
+         * A stored check-in, in any form the apps have written (the Go core's model package
+         * reads the same forms: shared/core/vectors/models.json).
+         */
         fun parseCheckin(o: JSONObject): Checkin {
+            val text = o.toString()
+            return GoCore.pickChecked(GoCore.MODELS, { "parseCheckin ${o.optString("id")}" }, { parseCheckinKotlin(o) },
+                { parseCheckinKotlin(JSONObject(it.normalizeCheckin(text))) }) { g, k ->
+                val theirs = JSONObject(g.normalizeCheckin(text))
+                if (JsonTrees.same(checkinJsonKotlin(k), theirs, text)) null else "reads it as $theirs"
+            }
+        }
+
+        private fun parseCheckinKotlin(o: JSONObject): Checkin {
             // Each time is "HH:mm", or {"t": "HH:mm", "days": {…}} when it has its own days.
             val ts = o.optJSONArray("times") ?: JSONArray()
             val c = Checkin(
@@ -612,7 +625,17 @@ class Store(private val db: GistDb, val profile: String, private val clock: Cloc
             }
         }
 
+        /** [c] in its canonical stored form. */
         fun checkinJson(c: Checkin): JSONObject {
+            val mine = checkinJsonKotlin(c)
+            return GoCore.pickChecked(GoCore.MODELS, { "checkinJson ${c.id}" }, { mine },
+                { JSONObject(it.normalizeCheckin(mine.toString())) }) { g, k ->
+                val theirs = JSONObject(g.normalizeCheckin(k.toString()))
+                if (JsonTrees.same(k, theirs, k.toString())) null else "writes it as $theirs"
+            }
+        }
+
+        private fun checkinJsonKotlin(c: Checkin): JSONObject {
             return JSONObject()
                 .put("id", c.id)
                 .put("name", c.name)
