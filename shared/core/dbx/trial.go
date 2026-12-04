@@ -138,6 +138,9 @@ ON CONFLICT (kind, key) DO UPDATE SET seq = seq + 1, payload = excluded.payload`
 	if len(c.seen) != 1 {
 		fail("calls came on %d threads", len(c.seen))
 	}
+	if problems == nil {
+		problems = []string{}
+	}
 	return Report{Problems: problems, Threads: c.seen, Calls: c.calls}
 }
 

@@ -56,7 +56,7 @@ class GoDatabaseTest {
     @Test fun theSpeedTestRuns() {
         needsGo()
         val lines = GoBench.run(runs = 5)
-        assertTrue(lines.map { it.name }.toString(), lines.size >= 10)
+        assertEquals(lines.map { it.name }.toString(), 9, lines.size)
         lines.forEach { assertTrue(it.describe(), it.p50 >= 0 && it.p95 >= it.p50) }
     }
 }

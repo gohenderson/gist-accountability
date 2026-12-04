@@ -84,3 +84,10 @@ func TestSavepoint(t *testing.T) {
 		t.Error("Category")
 	}
 }
+
+func TestAReportWithNoProblemsHasAnEmptyList(t *testing.T) {
+	r := Trial(&recording{}, func() int64 { return 1 })
+	if r.Problems == nil {
+		t.Error("nil problems would cross as null")
+	}
+}

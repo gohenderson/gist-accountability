@@ -46,7 +46,7 @@ object GoTrial {
         val db = database()
         try {
             val report = JSONObject(tx(db) { Gistcore.databaseTrial(GoSql(it)) })
-            val p = report.getJSONArray("problems")
+            val p = report.optJSONArray("problems") ?: JSONArray()
             // The core fails a command: the transaction the app opened leaves nothing behind.
             val failed = runCatching { tx(db) { Gistcore.databaseTrialFail(GoSql(it)) } }.isFailure
             val left = db.rawQuery("SELECT count(*) FROM trial_b WHERE name = 'should not stay'", null).use { it.moveToFirst(); it.getLong(0) }
