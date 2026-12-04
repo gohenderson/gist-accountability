@@ -34,7 +34,7 @@ class GoCoreOnPhoneTest {
         JSONObject(TestEnv.instrumentation.context.assets.open(name).bufferedReader().readText())
 
     @Test fun theGoCoreLoadsAndHasAVersion() {
-        assertEquals("5", Gistcore.version())
+        assertEquals("6", Gistcore.version())
     }
 
     @Test fun debugBuildsCompareBothCores() {
@@ -356,6 +356,95 @@ class GoCoreOnPhoneTest {
         Trigger.locationAllows(Trigger.AT, home, 150.0)
         home.contains(40.7129, -74.006)
         Place.parseCoordinates("40.7128, -74.0060")
+        assertEquals(emptyList<JSONObject>(), GoCoreLog.differences(ctx))
+    }
+
+    /** The Go core as built for Android gives the shared file's answers (shared/core/vectors/numbers.json). */
+    @Test fun numbersMatchTheSharedFile() {
+        val go = GoCoreOnPhone(ctx)
+        val v = vectors("numbers.json")
+        cases(v, "rng").forEach {
+            val want = it.getJSONArray("next")
+            val got = org.json.JSONArray(Gistcore.rngNext(it.getLong("seed"), want.length().toLong()))
+            for (i in 0 until want.length()) assertEquals(it.toString(), want.getLong(i), got.getString(i).toLong())
+        }
+        cases(v, "problems").forEach {
+            val p = it.getJSONObject("problem")
+            assertEquals(it.toString(), MathGen.Problem(p.getString("text"), p.getLong("answer")), go.mathProblem(it.getInt("level"), it.getLong("seed")))
+        }
+        val s = v.getJSONObject("stats")
+        val questions = cases(s, "questions").map { Question(it.getString("id"), "", it.getBoolean("yesIsGood"), it.getString("type")) }
+        val r = s.getJSONObject("results")
+        val results = r.keys().asSequence().toList().associateWith { d ->
+            r.getJSONObject(d).let { day ->
+                day.keys().asSequence().toList().associateWith { t ->
+                    day.getJSONObject(t).let { o ->
+                        SlotResult(o.getString("status"), o.getJSONObject("answers").let { a -> a.keys().asSequence().toList().associateWith { k -> a.getBoolean(k) } },
+                            values = o.getJSONObject("values").let { a -> a.keys().asSequence().toList().associateWith { k -> a.getString(k) } },
+                            took = o.optJSONObject("took")?.let { tk -> Took(if (tk.isNull("start")) null else tk.getInt("start"), tk.getInt("steps")) })
+                    }
+                }
+            }
+        }
+        val days = s.getJSONArray("days").let { a -> (0 until a.length()).map { a.getString(it) } }
+        cases(s, "marks").forEach {
+            assertEquals(it.toString(), Mark.valueOf(it.getString("mark")),
+                go.dayMark(questions.first { q -> q.id == it.getString("question") }, results.getValue(it.getString("day"))))
+        }
+        assertEquals(s.getJSONArray("logged").let { a -> (0 until a.length()).map { a.getString(it) } }, go.loggedDays(results, days))
+        cases(s, "scores").forEach {
+            val d = it.getJSONArray("days").let { a -> (0 until a.length()).map { i -> a.getString(i) } }
+            assertEquals(it.toString(), if (it.isNull("score")) null else it.getDouble("score"),
+                go.score(if (it.has("questions")) emptyList() else questions, results, d))
+        }
+        val g = v.getJSONObject("grouping")
+        val items = cases(g, "items")
+        val checkins = items.map { Checkin(it.getString("id"), it.getString("name"), category = it.getString("category")) }
+        val next = items.indices.associateWith { i -> items[i].let { if (it.isNull("next")) null else it.getLong("next") } }
+        val score = items.indices.associateWith { i -> items[i].let { if (it.isNull("score")) null else it.getDouble("score") } }
+        cases(g, "sorts").forEach {
+            assertEquals(it.toString(), it.getJSONArray("ids").let { a -> (0 until a.length()).map { i -> a.getString(i) } },
+                go.groupSort(checkins, it.getString("how"), next, score).map { i -> checkins[i].id })
+        }
+        cases(g, "keys").forEach { assertEquals(it.toString(), it.getString("key"), go.groupKey(it.getString("category"))) }
+        cases(v, "runs").forEach { run ->
+            var state = RunDetector.State()
+            val config = RunDetector().config
+            var started = 0
+            cases(run, "inputs").forEach { input ->
+                val (next2, e) = if (input.has("steps")) input.getJSONArray("steps").let { st -> go.runStep(config, state, false, st.getLong(0), st.getLong(1)) }
+                else go.runStep(config, state, true, input.getLong("tick"), 0)
+                state = next2
+                if (e != null) started++
+            }
+            assertEquals(run.getString("about"), run.getJSONArray("events").length(), started)
+            assertEquals(run.getString("about"), RunDetector.State.fromJson(run.getJSONObject("final")), state)
+        }
+    }
+
+    /** Problems, scores, grouping and a run go through both cores in debug builds without differences. */
+    @Test fun numbersThroughBothCoresLeaveNoDifferences() {
+        repeat(20) { MathGen.make(1 + it % 4) }
+        val q = Question("q1", "Walked?", yesIsGood = true)
+        val c = Checkin("c1", "Walk", category = "Health", steps = listOf(StepConfig("s1", Steps.QUESTIONS, questions = listOf(q))))
+        val results = mapOf("2026-03-09" to mapOf("07:00" to SlotResult(SlotResult.ANSWERED, mapOf("q1" to true), took = Took(30, 90))))
+        val days = listOf("2026-03-09", "2026-03-08")
+        Score.of(c, results, days)
+        Score.average(listOf(0.5, null, 1.0))
+        Stats.dayMark(q, results.getValue("2026-03-09"))
+        Timing.median(Timing.days(results, days).map { it.steps })
+        val list = listOf(c, Checkin("c2", "read", category = "health "), Checkin("c3", "Émile"))
+        Grouping.sort(list, Grouping.SORT_NAME, { null }, { null })
+        Grouping.byCategory(list, listOf("other"))
+        Grouping.categories(list)
+        Grouping.moveGroup(listOf("Health", "Other"), 0, 1)
+        Grouping.reorderWithin(listOf("c1", "c2", "c3"), listOf("c1", "c3"), 0, 1)
+        val d = RunDetector()
+        var t = 0L
+        var total = 1000L
+        repeat(150) { t += 1000; total += 3; d.steps(t, total) }
+        d.tick(t + 15_000)
+        d.cadence(t)
         assertEquals(emptyList<JSONObject>(), GoCoreLog.differences(ctx))
     }
 }

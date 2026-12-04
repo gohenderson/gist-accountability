@@ -130,7 +130,9 @@ How Gist is put together, for anyone reading or changing the code. To build it, 
     files, invite codes, join proofs, previews and "not this one" marks), and the other
     codes and names (`EasyConnect.Code` and the automatic connection's Syncthing ids, tag and
     label; `GistFolder`'s profile folder names; `Ids`), and the time rules (`Repeat.matches`,
-    `AlarmPlan`'s rings, `Trigger`'s conditions, distances and coordinates). For time, the
+    `AlarmPlan`'s rings, `Trigger`'s conditions, distances and coordinates), and the numbers
+    (`MathGen` from a seed through SplitMix64, `Stats`/`Score`/`Timing`, `Grouping`'s sorting
+    and headings, and `RunDetector`, now a state value each reading advances). For time, the
     app passes its own zone's offsets for the window a call needs (`TimeContext`), so the
     phone's zone database stays the authority; text for people (day names, "every day")
     stays in the apps. Random answers

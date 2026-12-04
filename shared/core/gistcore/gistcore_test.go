@@ -22,7 +22,7 @@ func vectors(t *testing.T, name string, v any) {
 }
 
 func TestVersion(t *testing.T) {
-	if Version() != "5" {
+	if Version() != "6" {
 		t.Error("version")
 	}
 }
@@ -253,5 +253,47 @@ func TestTimeThroughTheFacade(t *testing.T) {
 	}
 	if ok, _ := RunEventRings(true, `{"kind":"run-start"}`, -1, "2026-03-09", 7, 0, false); !ok {
 		t.Error("RunEventRings")
+	}
+}
+
+func TestNumbersThroughTheFacade(t *testing.T) {
+	if s, err := MathProblem(1, 0); err != nil || s == "" {
+		t.Error(s, err)
+	}
+	if s, _ := RngNext(0, 1); s != `["-2152535657050944081"]` {
+		t.Error("RngNext", s)
+	}
+	if s, _ := Score(`[]`, `{}`, `["2026-03-09"]`); s != -1 {
+		t.Error("Score of nothing", s)
+	}
+	if a, _ := AverageScore(`[null, 0.5]`); a != 0.5 {
+		t.Error("AverageScore", a)
+	}
+	if m, _ := Median(`[]`); m != -1 {
+		t.Error("Median of nothing", m)
+	}
+	if m, _ := DayMark(`{"id":"q"}`, `{"07:00":{"status":"answered","answers":{"q":false}}}`); m != "ON_TRACK" {
+		t.Error("a question with no type is yes/no, and no is good by default", m)
+	}
+	if s, _ := LoggedDays(`{}`, `[]`); s != "[]" {
+		t.Error("LoggedDays", s)
+	}
+	if s, _ := GroupSort(`[{"id":"b","name":"b"},{"id":"a","name":"A"}]`, "name"); s != `["a","b"]` {
+		t.Error("GroupSort", s)
+	}
+	if s, _ := GroupByCategory(`[{"id":"a","name":"x","category":" "}]`, `[]`); s != `[{"name":"Other","items":["a"]}]` {
+		t.Error("GroupByCategory", s)
+	}
+	s, err := RunStep("", "", false, 1000, 10)
+	if err != nil || s != `{"state":{"samples":[[1000,10]],"running":false,"fastSince":null,"runStart":0,"lastFast":0},"event":null}` {
+		t.Error("RunStep", s, err)
+	}
+	var next struct{ State json.RawMessage }
+	_ = json.Unmarshal([]byte(s), &next)
+	if c, err := RunCadence("", string(next.State), 1000); err != nil || c != 0 {
+		t.Error("RunCadence", c, err)
+	}
+	if _, err := RunStep("", "nope", true, 0, 0); err == nil {
+		t.Error("a bad state was accepted")
 	}
 }
