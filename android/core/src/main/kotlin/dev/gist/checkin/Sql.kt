@@ -24,6 +24,12 @@ interface Sql {
 interface SqlTx {
     fun query(sql: String, vararg args: Any?): List<Row>
 
+    /**
+     * Like [query], but every argument keeps its SQLite type (Long, Double, String, ByteArray or
+     * null): Android's query binds them all as text. What the Go core's reads use ([SqlBridge]).
+     */
+    fun queryTyped(sql: String, vararg args: Any?): List<Row> = query(sql, *args)
+
     /** A statement that returns no rows (CREATE, ALTER, UPDATE...). */
     fun exec(sql: String, vararg args: Any?)
 
@@ -50,6 +56,9 @@ class Row(private val values: Map<String, Any?>) {
     fun intOrNull(col: String): Int? = longOrNull(col)?.toInt()
     fun dbl(col: String): Double = (v(col) as Number).toDouble()
     fun bool(col: String): Boolean = long(col) != 0L
+
+    /** Every column and its value. */
+    fun entries(): Map<String, Any?> = values
 
     override fun toString() = values.toString()
 }

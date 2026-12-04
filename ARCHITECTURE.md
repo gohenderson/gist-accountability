@@ -136,7 +136,10 @@ How Gist is put together, for anyone reading or changing the code. To build it, 
     stored form (`Store.parseCheckin`/`checkinJson`: reading every form the apps have
     written, older ones included, and writing the canonical one). YAML stays a codec in
     each app (SnakeYAML, Yams) at the edge of backups: the core works on the JSON tree and
-    keeps to Go's standard library. For time, the
+    keeps to Go's standard library. Before G2, the database adapter was proved on the
+    emulator (`GoDatabaseTest`, `dbx.Trial`): the core reads and writes through
+    `gistcore.Sql` (`GoSql` over `SqlBridge`) inside the app's transaction, on its thread,
+    with typed values and query arguments (`SqlTx.queryTyped`) and savepoints. For time, the
     app passes its own zone's offsets for the window a call needs (`TimeContext`), so the
     phone's zone database stays the authority; text for people (day names, "every day")
     stays in the apps. Random answers

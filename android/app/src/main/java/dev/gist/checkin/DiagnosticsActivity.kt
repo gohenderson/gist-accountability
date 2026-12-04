@@ -82,6 +82,9 @@ class DiagnosticsActivity : BaseActivity() {
             val c = card()
             c.add(sectionTitle(title))
             rows.forEach { (key, name) -> c.add(line(key, name), dp(6)) }
+            if (title == "Go core" && GoCoreOnPhone.inBuild(this) && GoCoreOnPhone.debuggable(this)) {
+                c.add(textButton("Run speed test") { speedTest() }.apply { tag = "go-speed-test" }, dp(6))
+            }
             col.add(c, dp(12))
         }
         col.add(primaryButton("Copy") { copy() }.apply { tag = "diagnostics-copy" }, dp(16))
@@ -114,8 +117,18 @@ class DiagnosticsActivity : BaseActivity() {
             "database" to "Database", "version" to "Versions"),
         "Syncthing" to listOf("syncthing" to "Syncthing"),
         "Go core" to listOf("go-core" to "Go core", "go-load" to "Last load", "go-alarms" to "Alarm to sound",
-            "go-differences" to "Differences"),
+            "go-differences" to "Differences", "go-speed" to "Speed test (p50 / p95)"),
     )
+
+    /** Runs the Go core's speed test off the main thread and keeps the result (debug builds). */
+    private fun speedTest() {
+        toast("Running the speed test…")
+        Thread {
+            val text = runCatching { GoBench.run().joinToString("\n") { it.describe() } }.getOrElse { "Failed: ${it.message}" }
+            GoCoreLog.setSpeed(this, text)
+            runOnUiThread { toast("Speed test done") }
+        }.start()
+    }
 
     private fun line(key: String, name: String): LinearLayout = row().apply {
         addWeighted(label(name, 15f))
@@ -182,6 +195,7 @@ class DiagnosticsActivity : BaseActivity() {
             else -> "Kotlin (Go in the build)"
         })
         set("go-load", GoCoreLog.lastLoad(this) ?: "Not loaded yet")
+        set("go-speed", GoCoreLog.speed(this) ?: "Not run (debug builds)")
         val alarms = GoCoreLog.alarms(this).take(3)
         set("go-alarms", if (alarms.isEmpty()) "None yet" else alarms.joinToString("\n") { AlarmTiming.describe(it) })
         val diffs = GoCoreLog.differences(this)

@@ -107,6 +107,23 @@ private class AndroidSql(private val db: Db) : Sql {
 class AndroidSqlTx(private val w: SQLiteDatabase) : SqlTx {
     override fun query(sql: String, vararg args: Any?): List<Row> = w.select(sql, args)
 
+    /** Binds each argument with its own type (rawQuery would bind them all as text). */
+    override fun queryTyped(sql: String, vararg args: Any?): List<Row> =
+        w.rawQueryWithFactory({ _, driver, editTable, query ->
+            args.forEachIndexed { i, a ->
+                when (val v = bindable(a)) {
+                    null -> query.bindNull(i + 1)
+                    is Long -> query.bindLong(i + 1, v)
+                    is Int -> query.bindLong(i + 1, v.toLong())
+                    is Double -> query.bindDouble(i + 1, v)
+                    is Float -> query.bindDouble(i + 1, v.toDouble())
+                    is ByteArray -> query.bindBlob(i + 1, v)
+                    else -> query.bindString(i + 1, v.toString())
+                }
+            }
+            android.database.sqlite.SQLiteCursor(driver, editTable, query)
+        }, sql, null, null).use { rows(it) }
+
     override fun exec(sql: String, vararg args: Any?) {
         if (args.isEmpty()) w.execSQL(sql) else w.execSQL(sql, args.map { bindable(it) }.toTypedArray())
     }
@@ -138,7 +155,10 @@ private fun bindable(v: Any?): Any? = if (v is Boolean) (if (v) 1L else 0L) else
 
 /** Rows of [sql], as the core reads them. */
 private fun SQLiteDatabase.select(sql: String, args: Array<out Any?>): List<Row> =
-    rawQuery(sql, args.map { it?.let { a -> bindable(a).toString() } }.toTypedArray()).use { c ->
+    rawQuery(sql, args.map { it?.let { a -> bindable(a).toString() } }.toTypedArray()).use { rows(it) }
+
+/** A cursor's rows, as the core reads them. */
+private fun rows(c: Cursor): List<Row> = run {
         val out = ArrayList<Row>(c.count)
         while (c.moveToNext()) {
             val m = HashMap<String, Any?>(c.columnCount)

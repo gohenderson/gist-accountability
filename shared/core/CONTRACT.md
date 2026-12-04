@@ -146,11 +146,14 @@ already state in the database. If a consumer appears, events follow these rules:
   JSON; null and empty text stay different.
 - **Errors:** an error from the adapter rolls the command's transaction back and returns
   `internal:` (or `conflict:` for a constraint).
-- **Proof of concept before G2**, through gomobile on the emulator: a transaction that reads,
-  writes two tables and a `pending_effect` row; a savepoint rolled back; an error mid-way that
-  leaves nothing written; the thread id the same in every callback; null, empty, blob and
-  2^53+1 round trips. If the thread rule can't hold, commands instead return their writes as a
-  change set that the app applies in one transaction.
+- **Proof of concept** (done before G2: `dbx.Trial`, run by the emulator's `GoDatabaseTest`
+  on a database in memory): a batch over two tables and `pending_effect` (coalescing, `seq`
+  rising); null, empty text, a blob, 2^53+1, the largest long, reals (2.0 stays a real) and
+  emoji written and read back; typed query arguments (Android's own query binds them as text,
+  so the bridge binds them itself: `SqlTx.queryTyped`); a savepoint rolled back after a
+  constraint error (reported as `conflict:`) and one kept; rows-changed counts; every call on
+  the caller's thread; and a command that fails leaving nothing behind. The core goes through
+  `gistcore.Sql` (`GoSql` over `SqlBridge` in the app).
 
 ## Lifecycle, threads and process death
 
@@ -181,7 +184,10 @@ benchmark before G2 and again with database work:
 | Alarm path, cold start | At most 50 ms more than the Kotlin path before the ring decision |
 | Background (backup, sync bookkeeping) | No latency budget; allocations and battery watched |
 
-JSON stays unless a budget is missed and serialization is the cause.
+Diagnostics' **Run speed test** (debug builds, `GoBench`) measures an empty call, 1, 50 and
+300 records both ways (and the core's own share), and reading 50 and 300 rows through the
+adapter, against these budgets. JSON stays unless a budget is missed and serialization is the
+cause.
 
 ## Versions
 

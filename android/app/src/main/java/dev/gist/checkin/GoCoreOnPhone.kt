@@ -312,6 +312,14 @@ object GoCoreLog {
 
     fun alarms(context: Context): List<JSONObject> = list(context, K_ALARMS)
 
+    /** The last speed test's lines (GoBench), with when it ran. */
+    fun speed(context: Context): String? = prefs(context).getString(K_SPEED, null)
+
+    fun setSpeed(context: Context, text: String) {
+        val at = java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.SHORT, java.text.DateFormat.SHORT).format(java.util.Date())
+        runCatching { prefs(context).edit().putString(K_SPEED, "$text\n($at)").commit() }
+    }
+
     fun clear(context: Context) {
         prefs(context).edit().remove(K_DIFFERENCES).remove(K_ALARMS).remove(K_LOAD).commit()
     }
@@ -332,6 +340,7 @@ object GoCoreLog {
     private const val K_LOAD = "load"
     private const val K_DIFFERENCES = "differences"
     private const val K_ALARMS = "alarms"
+    private const val K_SPEED = "speed"
 }
 
 /**

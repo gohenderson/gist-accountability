@@ -5,7 +5,7 @@ process through gomobile, built into the same library as Syncthing's bridge
 ([../syncthing](../syncthing/README.md)): `gistsync.aar` (Java class `gistcore.Gistcore`) and
 `Gistsync.xcframework` (`GistcoreDayForAlarm`…). One Go runtime per app.
 
-- `days/`, `links/`, `easyconnect/`, `gistfolder/`, `ids/`, `zone/`, `plan/`, `trigger/`, `mathgen/`, `stats/`, `grouping/`, `rundetect/`, `model/`: the domain packages (`jsonx/` reads stored JSON as org.json's opt… calls do), Gist's rules in plain Go (no gomobile).
+- `days/`, `links/`, `easyconnect/`, `gistfolder/`, `ids/`, `zone/`, `plan/`, `trigger/`, `mathgen/`, `stats/`, `grouping/`, `rundetect/`, `model/`, `dbx/`: the domain packages (`jsonx/` reads stored JSON as org.json's opt… calls do), Gist's rules in plain Go (no gomobile).
 - `gistcore/`: the facade gomobile binds: it only converts types and recovers panics.
 - `vectors/`: shared test files. The domain packages' tests, the Kotlin core's tests
   (`android/core`), the emulator tests (against the facade as built for Android) and the
@@ -54,6 +54,8 @@ Simple values cross directly; lists and records cross as JSON text, as in `gists
 | `GroupSort`, `GroupByCategory`, `GroupKey`, `GroupCategories`, `GroupMove`, `GroupReorderWithin`, `GroupAllFolded` | The start page's sorting, headings and dragging (check-ins as JSON [{id, name, category, next, score}]). |
 | `RunStep(config, state, tick, t, total)`, `RunCadence(config, state, now)` | Run detection as a state value: a reading or tick gives the next state and maybe an event. |
 | `NormalizeCheckin(checkin)` | A stored check-in (any form the apps have written) in its canonical form. |
+| `Sql` (interface the app implements), `TrialSchema()`, `DatabaseTrial(sql)`, `DatabaseTrialFail(sql)` | The database through the app's connection (`dbx`), and the proof of concept before G2. |
+| `BenchEcho(payload)`, `BenchQuery(sql, table)` | Diagnostics' speed test. |
 
 ## Moving a piece here
 
