@@ -78,4 +78,17 @@ object Gistcore {
     @JvmStatic fun runStep(config: String, state: String, tick: Boolean, t: Long, total: Long): String = missing()
     @JvmStatic fun runCadence(config: String, state: String, now: Long): Double = missing()
     @JvmStatic fun normalizeCheckin(checkin: String): String = missing()
+    @JvmStatic fun trialSchema(): String = missing()
+    @JvmStatic fun databaseTrial(s: Sql): String = missing()
+    @JvmStatic fun databaseTrialFail(s: Sql): Unit = missing()
+    @JvmStatic fun benchEcho(payload: String): String = missing()
+    @JvmStatic fun benchQuery(s: Sql, table: String): Long = missing()
+}
+
+/** A stand-in for gomobile's interface for the app's database connection (see GoSql). */
+interface Sql {
+    fun query(sql: String, args: String): String
+    fun exec(sql: String, args: String): Long
+    fun batch(stmts: String): Long
+    fun threadID(): Long
 }

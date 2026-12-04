@@ -3,6 +3,7 @@ package gistcore
 import (
 	"encoding/json"
 	"os"
+	"strings"
 	"testing"
 )
 
@@ -22,7 +23,7 @@ func vectors(t *testing.T, name string, v any) {
 }
 
 func TestVersion(t *testing.T) {
-	if Version() != "7" {
+	if Version() != "8" {
 		t.Error("version")
 	}
 }
@@ -311,5 +312,15 @@ func TestCheckinsThroughTheFacade(t *testing.T) {
 	}
 	if _, err := NormalizeCheckin(`{"name":"no id"}`); err == nil || err.Error()[:8] != "invalid:" {
 		t.Errorf("a check-in without an id: %v", err)
+	}
+}
+
+func TestBenchEcho(t *testing.T) {
+	s, err := BenchEcho(`[{"a":1}]`)
+	if err != nil || !strings.Contains(s, `"data":[{"a":1}]`) {
+		t.Error(s, err)
+	}
+	if _, err := BenchEcho("nope"); err == nil {
+		t.Error("not JSON was accepted")
 	}
 }

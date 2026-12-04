@@ -376,7 +376,9 @@ answers checked rather than compared. On the emulator, keys, sealed files and pr
 by either core work in the other (`keysAndFilesCrossBetweenTheCores`), and for every zone
 on the phone over the next two years the Go core, given the phone's offsets, agrees with
 java.time on each clock change and the local times around it
-(`everyZoneAgreesWithJavaTime`). `shared/core/vectors/time.json` is written by
+(`everyZoneAgreesWithJavaTime`). `GoDatabaseTest` runs the database adapter's proof of
+concept (`dbx.Trial`) on a database in memory, and `SqlBridgeTest` (JVM) checks the bridge's
+values over the core tests' SQLite. `shared/core/vectors/time.json` is written by
 `make_time.py` there (Python's zoneinfo and a model of the Kotlin rules), `numbers.json`
 by `make_numbers.py`, and `models.json`'s inputs by `make_models.py` (its canonical forms by
 `go test ./model -update` in `shared/core`, which the Kotlin core's `ModelVectorsTest` then
