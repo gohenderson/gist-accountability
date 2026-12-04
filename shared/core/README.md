@@ -5,7 +5,7 @@ process through gomobile, built into the same library as Syncthing's bridge
 ([../syncthing](../syncthing/README.md)): `gistsync.aar` (Java class `gistcore.Gistcore`) and
 `Gistsync.xcframework` (`GistcoreDayForAlarm`…). One Go runtime per app.
 
-- `days/`, `links/`, `easyconnect/`, `gistfolder/`, `ids/`, `zone/`, `plan/`, `trigger/`, `mathgen/`, `stats/`, `grouping/`, `rundetect/`: the domain packages, Gist's rules in plain Go (no gomobile).
+- `days/`, `links/`, `easyconnect/`, `gistfolder/`, `ids/`, `zone/`, `plan/`, `trigger/`, `mathgen/`, `stats/`, `grouping/`, `rundetect/`, `model/`: the domain packages (`jsonx/` reads stored JSON as org.json's opt… calls do), Gist's rules in plain Go (no gomobile).
 - `gistcore/`: the facade gomobile binds: it only converts types and recovers panics.
 - `vectors/`: shared test files. The domain packages' tests, the Kotlin core's tests
   (`android/core`), the emulator tests (against the facade as built for Android) and the
@@ -53,6 +53,7 @@ Simple values cross directly; lists and records cross as JSON text, as in `gists
 | `DayMark`, `DayOnTrack`, `LoggedDays`, `Score`, `AverageScore`, `TimingDays`, `Median` | Stats and scores from results (JSON {day: {time: {status, answers, values, took}}}); -1 for none. |
 | `GroupSort`, `GroupByCategory`, `GroupKey`, `GroupCategories`, `GroupMove`, `GroupReorderWithin`, `GroupAllFolded` | The start page's sorting, headings and dragging (check-ins as JSON [{id, name, category, next, score}]). |
 | `RunStep(config, state, tick, t, total)`, `RunCadence(config, state, now)` | Run detection as a state value: a reading or tick gives the next state and maybe an event. |
+| `NormalizeCheckin(checkin)` | A stored check-in (any form the apps have written) in its canonical form. |
 
 ## Moving a piece here
 
@@ -77,7 +78,7 @@ Until the last step, the Go core uses the app's database connection (one writer 
 | Step | What moves |
 |---|---|
 | G0 | This package, the switch, Diagnostics' load and alarm timing; `Days` |
-| G1 | Pure pieces: connections' keys, codes and previews (G1.1, `links`), other codes (G1.2, `codes`: Easy Connect, Gist folder, ids), time rules (G1.3, `time`, with the time zone rule in CONTRACT.md: Repeat, AlarmPlan, Trigger), numbers (G1.4, `numbers`: Score, Stats, Grouping, RunDetector, MathGen), formats (Yaml, CheckinText, Models JSON) |
+| G1 | Pure pieces: connections' keys, codes and previews (G1.1, `links`), other codes (G1.2, `codes`: Easy Connect, Gist folder, ids), time rules (G1.3, `time`, with the time zone rule in CONTRACT.md: Repeat, AlarmPlan, Trigger), numbers (G1.4, `numbers`: Score, Stats, Grouping, RunDetector, MathGen), formats (G1.5, `models`: a check-in's stored form; YAML and CheckinText stay in the apps) |
 | G2 | First a proof of concept of the database adapter and a phone benchmark; then the database through the app (a Go `Sql` the apps implement), commands with pending effects: Store, Comments, Library, Steps, ProfileList, QuickTime, Notes, Backup |
 | G3 | Connections (with the connection folder's files: hellos, changes, snapshots, receipts), Devices, the Gist folder and media; Easy Connect calls `gistsync` directly |
 | G4 | CheckingIn (a state value the app keeps, no Go object), Ringing, CheckinEdits; the ring decision only if it fits the alarm budget |

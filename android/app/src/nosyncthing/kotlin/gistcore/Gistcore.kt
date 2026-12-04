@@ -77,4 +77,5 @@ object Gistcore {
     @JvmStatic fun groupAllFolded(groups: String, folded: String): Boolean = missing()
     @JvmStatic fun runStep(config: String, state: String, tick: Boolean, t: Long, total: Long): String = missing()
     @JvmStatic fun runCadence(config: String, state: String, now: Long): Double = missing()
+    @JvmStatic fun normalizeCheckin(checkin: String): String = missing()
 }

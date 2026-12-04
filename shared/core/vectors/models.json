@@ -1,0 +1,1519 @@
+{
+ "about": "Writes the inputs of models.json: stored check-ins in every form the apps have written (the",
+ "cases": [
+  {
+   "about": "every-feature.yaml: wake01",
+   "input": {
+    "id": "wake01",
+    "name": "Wake up",
+    "times": [
+     {
+      "t": "04:00",
+      "days": {
+       "kind": "weekly",
+       "days": [
+        2
+       ]
+      }
+     },
+     {
+      "t": "04:45",
+      "days": {
+       "kind": "weekly",
+       "days": [
+        1,
+        3,
+        4,
+        5,
+        6,
+        7
+       ]
+      }
+     },
+     {
+      "t": "09:00",
+      "days": {
+       "kind": "monthly",
+       "days": [
+        1,
+        15,
+        -1
+       ]
+      },
+      "where": "at",
+      "place": {
+       "name": "Home",
+       "lat": 40.7128,
+       "lon": -74.006,
+       "radiusM": 200
+      }
+     }
+    ],
+    "repeat": {
+     "kind": "daily",
+     "days": []
+    },
+    "enabled": true,
+    "aboutYesterday": false,
+    "soundUri": "",
+    "soundTitle": "",
+    "background": {
+     "kind": "none",
+     "intervalSec": 10,
+     "caption": "Future you says thanks"
+    },
+    "steps": [
+     {
+      "id": "m1",
+      "kind": "math",
+      "mathCount": 10,
+      "mathLevel": 4
+     },
+     {
+      "id": "s1",
+      "kind": "scan",
+      "scanCode": "GIST-SINK-0001",
+      "scanLabel": "Bathroom sink"
+     },
+     {
+      "id": "q1",
+      "kind": "questions",
+      "questions": [
+       {
+        "id": "soda",
+        "text": "Did you have a soda yesterday?",
+        "yesIsGood": false
+       },
+       {
+        "id": "water",
+        "text": "Did you drink water?",
+        "yesIsGood": true
+       },
+       {
+        "id": "weight",
+        "text": "What did you weigh?",
+        "yesIsGood": false,
+        "type": "number"
+       },
+       {
+        "id": "note",
+        "text": "Anything to remember?",
+        "yesIsGood": false,
+        "type": "text"
+       }
+      ]
+     }
+    ],
+    "events": [],
+    "category": "Morning routine",
+    "commitment": "strict",
+    "voiceSource": "text",
+    "voiceText": "",
+    "voiceHeadphonesOnly": true,
+    "snoozeMinutes": 10
+   },
+   "canonical": {
+    "id": "wake01",
+    "name": "Wake up",
+    "times": [
+     {
+      "t": "04:00",
+      "days": {
+       "kind": "weekly",
+       "days": [
+        2
+       ]
+      }
+     },
+     {
+      "t": "04:45",
+      "days": {
+       "kind": "weekly",
+       "days": [
+        1,
+        3,
+        4,
+        5,
+        6,
+        7
+       ]
+      }
+     },
+     {
+      "t": "09:00",
+      "days": {
+       "kind": "monthly",
+       "days": [
+        -1,
+        1,
+        15
+       ]
+      },
+      "where": "at",
+      "place": {
+       "name": "Home",
+       "lat": 40.7128,
+       "lon": -74.006,
+       "radiusM": 200
+      }
+     }
+    ],
+    "repeat": {
+     "kind": "daily",
+     "days": []
+    },
+    "enabled": true,
+    "aboutYesterday": false,
+    "soundUri": "",
+    "soundTitle": "",
+    "background": {
+     "kind": "none",
+     "intervalSec": 10,
+     "caption": "Future you says thanks"
+    },
+    "steps": [
+     {
+      "id": "m1",
+      "kind": "math",
+      "mathCount": 10,
+      "mathLevel": 4
+     },
+     {
+      "id": "s1",
+      "kind": "scan",
+      "scanCode": "GIST-SINK-0001",
+      "scanLabel": "Bathroom sink"
+     },
+     {
+      "id": "q1",
+      "kind": "questions",
+      "questions": [
+       {
+        "id": "soda",
+        "text": "Did you have a soda yesterday?",
+        "yesIsGood": false
+       },
+       {
+        "id": "water",
+        "text": "Did you drink water?",
+        "yesIsGood": true
+       },
+       {
+        "id": "weight",
+        "text": "What did you weigh?",
+        "yesIsGood": false,
+        "type": "number"
+       },
+       {
+        "id": "note",
+        "text": "Anything to remember?",
+        "yesIsGood": false,
+        "type": "text"
+       }
+      ]
+     }
+    ],
+    "events": [],
+    "category": "Morning routine",
+    "commitment": "strict",
+    "voiceSource": "text",
+    "voiceText": "",
+    "voiceHeadphonesOnly": true,
+    "snoozeMinutes": 10
+   }
+  },
+  {
+   "about": "every-feature.yaml: gym01",
+   "input": {
+    "id": "gym01",
+    "name": "Stretch at the gym",
+    "times": [],
+    "repeat": {
+     "kind": "daily",
+     "days": []
+    },
+    "enabled": true,
+    "aboutYesterday": false,
+    "soundUri": "",
+    "soundTitle": "",
+    "background": {
+     "kind": "none",
+     "intervalSec": 10,
+     "caption": ""
+    },
+    "steps": [
+     {
+      "id": "q2",
+      "kind": "questions",
+      "questions": [
+       {
+        "id": "stretch",
+        "text": "Did you stretch first?",
+        "yesIsGood": true
+       }
+      ]
+     }
+    ],
+    "events": [
+     {
+      "kind": "arrive",
+      "where": "anywhere",
+      "oncePerDay": true,
+      "minRunMinutes": 0,
+      "days": {
+       "kind": "weekly",
+       "days": [
+        1,
+        3,
+        5
+       ]
+      },
+      "place": {
+       "name": "Gym",
+       "lat": 40.75,
+       "lon": -73.99,
+       "radiusM": 300
+      },
+      "windowStart": "05:00",
+      "windowEnd": "10:00"
+     }
+    ],
+    "category": "Fitness",
+    "commitment": "soft",
+    "voiceSource": "text",
+    "voiceText": "",
+    "voiceHeadphonesOnly": true,
+    "snoozeMinutes": 15
+   },
+   "canonical": {
+    "id": "gym01",
+    "name": "Stretch at the gym",
+    "times": [],
+    "repeat": {
+     "kind": "daily",
+     "days": []
+    },
+    "enabled": true,
+    "aboutYesterday": false,
+    "soundUri": "",
+    "soundTitle": "",
+    "background": {
+     "kind": "none",
+     "intervalSec": 10,
+     "caption": ""
+    },
+    "steps": [
+     {
+      "id": "q2",
+      "kind": "questions",
+      "questions": [
+       {
+        "id": "stretch",
+        "text": "Did you stretch first?",
+        "yesIsGood": true
+       }
+      ]
+     }
+    ],
+    "events": [
+     {
+      "kind": "arrive",
+      "where": "anywhere",
+      "oncePerDay": true,
+      "minRunMinutes": 0,
+      "days": {
+       "kind": "weekly",
+       "days": [
+        1,
+        3,
+        5
+       ]
+      },
+      "place": {
+       "name": "Gym",
+       "lat": 40.75,
+       "lon": -73.99,
+       "radiusM": 300
+      },
+      "windowStart": "05:00",
+      "windowEnd": "10:00"
+     }
+    ],
+    "category": "Fitness",
+    "commitment": "soft",
+    "voiceSource": "text",
+    "voiceText": "",
+    "voiceHeadphonesOnly": true,
+    "snoozeMinutes": 15
+   }
+  },
+  {
+   "about": "every-feature.yaml: run01",
+   "input": {
+    "id": "run01",
+    "name": "Forrest Gump",
+    "times": [],
+    "repeat": {
+     "kind": "daily",
+     "days": []
+    },
+    "enabled": false,
+    "aboutYesterday": false,
+    "soundUri": "",
+    "soundTitle": "",
+    "background": {
+     "kind": "none",
+     "intervalSec": 10,
+     "caption": ""
+    },
+    "steps": [],
+    "events": [
+     {
+      "kind": "run-for",
+      "where": "anywhere",
+      "oncePerDay": false,
+      "minRunMinutes": 60,
+      "days": {
+       "kind": "daily",
+       "days": []
+      }
+     }
+    ],
+    "category": "Fitness",
+    "commitment": "voice",
+    "voiceSource": "text",
+    "voiceText": "Is that Forrest Gump?",
+    "voiceHeadphonesOnly": false,
+    "snoozeMinutes": 10
+   },
+   "canonical": {
+    "id": "run01",
+    "name": "Forrest Gump",
+    "times": [],
+    "repeat": {
+     "kind": "daily",
+     "days": []
+    },
+    "enabled": false,
+    "aboutYesterday": false,
+    "soundUri": "",
+    "soundTitle": "",
+    "background": {
+     "kind": "none",
+     "intervalSec": 10,
+     "caption": ""
+    },
+    "steps": [],
+    "events": [
+     {
+      "kind": "run-for",
+      "where": "anywhere",
+      "oncePerDay": false,
+      "minRunMinutes": 60,
+      "days": {
+       "kind": "daily",
+       "days": []
+      }
+     }
+    ],
+    "category": "Fitness",
+    "commitment": "voice",
+    "voiceSource": "text",
+    "voiceText": "Is that Forrest Gump?",
+    "voiceHeadphonesOnly": false,
+    "snoozeMinutes": 10
+   }
+  },
+  {
+   "about": "notes.yaml: note01",
+   "input": {
+    "id": "note01",
+    "name": "Laundry rules",
+    "times": [],
+    "repeat": {
+     "kind": "daily",
+     "days": []
+    },
+    "enabled": false,
+    "aboutYesterday": false,
+    "soundUri": "quiet",
+    "soundTitle": "",
+    "background": {
+     "kind": "none",
+     "intervalSec": 10,
+     "caption": ""
+    },
+    "steps": [],
+    "events": [],
+    "category": "Chores",
+    "commitment": "soft",
+    "voiceSource": "text",
+    "voiceText": "",
+    "voiceHeadphonesOnly": true,
+    "snoozeMinutes": 10,
+    "description": "- Low heat. Never high heat.\n- One dryer sheet.",
+    "note": true
+   },
+   "canonical": {
+    "id": "note01",
+    "name": "Laundry rules",
+    "times": [],
+    "repeat": {
+     "kind": "daily",
+     "days": []
+    },
+    "enabled": false,
+    "aboutYesterday": false,
+    "soundUri": "quiet",
+    "soundTitle": "",
+    "background": {
+     "kind": "none",
+     "intervalSec": 10,
+     "caption": ""
+    },
+    "steps": [],
+    "events": [],
+    "category": "Chores",
+    "commitment": "soft",
+    "voiceSource": "text",
+    "voiceText": "",
+    "voiceHeadphonesOnly": true,
+    "snoozeMinutes": 10,
+    "description": "- Low heat. Never high heat.\n- One dryer sheet.",
+    "note": true
+   }
+  },
+  {
+   "about": "notes.yaml: wash01",
+   "input": {
+    "id": "wash01",
+    "name": "Wash Sydney's clothes",
+    "times": [],
+    "repeat": {
+     "kind": "daily",
+     "days": []
+    },
+    "enabled": true,
+    "aboutYesterday": false,
+    "soundUri": "quiet",
+    "soundTitle": "",
+    "background": {
+     "kind": "none",
+     "intervalSec": 10,
+     "caption": ""
+    },
+    "steps": [],
+    "events": [],
+    "category": "Chores",
+    "commitment": "soft",
+    "voiceSource": "text",
+    "voiceText": "",
+    "voiceHeadphonesOnly": true,
+    "snoozeMinutes": 10,
+    "task": true,
+    "seeNote": "note01"
+   },
+   "canonical": {
+    "id": "wash01",
+    "name": "Wash Sydney's clothes",
+    "times": [],
+    "repeat": {
+     "kind": "daily",
+     "days": []
+    },
+    "enabled": true,
+    "aboutYesterday": false,
+    "soundUri": "quiet",
+    "soundTitle": "",
+    "background": {
+     "kind": "none",
+     "intervalSec": 10,
+     "caption": ""
+    },
+    "steps": [],
+    "events": [],
+    "category": "Chores",
+    "commitment": "soft",
+    "voiceSource": "text",
+    "voiceText": "",
+    "voiceHeadphonesOnly": true,
+    "snoozeMinutes": 10,
+    "task": true,
+    "seeNote": "note01"
+   }
+  },
+  {
+   "about": "tasks.yaml: plan01",
+   "input": {
+    "id": "plan01",
+    "name": "Plan the day",
+    "times": [
+     "07:30"
+    ],
+    "repeat": {
+     "kind": "daily",
+     "days": []
+    },
+    "enabled": true,
+    "aboutYesterday": false,
+    "soundUri": "",
+    "soundTitle": "",
+    "background": {
+     "kind": "none",
+     "intervalSec": 10,
+     "caption": ""
+    },
+    "steps": [
+     {
+      "id": "p1",
+      "kind": "pickTasks",
+      "pickCount": 3
+     }
+    ],
+    "events": [],
+    "category": "Morning",
+    "commitment": "strict",
+    "voiceSource": "text",
+    "voiceText": "",
+    "voiceHeadphonesOnly": true,
+    "snoozeMinutes": 10,
+    "description": "Look at the backlog.\nPick what fits today.",
+    "timeCommitment": "minutes"
+   },
+   "canonical": {
+    "id": "plan01",
+    "name": "Plan the day",
+    "times": [
+     "07:30"
+    ],
+    "repeat": {
+     "kind": "daily",
+     "days": []
+    },
+    "enabled": true,
+    "aboutYesterday": false,
+    "soundUri": "",
+    "soundTitle": "",
+    "background": {
+     "kind": "none",
+     "intervalSec": 10,
+     "caption": ""
+    },
+    "steps": [
+     {
+      "id": "p1",
+      "kind": "pickTasks",
+      "pickCount": 3
+     }
+    ],
+    "events": [],
+    "category": "Morning",
+    "commitment": "strict",
+    "voiceSource": "text",
+    "voiceText": "",
+    "voiceHeadphonesOnly": true,
+    "snoozeMinutes": 10,
+    "description": "Look at the backlog.\nPick what fits today.",
+    "timeCommitment": "minutes"
+   }
+  },
+  {
+   "about": "tasks.yaml: call01",
+   "input": {
+    "id": "call01",
+    "name": "Call John",
+    "times": [
+     {
+      "t": "15:00",
+      "days": {
+       "kind": "once",
+       "days": [],
+       "date": "2026-11-24"
+      }
+     }
+    ],
+    "repeat": {
+     "kind": "daily",
+     "days": []
+    },
+    "enabled": true,
+    "aboutYesterday": false,
+    "soundUri": "quiet",
+    "soundTitle": "",
+    "background": {
+     "kind": "none",
+     "intervalSec": 10,
+     "caption": ""
+    },
+    "steps": [],
+    "events": [],
+    "category": "Tasks",
+    "commitment": "soft",
+    "voiceSource": "text",
+    "voiceText": "",
+    "voiceHeadphonesOnly": true,
+    "snoozeMinutes": 10,
+    "task": true,
+    "backlogAt": 1763800000000,
+    "timeCommitment": "hour"
+   },
+   "canonical": {
+    "id": "call01",
+    "name": "Call John",
+    "times": [
+     {
+      "t": "15:00",
+      "days": {
+       "kind": "once",
+       "days": [],
+       "date": "2026-11-24"
+      }
+     }
+    ],
+    "repeat": {
+     "kind": "daily",
+     "days": []
+    },
+    "enabled": true,
+    "aboutYesterday": false,
+    "soundUri": "quiet",
+    "soundTitle": "",
+    "background": {
+     "kind": "none",
+     "intervalSec": 10,
+     "caption": ""
+    },
+    "steps": [],
+    "events": [],
+    "category": "Tasks",
+    "commitment": "soft",
+    "voiceSource": "text",
+    "voiceText": "",
+    "voiceHeadphonesOnly": true,
+    "snoozeMinutes": 10,
+    "timeCommitment": "hour",
+    "task": true,
+    "backlogAt": 1763800000000
+   }
+  },
+  {
+   "about": "tasks.yaml: shed01",
+   "input": {
+    "id": "shed01",
+    "name": "Organize shed",
+    "times": [],
+    "repeat": {
+     "kind": "daily",
+     "days": []
+    },
+    "enabled": false,
+    "aboutYesterday": false,
+    "soundUri": "quiet",
+    "soundTitle": "",
+    "background": {
+     "kind": "none",
+     "intervalSec": 10,
+     "caption": ""
+    },
+    "steps": [],
+    "events": [],
+    "category": "Tasks",
+    "commitment": "soft",
+    "voiceSource": "text",
+    "voiceText": "",
+    "voiceHeadphonesOnly": true,
+    "snoozeMinutes": 10,
+    "task": true,
+    "backlogAt": 1763850000000,
+    "timeCommitment": "days"
+   },
+   "canonical": {
+    "id": "shed01",
+    "name": "Organize shed",
+    "times": [],
+    "repeat": {
+     "kind": "daily",
+     "days": []
+    },
+    "enabled": false,
+    "aboutYesterday": false,
+    "soundUri": "quiet",
+    "soundTitle": "",
+    "background": {
+     "kind": "none",
+     "intervalSec": 10,
+     "caption": ""
+    },
+    "steps": [],
+    "events": [],
+    "category": "Tasks",
+    "commitment": "soft",
+    "voiceSource": "text",
+    "voiceText": "",
+    "voiceHeadphonesOnly": true,
+    "snoozeMinutes": 10,
+    "timeCommitment": "days",
+    "task": true,
+    "backlogAt": 1763850000000
+   }
+  },
+  {
+   "about": "tasks.yaml: milk01",
+   "input": {
+    "id": "milk01",
+    "name": "Buy milk",
+    "times": [],
+    "repeat": {
+     "kind": "daily",
+     "days": []
+    },
+    "enabled": false,
+    "aboutYesterday": false,
+    "soundUri": "quiet",
+    "soundTitle": "",
+    "background": {
+     "kind": "none",
+     "intervalSec": 10,
+     "caption": ""
+    },
+    "steps": [],
+    "events": [],
+    "category": "Tasks",
+    "commitment": "soft",
+    "voiceSource": "text",
+    "voiceText": "",
+    "voiceHeadphonesOnly": true,
+    "snoozeMinutes": 10,
+    "task": true,
+    "doneAt": 1763900000000,
+    "backlogAt": 1763700000000
+   },
+   "canonical": {
+    "id": "milk01",
+    "name": "Buy milk",
+    "times": [],
+    "repeat": {
+     "kind": "daily",
+     "days": []
+    },
+    "enabled": false,
+    "aboutYesterday": false,
+    "soundUri": "quiet",
+    "soundTitle": "",
+    "background": {
+     "kind": "none",
+     "intervalSec": 10,
+     "caption": ""
+    },
+    "steps": [],
+    "events": [],
+    "category": "Tasks",
+    "commitment": "soft",
+    "voiceSource": "text",
+    "voiceText": "",
+    "voiceHeadphonesOnly": true,
+    "snoozeMinutes": 10,
+    "task": true,
+    "doneAt": 1763900000000,
+    "backlogAt": 1763700000000
+   }
+  },
+  {
+   "about": "only an id",
+   "input": {
+    "id": "x"
+   },
+   "canonical": {
+    "id": "x",
+    "name": "Check-in",
+    "times": [],
+    "repeat": {
+     "kind": "daily",
+     "days": []
+    },
+    "enabled": true,
+    "aboutYesterday": false,
+    "soundUri": "",
+    "soundTitle": "",
+    "background": {
+     "kind": "none",
+     "intervalSec": 10,
+     "caption": ""
+    },
+    "steps": [],
+    "events": [],
+    "category": "",
+    "commitment": "strict",
+    "voiceSource": "text",
+    "voiceText": "",
+    "voiceHeadphonesOnly": true,
+    "snoozeMinutes": 10
+   }
+  },
+  {
+   "about": "an old one-off task",
+   "input": {
+    "id": "t1",
+    "name": "Dentist",
+    "times": [
+     "09:00",
+     "08:00",
+     "09:00"
+    ],
+    "repeat": {
+     "kind": "once",
+     "date": "2026-12-24"
+    }
+   },
+   "canonical": {
+    "id": "t1",
+    "name": "Dentist",
+    "times": [
+     {
+      "t": "08:00",
+      "days": {
+       "kind": "once",
+       "days": [],
+       "date": "2026-12-24"
+      }
+     },
+     {
+      "t": "09:00",
+      "days": {
+       "kind": "once",
+       "days": [],
+       "date": "2026-12-24"
+      }
+     }
+    ],
+    "repeat": {
+     "kind": "daily",
+     "days": []
+    },
+    "enabled": true,
+    "aboutYesterday": false,
+    "soundUri": "",
+    "soundTitle": "",
+    "background": {
+     "kind": "none",
+     "intervalSec": 10,
+     "caption": ""
+    },
+    "steps": [],
+    "events": [],
+    "category": "",
+    "commitment": "strict",
+    "voiceSource": "text",
+    "voiceText": "",
+    "voiceHeadphonesOnly": true,
+    "snoozeMinutes": 10,
+    "task": true
+   }
+  },
+  {
+   "about": "old steps kept on the check-in",
+   "input": {
+    "id": "l1",
+    "steps": [
+     "questions",
+     "math"
+    ],
+    "mathCount": 2,
+    "mathLevel": 7,
+    "questions": [
+     {
+      "id": "q1",
+      "text": "Ok?",
+      "yesIsGood": true
+     }
+    ],
+    "scanCode": "ABC",
+    "scanLabel": "Sink"
+   },
+   "canonical": {
+    "id": "l1",
+    "name": "Check-in",
+    "times": [],
+    "repeat": {
+     "kind": "daily",
+     "days": []
+    },
+    "enabled": true,
+    "aboutYesterday": false,
+    "soundUri": "",
+    "soundTitle": "",
+    "background": {
+     "kind": "none",
+     "intervalSec": 10,
+     "caption": ""
+    },
+    "steps": [
+     {
+      "id": "*",
+      "kind": "questions",
+      "questions": [
+       {
+        "id": "q1",
+        "text": "Ok?",
+        "yesIsGood": true
+       }
+      ]
+     },
+     {
+      "id": "*",
+      "kind": "math",
+      "mathCount": 2,
+      "mathLevel": 4
+     },
+     {
+      "id": "*",
+      "kind": "scan",
+      "scanCode": "ABC",
+      "scanLabel": "Sink"
+     }
+    ],
+    "events": [],
+    "category": "",
+    "commitment": "strict",
+    "voiceSource": "text",
+    "voiceText": "",
+    "voiceHeadphonesOnly": true,
+    "snoozeMinutes": 10
+   }
+  },
+  {
+   "about": "old steps: math only",
+   "input": {
+    "id": "l2",
+    "mathCount": 0,
+    "steps": [
+     "math"
+    ]
+   },
+   "canonical": {
+    "id": "l2",
+    "name": "Check-in",
+    "times": [],
+    "repeat": {
+     "kind": "daily",
+     "days": []
+    },
+    "enabled": true,
+    "aboutYesterday": false,
+    "soundUri": "",
+    "soundTitle": "",
+    "background": {
+     "kind": "none",
+     "intervalSec": 10,
+     "caption": ""
+    },
+    "steps": [
+     {
+      "id": "*",
+      "kind": "math",
+      "mathCount": 1,
+      "mathLevel": 3
+     }
+    ],
+    "events": [],
+    "category": "",
+    "commitment": "strict",
+    "voiceSource": "text",
+    "voiceText": "",
+    "voiceHeadphonesOnly": true,
+    "snoozeMinutes": 10
+   }
+  },
+  {
+   "about": "an old event trigger",
+   "input": {
+    "id": "g1",
+    "times": [
+     "07:00"
+    ],
+    "repeat": {
+     "kind": "weekly",
+     "days": [
+      1,
+      2
+     ]
+    },
+    "trigger": {
+     "kind": "arrive",
+     "place": {
+      "name": "Home",
+      "lat": 40.7128,
+      "lon": -74.006,
+      "radiusM": 200
+     },
+     "windowStart": "06:00",
+     "windowEnd": "10:00"
+    }
+   },
+   "canonical": {
+    "id": "g1",
+    "name": "Check-in",
+    "times": [],
+    "repeat": {
+     "kind": "weekly",
+     "days": [
+      1,
+      2
+     ]
+    },
+    "enabled": true,
+    "aboutYesterday": false,
+    "soundUri": "",
+    "soundTitle": "",
+    "background": {
+     "kind": "none",
+     "intervalSec": 10,
+     "caption": ""
+    },
+    "steps": [],
+    "events": [
+     {
+      "kind": "arrive",
+      "where": "anywhere",
+      "oncePerDay": true,
+      "minRunMinutes": 0,
+      "days": {
+       "kind": "weekly",
+       "days": [
+        1,
+        2
+       ]
+      },
+      "place": {
+       "name": "Home",
+       "lat": 40.7128,
+       "lon": -74.006,
+       "radiusM": 200
+      },
+      "windowStart": "06:00",
+      "windowEnd": "10:00"
+     }
+    ],
+    "category": "",
+    "commitment": "strict",
+    "voiceSource": "text",
+    "voiceText": "",
+    "voiceHeadphonesOnly": true,
+    "snoozeMinutes": 10
+   }
+  },
+  {
+   "about": "an old place condition",
+   "input": {
+    "id": "g2",
+    "times": [
+     "19:30",
+     "07:00"
+    ],
+    "trigger": {
+     "kind": "time",
+     "where": "away",
+     "place": {
+      "name": "Home",
+      "lat": 40.7128,
+      "lon": -74.006,
+      "radiusM": 200
+     }
+    }
+   },
+   "canonical": {
+    "id": "g2",
+    "name": "Check-in",
+    "times": [
+     {
+      "t": "07:00",
+      "where": "away",
+      "place": {
+       "name": "Home",
+       "lat": 40.7128,
+       "lon": -74.006,
+       "radiusM": 200
+      }
+     },
+     {
+      "t": "19:30",
+      "where": "away",
+      "place": {
+       "name": "Home",
+       "lat": 40.7128,
+       "lon": -74.006,
+       "radiusM": 200
+      }
+     }
+    ],
+    "repeat": {
+     "kind": "daily",
+     "days": []
+    },
+    "enabled": true,
+    "aboutYesterday": false,
+    "soundUri": "",
+    "soundTitle": "",
+    "background": {
+     "kind": "none",
+     "intervalSec": 10,
+     "caption": ""
+    },
+    "steps": [],
+    "events": [],
+    "category": "",
+    "commitment": "strict",
+    "voiceSource": "text",
+    "voiceText": "",
+    "voiceHeadphonesOnly": true,
+    "snoozeMinutes": 10
+   }
+  },
+  {
+   "about": "an old trigger beside events",
+   "input": {
+    "id": "g3",
+    "times": [
+     "07:00"
+    ],
+    "events": [],
+    "trigger": {
+     "kind": "leave",
+     "place": {
+      "name": "Home",
+      "lat": 40.7128,
+      "lon": -74.006,
+      "radiusM": 200
+     }
+    }
+   },
+   "canonical": {
+    "id": "g3",
+    "name": "Check-in",
+    "times": [
+     "07:00"
+    ],
+    "repeat": {
+     "kind": "daily",
+     "days": []
+    },
+    "enabled": true,
+    "aboutYesterday": false,
+    "soundUri": "",
+    "soundTitle": "",
+    "background": {
+     "kind": "none",
+     "intervalSec": 10,
+     "caption": ""
+    },
+    "steps": [],
+    "events": [],
+    "category": "",
+    "commitment": "strict",
+    "voiceSource": "text",
+    "voiceText": "",
+    "voiceHeadphonesOnly": true,
+    "snoozeMinutes": 10
+   }
+  },
+  {
+   "about": "odd values",
+   "input": {
+    "id": "o1",
+    "name": null,
+    "enabled": "false",
+    "snoozeMinutes": 7,
+    "commitment": "lazy",
+    "soft": true,
+    "voiceSource": "x",
+    "background": {
+     "kind": "gif",
+     "intervalSec": 99999,
+     "caption": "c"
+    },
+    "timeCommitment": "year",
+    "category": "  Health  ",
+    "sharedWith": [
+     "b",
+     "a",
+     "b"
+    ],
+    "linkedDoneAt": null,
+    "doneAt": "123",
+    "task": true,
+    "note": true,
+    "backlogAt": 5,
+    "steps": [
+     {
+      "kind": "math",
+      "mathCount": 500,
+      "mathLevel": 0
+     },
+     {
+      "kind": "dance"
+     },
+     {
+      "id": "q",
+      "kind": "questions",
+      "questions": [
+       {
+        "text": "  "
+       },
+       {
+        "id": "k",
+        "text": "Fine?",
+        "type": "emoji"
+       },
+       3
+      ]
+     },
+     {
+      "kind": "pickTasks",
+      "pickCount": 0
+     },
+     {
+      "id": "s",
+      "kind": "scan"
+     }
+    ],
+    "events": [
+     {
+      "kind": "time"
+     },
+     {
+      "kind": "run-for",
+      "minRunMinutes": 30.7
+     },
+     "x"
+    ],
+    "times": [
+     "7:5",
+     {
+      "t": "25:00"
+     },
+     {
+      "t": "06:00",
+      "where": "at"
+     },
+     {
+      "t": "06:00",
+      "where": "at"
+     },
+     7,
+     {
+      "t": "06:00",
+      "where": "at",
+      "place": {
+       "name": "Home",
+       "lat": 40.7128,
+       "lon": -74.006,
+       "radiusM": 200
+      }
+     },
+     {
+      "t": "05:00",
+      "days": {
+       "kind": "monthly",
+       "days": [
+        31,
+        -1,
+        40
+       ]
+      }
+     }
+    ],
+    "repeat": "every day"
+   },
+   "canonical": {
+    "id": "o1",
+    "name": "Check-in",
+    "times": [
+     {
+      "t": "05:00",
+      "days": {
+       "kind": "monthly",
+       "days": [
+        -1,
+        31
+       ]
+      }
+     },
+     "06:00",
+     {
+      "t": "06:00",
+      "where": "at",
+      "place": {
+       "name": "Home",
+       "lat": 40.7128,
+       "lon": -74.006,
+       "radiusM": 200
+      }
+     },
+     "07:05"
+    ],
+    "repeat": {
+     "kind": "daily",
+     "days": []
+    },
+    "enabled": false,
+    "aboutYesterday": false,
+    "soundUri": "",
+    "soundTitle": "",
+    "background": {
+     "kind": "none",
+     "intervalSec": 3600,
+     "caption": "c"
+    },
+    "steps": [
+     {
+      "id": "*",
+      "kind": "math",
+      "mathCount": 100,
+      "mathLevel": 1
+     },
+     {
+      "id": "q",
+      "kind": "questions",
+      "questions": [
+       {
+        "id": "k",
+        "text": "Fine?",
+        "yesIsGood": false
+       }
+      ]
+     },
+     {
+      "id": "*",
+      "kind": "pickTasks",
+      "pickCount": 1
+     },
+     {
+      "id": "s",
+      "kind": "scan",
+      "scanCode": "",
+      "scanLabel": ""
+     }
+    ],
+    "events": [
+     {
+      "kind": "run-for",
+      "where": "anywhere",
+      "oncePerDay": true,
+      "minRunMinutes": 30,
+      "days": {
+       "kind": "daily",
+       "days": []
+      }
+     }
+    ],
+    "category": "Health",
+    "commitment": "soft",
+    "voiceSource": "text",
+    "voiceText": "",
+    "voiceHeadphonesOnly": true,
+    "snoozeMinutes": 10,
+    "sharedWith": [
+     "a",
+     "b"
+    ],
+    "linkedDoneAt": 0,
+    "doneAt": 123,
+    "note": true
+   }
+  },
+  {
+   "about": "a task in the backlog",
+   "input": {
+    "id": "b1",
+    "task": true,
+    "enabled": false,
+    "backlogAt": 1700000000000,
+    "updatedAt": 1700000000001,
+    "followsUp": "x",
+    "seeNote": "n1",
+    "assignee": "me",
+    "linkedFrom": "lk/src",
+    "linkedAssignee": "you",
+    "linkedGone": true,
+    "doneBy": "Jess",
+    "description": "Buy milk",
+    "timeCommitment": "minutes",
+    "voiceText": "Hi",
+    "commitment": "voice",
+    "voiceSource": "clip",
+    "voiceHeadphonesOnly": false,
+    "snoozeMinutes": 30
+   },
+   "canonical": {
+    "id": "b1",
+    "name": "Check-in",
+    "times": [],
+    "repeat": {
+     "kind": "daily",
+     "days": []
+    },
+    "enabled": false,
+    "aboutYesterday": false,
+    "soundUri": "",
+    "soundTitle": "",
+    "background": {
+     "kind": "none",
+     "intervalSec": 10,
+     "caption": ""
+    },
+    "steps": [],
+    "events": [],
+    "category": "",
+    "commitment": "voice",
+    "voiceSource": "clip",
+    "voiceText": "Hi",
+    "voiceHeadphonesOnly": false,
+    "snoozeMinutes": 30,
+    "description": "Buy milk",
+    "timeCommitment": "minutes",
+    "followsUp": "x",
+    "assignee": "me",
+    "doneBy": "Jess",
+    "linkedFrom": "lk/src",
+    "linkedAssignee": "you",
+    "linkedGone": true,
+    "updatedAt": 1700000000001,
+    "task": true,
+    "backlogAt": 1700000000000,
+    "seeNote": "n1"
+   }
+  }
+ ],
+ "errors": [
+  {
+   "about": "no id",
+   "input": {
+    "name": "x"
+   }
+  },
+  {
+   "about": "a null id",
+   "input": {
+    "id": null
+   }
+  },
+  {
+   "about": "not an object",
+   "input": [
+    1,
+    2
+   ]
+  },
+  {
+   "about": "an old question without an id",
+   "input": {
+    "id": "e",
+    "questions": [
+     {
+      "text": "Ok?"
+     }
+    ]
+   }
+  }
+ ]
+}

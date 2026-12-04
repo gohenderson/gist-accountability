@@ -12,6 +12,12 @@ a facade of its own. Parts marked **G2+**, **G3+** or **G4** start with that ste
   build and test anywhere Go does, and never check which operating system they're on.
 - **Text for people** (day names, "every day", "when you arrive at Gym") stays in the apps,
   in their language and format; the core deals in values.
+- **File formats on top of JSON** (YAML backups) are codecs in the apps (SnakeYAML on
+  Android, Yams on the iPhone): the core reads and writes the JSON tree, and keeps to Go's
+  standard library. A desktop app would add its own YAML codec at its edge too.
+- **Stored JSON is read field by field** as org.json's `opt…` calls read it (`jsonx`): a field
+  of the wrong type takes its default instead of spoiling the rest. Where Android's org.json
+  and the JVM's differ (a JSON `null` read as text), the core follows the JVM's: the default.
 - **The facade** (`gistcore/`): the only package gomobile binds. It converts gomobile's types
   to the domain's and back, recovers panics, and does nothing else: no rules live here.
 - **The shared test files** (`vectors/`): the behavioural contract. The domain packages, the

@@ -22,7 +22,7 @@ func vectors(t *testing.T, name string, v any) {
 }
 
 func TestVersion(t *testing.T) {
-	if Version() != "6" {
+	if Version() != "7" {
 		t.Error("version")
 	}
 }
@@ -295,5 +295,21 @@ func TestNumbersThroughTheFacade(t *testing.T) {
 	}
 	if _, err := RunStep("", "nope", true, 0, 0); err == nil {
 		t.Error("a bad state was accepted")
+	}
+}
+
+func TestCheckinsThroughTheFacade(t *testing.T) {
+	s, err := NormalizeCheckin(`{"id":"x","steps":[{"kind":"math"}]}`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var c struct {
+		Steps []struct{ ID string }
+	}
+	if json.Unmarshal([]byte(s), &c) != nil || len(c.Steps) != 1 || len(c.Steps[0].ID) != 8 {
+		t.Errorf("NormalizeCheckin = %s", s)
+	}
+	if _, err := NormalizeCheckin(`{"name":"no id"}`); err == nil || err.Error()[:8] != "invalid:" {
+		t.Errorf("a check-in without an id: %v", err)
 	}
 }

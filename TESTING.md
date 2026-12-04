@@ -360,7 +360,7 @@ Gist's Go core (`shared/core`, standard library only) has its own Go tests: the 
 packages (`days`, `links`) against the shared test files in `shared/core/vectors`, and the
 `gistcore` facade for its conversions (JSON shapes, "" for none, errors, panics). The Kotlin core checks the same files
 (`DaysVectorsTest`, `LinkVectorsTest`, `CodeVectorsTest`, `TimeVectorsTest`, which also
-checks every zone case against java.time, `NumbersVectorsTest`; links also use `shared/sync/files/vectors.json`), and the emulator checks them against the Go core as gomobile built it
+checks every zone case against java.time, `NumbersVectorsTest`, `ModelVectorsTest`; links also use `shared/sync/files/vectors.json`), and the emulator checks them against the Go core as gomobile built it
 for Android (`GoCoreOnPhoneTest`, from the test APK's assets). They run first in Build:
 Android's **Syncthing for Android** job. To run them yourself, with Go:
 
@@ -377,8 +377,10 @@ by either core work in the other (`keysAndFilesCrossBetweenTheCores`), and for e
 on the phone over the next two years the Go core, given the phone's offsets, agrees with
 java.time on each clock change and the local times around it
 (`everyZoneAgreesWithJavaTime`). `shared/core/vectors/time.json` is written by
-`make_time.py` there (Python's zoneinfo and a model of the Kotlin rules), and `numbers.json`
-by `make_numbers.py`; run them again after changing a rule they cover.
+`make_time.py` there (Python's zoneinfo and a model of the Kotlin rules), `numbers.json`
+by `make_numbers.py`, and `models.json`'s inputs by `make_models.py` (its canonical forms by
+`go test ./model -update` in `shared/core`, which the Kotlin core's `ModelVectorsTest` then
+judges); run them again after changing a rule they cover.
 
 ## Syncthing's bridge
 

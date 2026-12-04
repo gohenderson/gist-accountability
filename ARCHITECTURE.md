@@ -132,7 +132,11 @@ How Gist is put together, for anyone reading or changing the code. To build it, 
     label; `GistFolder`'s profile folder names; `Ids`), and the time rules (`Repeat.matches`,
     `AlarmPlan`'s rings, `Trigger`'s conditions, distances and coordinates), and the numbers
     (`MathGen` from a seed through SplitMix64, `Stats`/`Score`/`Timing`, `Grouping`'s sorting
-    and headings, and `RunDetector`, now a state value each reading advances). For time, the
+    and headings, and `RunDetector`, now a state value each reading advances), and a check-in's
+    stored form (`Store.parseCheckin`/`checkinJson`: reading every form the apps have
+    written, older ones included, and writing the canonical one). YAML stays a codec in
+    each app (SnakeYAML, Yams) at the edge of backups: the core works on the JSON tree and
+    keeps to Go's standard library. For time, the
     app passes its own zone's offsets for the window a call needs (`TimeContext`), so the
     phone's zone database stays the authority; text for people (day names, "every day")
     stays in the apps. Random answers

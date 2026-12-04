@@ -218,6 +218,8 @@ class GoCoreOnPhone(private val app: Context) : GoCoreCalls {
     override fun runCadence(config: RunDetector.Config, state: RunDetector.State, now: Long): Double =
         go { Gistcore.runCadence(config.toJson().toString(), state.toJson().toString(), now) }
 
+    override fun normalizeCheckin(json: String): String = go { Gistcore.normalizeCheckin(json) }
+
     /** Every call: the first one loads the library (and times it). */
     private inline fun <T> go(call: () -> T): T {
         check(ready)
