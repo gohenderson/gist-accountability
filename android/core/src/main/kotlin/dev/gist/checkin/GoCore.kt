@@ -122,6 +122,7 @@ object GoCore {
     const val NUMBERS = "numbers"
     const val MODELS = "models"
     const val COMMENTS = "comments"
+    const val RESULTS = "results"
 
     /** The Go core, when this build has it (set by the app at start). */
     @Volatile var go: GoCoreCalls? = null

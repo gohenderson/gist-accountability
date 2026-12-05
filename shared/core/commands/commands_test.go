@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"os"
 	"reflect"
+	"regexp"
 	"sort"
 	"strings"
 	"testing"
@@ -23,10 +24,28 @@ type memDB struct {
 	t        *testing.T
 	comments map[[2]string]dbx.Row // (profile, id)
 	effects  map[[3]string]dbx.Row // (profile, kind, key)
+	tables   map[string][]dbx.Row  // slot_result, answer: rows, with simple SQL
 }
 
 func newMemDB(t *testing.T) *memDB {
-	return &memDB{t: t, comments: map[[2]string]dbx.Row{}, effects: map[[3]string]dbx.Row{}}
+	return &memDB{t: t, comments: map[[2]string]dbx.Row{}, effects: map[[3]string]dbx.Row{}, tables: map[string][]dbx.Row{}}
+}
+
+var (
+	selectRE = regexp.MustCompile(`^SELECT \* FROM (slot_result|answer) WHERE (.+)$`)
+	deleteRE = regexp.MustCompile(`^DELETE FROM (slot_result|answer) WHERE (.+)$`)
+	insertRE = regexp.MustCompile(`^INSERT INTO (slot_result|answer) \(([a-z_, ]+)\) VALUES \([?, ]+\)$`)
+)
+
+// matches is "col = ? AND col = ?" on a row.
+func matches(r dbx.Row, where string, args []dbx.Value) bool {
+	for i, cond := range strings.Split(where, " AND ") {
+		col := strings.TrimSuffix(cond, " = ?")
+		if r[col] != args[i] {
+			return false
+		}
+	}
+	return true
 }
 
 const commentCols = "id, thread, text, author_name, mine, via, created_at, updated_at, deleted, got_at"
@@ -63,6 +82,13 @@ func (m *memDB) Query(sql string, args ...dbx.Value) ([]dbx.Row, error) {
 			}
 			return a["id"].(string) < b["id"].(string)
 		})
+	case selectRE.MatchString(sql):
+		g := selectRE.FindStringSubmatch(sql)
+		for _, r := range m.tables[g[1]] {
+			if matches(r, g[2], args) {
+				rows = append(rows, r)
+			}
+		}
 	case sql == "SELECT payload FROM pending_effect WHERE profile_id = ? AND kind = ? AND key = ?":
 		if r, ok := m.effects[[3]string{s(0), s(1), s(2)}]; ok {
 			rows = append(rows, dbx.Row{"payload": r["payload"]})
@@ -75,6 +101,27 @@ func (m *memDB) Query(sql string, args ...dbx.Value) ([]dbx.Row, error) {
 
 func (m *memDB) Exec(sql string, args ...dbx.Value) (int64, error) {
 	switch {
+	case deleteRE.MatchString(sql):
+		g := deleteRE.FindStringSubmatch(sql)
+		var kept []dbx.Row
+		n := int64(0)
+		for _, r := range m.tables[g[1]] {
+			if matches(r, g[2], args) {
+				n++
+			} else {
+				kept = append(kept, r)
+			}
+		}
+		m.tables[g[1]] = kept
+		return n, nil
+	case insertRE.MatchString(sql):
+		g := insertRE.FindStringSubmatch(sql)
+		r := dbx.Row{}
+		for i, c := range strings.Split(g[2], ", ") {
+			r[c] = args[i]
+		}
+		m.tables[g[1]] = append(m.tables[g[1]], r)
+		return 1, nil
 	case sql == "INSERT OR REPLACE INTO comment (profile_id, "+commentCols+") VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)":
 		r := dbx.Row{}
 		for i, c := range strings.Split(commentCols, ", ") {
