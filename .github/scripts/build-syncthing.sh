@@ -42,7 +42,8 @@ ldflags="-s -w -checklinkname=0 \
 	-X github.com/syncthing/syncthing/lib/build.Tags=$tags"
 
 echo "Testing Gist's Go core"
-(cd "$repo/shared/core" && go vet ./... && go test -count=1 ./...)
+# -checklinkname=0 as in the library: androidpidfd reaches into os (see that package).
+(cd "$repo/shared/core" && go vet ./... && go test -count=1 -ldflags=-checklinkname=0 ./...)
 
 rm -rf "$src/gistsync" "$src/gistcore" "$src/_gistcore"
 cp -R "$repo/shared/syncthing/gistsync" "$src/gistsync"

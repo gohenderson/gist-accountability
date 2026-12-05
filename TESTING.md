@@ -166,7 +166,10 @@ still in the app (the database schema, diagnostics). They cover:
 
 ## UI tests
 
-`android/app/src/androidTest`: Espresso and UI Automator on an Android 15 emulator. By area:
+`android/app/src/androidTest`: Espresso and UI Automator on an Android 15 emulator. A second
+job, **UI tests (Android 10, Go core)**, runs `GoCoreOnPhoneTest`, `GoDatabaseTest` and
+`AboutTest` on Android 10 (Gist's minSdk), where the system refuses calls newer Android allows;
+native crash reports from either emulator are printed in the job log. By area:
 
 
 - **End to end:** a real alarm fires while the screen is off, the alarm screen takes
@@ -365,7 +368,7 @@ for Android (`GoCoreOnPhoneTest`, from the test APK's assets). They run first in
 Android's **Syncthing for Android** job. To run them yourself, with Go:
 
 ```sh
-cd shared/core && go test ./...
+cd shared/core && go test -ldflags=-checklinkname=0 ./...
 ```
 
 Debug builds run both cores side by side (`GoCore.Use.BOTH`): any difference is kept on the

@@ -117,7 +117,9 @@ How Gist is put together, for anyone reading or changing the code. To build it, 
     to it in its CONTRACT.md). Gist's rules go in plain-Go domain packages (`days`,
     `links`, …) with no gomobile in them; `gistcore` is the thin facade gomobile binds,
     which only converts types. It's built in the same gomobile library as Syncthing's bridge (`gistsync.aar`,
-    `Gistsync.xcframework`): one Go runtime per app. Pieces move one at a time, each checked
+    `Gistsync.xcframework`): one Go runtime per app. On Android 10 and 11 the system ends an
+    app that tries pidfd calls, which Go's `os` does before starting a process (Syncthing
+    does, at load); `androidpidfd`, imported first by `gistcore`, turns them off. Pieces move one at a time, each checked
     by shared test files (`shared/core/vectors`) that the Go, Kotlin and Swift cores all
     pass. Until a piece has matched for a release, both cores have it and `GoCore.pick`
     (core, `GoCore.kt`) chooses: release builds use Kotlin; debug builds run both, use

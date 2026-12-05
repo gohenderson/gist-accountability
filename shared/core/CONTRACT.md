@@ -142,6 +142,11 @@ already state in the database. If a consumer appears, events follow these rules:
   thread), and never starts a goroutine that touches the database.
 - **Coarse:** a query returns all its rows as one JSON list; a batch runs many statements in
   one call; transactions and savepoints are explicit calls. No call per row.
+- **SQL for the oldest SQLite:** Android 10 ships SQLite 3.22, so the core's SQL leaves out
+  what came later: upsert (`ON CONFLICT … DO UPDATE`, 3.24; coalesce with an `UPDATE` and an
+  `INSERT OR IGNORE`), window functions (3.25), `RENAME COLUMN` (3.25), `NULLS FIRST/LAST` and
+  `IIF` (3.30), generated columns (3.31), `RETURNING` and `DROP COLUMN` (3.35), `->>` (3.38)
+  and `STRICT` tables (3.37). The Android 10 emulator job runs the core's database tests.
 - **Values:** SQLite's null, integer (64-bit), real, text and blob. Blobs cross as base64 in
   JSON; null and empty text stay different.
 - **Errors:** an error from the adapter rolls the command's transaction back and returns

@@ -366,3 +366,63 @@ jobs:
             echo "a screenshot of each failed test's screen, and the emulator's full log."
           } >> "$GITHUB_STEP_SUMMARY"
           echo "::error title=UI tests failed::See the job summary and the ui-test-logs artifact."
+
+  # Android 10 (API 29, Gist's minSdk and the Galaxy S9+'s version): the Go core's tests and a
+  # launch, on the oldest Android Gist supports. The full suite runs on API 35 above.
+  ui-tests-android-10:
+    name: UI tests (Android 10, Go core)
+    needs: [changes, syncthing]
+    if: needs.changes.outputs.android == 'true' && github.event_name != 'schedule'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Set up Java and Gradle
+        uses: ./.github/actions/android-gradle
+
+      - name: Syncthing (debug builds)
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: syncthing-native
+          path: android/syncthing
+
+      - name: Build app and test APKs
+        run: bash .github/scripts/run-gradle.sh assembleDebug assembleDebugAndroidTest
+
+      - name: Enable KVM (hardware acceleration for the emulator)
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' \
+            | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Run the Go core's UI tests on Android 10
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
+        with:
+          api-level: 29
+          target: google_apis
+          arch: x86_64
+          profile: pixel_3a
+          disable-animations: true
+          emulator-boot-timeout: 900
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -camera-front none -no-snapshot
+          script: bash .github/scripts/ui-tests.sh -Pandroid.testInstrumentationRunnerArguments.class=dev.gist.checkin.GoCoreOnPhoneTest,dev.gist.checkin.GoDatabaseTest,dev.gist.checkin.AboutTest
+
+      - name: UI test summary
+        if: always()
+        run: python3 .github/scripts/test-summary.py "UI tests (Android 10)" android/app/build/outputs/androidTest-results
+
+      - name: Upload logs and reports
+        continue-on-error: true
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: ui-test-logs-android-10
+          path: |
+            build-logs/
+            android/app/build/reports/androidTests/
+            android/app/build/outputs/androidTest-results/
+          if-no-files-found: ignore
+          retention-days: 14

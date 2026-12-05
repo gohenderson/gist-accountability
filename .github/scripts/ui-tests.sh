@@ -4,7 +4,7 @@
 # - Full emulator logcat → build-logs/ui-tests/logcat.txt
 # - Screenshots the tests take when they fail → build-logs/ui-tests/gist-test-failures/
 # - App crashes found in logcat are printed into the job log.
-# Exit code is Gradle's.
+# Exit code is Gradle's. Arguments go to Gradle (e.g. a test class filter for a narrower run).
 
 set -Eeuo pipefail
 on_crash() { echo "::error title=ui-tests.sh crashed::line $1: $2 (exit $3)"; }
@@ -42,7 +42,7 @@ trap 'kill "$LOGCAT_PID" 2>/dev/null || true' EXIT
 
 trap - ERR
 set +e
-bash "$SCRIPTS/run-gradle.sh" connectedDebugAndroidTest
+bash "$SCRIPTS/run-gradle.sh" connectedDebugAndroidTest "$@"
 status=$?
 set -e
 trap 'on_crash "${LINENO}" "${BASH_COMMAND}" "$?"' ERR
@@ -59,6 +59,11 @@ sleep 1
 if grep -q "FATAL EXCEPTION" "$LOGS/logcat.txt"; then
   echo "::warning title=App crash during UI tests::A crash was logged; excerpt below (full log in the ui-test-logs artifact)."
   grep -A 30 "FATAL EXCEPTION" "$LOGS/logcat.txt" | head -n 80
+fi
+# Native crashes (Go, SQLite, the system) never reach Java's handler: they're in the tombstone lines.
+if grep -qE "Fatal signal|fatal error:" "$LOGS/logcat.txt"; then
+  echo "::warning title=Native crash during UI tests::A native crash was logged; excerpt below."
+  grep -E "Fatal signal|fatal error:|F/DEBUG|GoLog|TestRunner: (started|failed)" "$LOGS/logcat.txt" | head -n 200
 fi
 
 exit "$status"
