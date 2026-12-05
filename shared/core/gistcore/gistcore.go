@@ -12,6 +12,8 @@ package gistcore
 import (
 	"encoding/json"
 	"fmt"
+
+	_ "gist.dev/core/androidpidfd" // first: keeps Android 10 and 11 from ending the app (see the package)
 )
 
 // Version is the contract's version: it changes when a call is added or changes.

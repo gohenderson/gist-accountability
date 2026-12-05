@@ -13,7 +13,8 @@ process through gomobile, built into the same library as Syncthing's bridge
 - `CONTRACT.md`: how the apps and the core talk (calls, types, errors, effects, events,
   versions).
 
-Run the tests with `go test ./...` here. CI runs them before building the library
+Run the tests with `go test -ldflags=-checklinkname=0 ./...` here (the flag is for
+`androidpidfd`, which reaches into Go's `os`; the library is built with it too). CI runs them before building the library
 (`.github/scripts/build-syncthing.sh`), which adds this module to Syncthing's as a local
 replacement and binds `gist.dev/core/gistcore`.
 
