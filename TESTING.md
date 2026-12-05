@@ -167,7 +167,7 @@ still in the app (the database schema, diagnostics). They cover:
 ## UI tests
 
 `android/app/src/androidTest`: Espresso and UI Automator on an Android 15 emulator. A second
-job, **UI tests (Android 10, Go core)**, runs `GoCoreOnPhoneTest`, `GoDatabaseTest` and
+job, **UI tests (Android 10, Go core)**, runs `GoCoreOnPhoneTest`, `GoDatabaseTest`, `GoCommentsTest` and
 `AboutTest` on Android 10 (Gist's minSdk), where the system refuses calls newer Android allows;
 native crash reports from either emulator are printed in the job log. By area:
 
@@ -386,6 +386,18 @@ values over the core tests' SQLite. `shared/core/vectors/time.json` is written b
 by `make_numbers.py`, and `models.json`'s inputs by `make_models.py` (its canonical forms by
 `go test ./model -update` in `shared/core`, which the Kotlin core's `ModelVectorsTest` then
 judges); run them again after changing a rule they cover.
+
+Calls on the database (G2) have shared files too: `comments.json` (inputs by
+`make_comments.py`; answers and rows after by `go test -ldflags=-checklinkname=0 ./commands
+-update`) gives each case's comment and `pending_effect` rows, a request, its answer and the
+rows after. Go checks it on a table in memory (`commands_test.go`), the Kotlin core on a
+real SQLite (`CommentsVectorsTest`, the reference) and the emulator through the Go core on
+Android's SQLite (`GoCommentsTest`, also run on Android 10), which also checks that Gist's
+own comment calls write the same rows in both cores. `GoCoreWriteTest` (JVM) covers
+`GoCore.pickWrite`: the same rows are no difference, different rows are reported and
+Kotlin's kept, and a Go failure leaves nothing behind. `EffectsTest` covers `pending_effect`:
+writing again replaces and raises seq, a rewrite while one is carried out stays, failures
+are counted, and each profile has its own.
 
 ## Syncthing's bridge
 

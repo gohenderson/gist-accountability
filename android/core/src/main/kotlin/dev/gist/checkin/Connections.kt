@@ -273,7 +273,7 @@ class Connections(
         val mine = apply(l, got) ?: items
         // Comments: on what they share, and on yours shared with them.
         val comments = this.comments
-        comments.takeLinkItems(l.id, got, mine)?.let { host.showComments(it) }
+        comments.takeLinkItems(l.id, got, mine)?.let { Effects.run(db, profile, host) } // their notifications
         // Publish: what you share with them now (and the tasks of theirs you've done), compared
         // with what you last sent.
         val now = mine.filter { l.id in it.sharedWith && !it.isLinked }.associate { it.id to shareJson(it, l) }.toMutableMap()

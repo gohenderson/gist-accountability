@@ -17,7 +17,7 @@ import (
 )
 
 // Version is the contract's version: it changes when a call is added or changes.
-func Version() string { return "9" }
+func Version() string { return "10" }
 
 // guard turns a panic in a call into its error.
 func guard(err *error) {

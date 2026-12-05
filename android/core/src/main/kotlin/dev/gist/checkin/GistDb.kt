@@ -61,7 +61,7 @@ class GistDb(val sql: Sql) {
 
     companion object {
         const val NAME = "gist.db"
-        const val VERSION = 3
+        const val VERSION = 4
 
         /** The first profile: Gist's original storage. */
         const val DEFAULT_PROFILE = ""
@@ -82,10 +82,12 @@ class GistDb(val sql: Sql) {
             }
             // Version 3: comments.
             if (oldVersion < 3) COMMENTS.forEach { w.exec(it) }
+            // Version 4: effects the app still has to carry out.
+            if (oldVersion < 4) EFFECTS.forEach { w.exec(it) }
         }
 
         /** The tables with a profile_id column (child rows go with their parents). */
-        val PROFILE_TABLES = listOf("checkin", "slot_result", "pending", "deleted_item", "setting", "comment")
+        val PROFILE_TABLES = listOf("checkin", "slot_result", "pending", "deleted_item", "setting", "comment", "pending_effect")
 
         /** Comments on check-ins, tasks and notes (Comments.kt): not tied to them, like results. */
         val COMMENTS = listOf(
@@ -103,6 +105,23 @@ class GistDb(val sql: Sql) {
                 got_at INTEGER NOT NULL,
                 PRIMARY KEY (profile_id, id))""",
             "CREATE INDEX comment_thread ON comment (profile_id, thread)",
+        )
+
+        /**
+         * Effects a command asked for that the app hasn't carried out yet (Effects.kt; shared/core
+         * CONTRACT.md, "Effects"): one row per thing to bring up to date, so writing it again
+         * replaces it and raises seq.
+         */
+        val EFFECTS = listOf(
+            """CREATE TABLE pending_effect (
+                profile_id TEXT NOT NULL,
+                kind TEXT NOT NULL,
+                key TEXT NOT NULL,
+                seq INTEGER NOT NULL,
+                payload TEXT NOT NULL DEFAULT '',
+                created_at INTEGER NOT NULL,
+                failures INTEGER NOT NULL DEFAULT 0,
+                PRIMARY KEY (profile_id, kind, key))""",
         )
 
         val SCHEMA = listOf(
@@ -250,7 +269,7 @@ class GistDb(val sql: Sql) {
                 item_id TEXT NOT NULL,
                 deleted_at INTEGER NOT NULL,
                 PRIMARY KEY (profile_id, item_id))""",
-        ) + COMMENTS
+        ) + COMMENTS + EFFECTS
     }
 }
 

@@ -494,9 +494,9 @@ class Devices(
         }
         if (takeOrder) store.orderAt = orderAt // theirs, not the time it was taken in here
         // Comments: the later change of each wins (after deletions, which take theirs with them).
-        comments.takeDeviceItems(items)?.let { news ->
+        comments.takeDeviceItems(items)?.let {
             changed = true
-            host.showComments(news)
+            Effects.run(db, profile, host) // notifications of someone else's new ones
         }
         // Answers: an answer beats "rang"; between answers, the later wins.
         val entries = store.entriesJson()

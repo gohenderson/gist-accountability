@@ -1,0 +1,115 @@
+// Package commands is the core's calls that read and write the database (G2 on): one request,
+// {"call", "args"}, in a transaction the app opened, and its answer, both JSON. One entry point
+// keeps the facades small as calls are added (CONTRACT.md, "Calls on the database").
+package commands
+
+import (
+	"encoding/json"
+	"errors"
+	"fmt"
+
+	"gist.dev/core/comments"
+	"gist.dev/core/dbx"
+)
+
+// ErrInvalid marks a request the core can't read (the facade answers "invalid:").
+var ErrInvalid = errors.New("invalid")
+
+func invalid(f string, a ...any) error {
+	return fmt.Errorf("%w: "+f, append([]any{ErrInvalid}, a...)...)
+}
+
+type request struct {
+	Call string          `json:"call"`
+	Args json.RawMessage `json:"args"`
+}
+
+// args is every call's arguments; each call reads the ones it takes.
+type args struct {
+	Profile *string         `json:"profile"`
+	Thread  string          `json:"thread"`
+	ID      string          `json:"id"`
+	Text    string          `json:"text"`
+	Name    string          `json:"name"`
+	Now     int64           `json:"now"`
+	List    json.RawMessage `json:"list"`
+	KeepIDs bool            `json:"keepIds"`
+	NewIDs  []string        `json:"newIds"`
+	Items   [][2]string     `json:"items"`
+	Gone    []string        `json:"gone"`
+	LinkID  string          `json:"linkId"`
+	Shared  []string        `json:"shared"`
+	MyName  string          `json:"myName"`
+}
+
+func kvs(items [][2]string) []comments.KV {
+	out := make([]comments.KV, len(items))
+	for i, it := range items {
+		out[i] = comments.KV{Key: it[0], Text: it[1]}
+	}
+	return out
+}
+
+type taken struct {
+	News    []comments.Comment `json:"news"`
+	Changed bool               `json:"changed"`
+}
+
+// Calls lists the calls Run knows.
+var Calls = []string{
+	"comments.all", "comments.on", "comments.get", "comments.add", "comments.edit", "comments.delete",
+	"comments.restore", "comments.takeDeviceItems", "comments.linkItems", "comments.takeLinkItems",
+}
+
+// Run runs one request on db and returns its answer.
+func Run(db dbx.DB, req []byte) ([]byte, error) {
+	var r request
+	if err := json.Unmarshal(req, &r); err != nil {
+		return nil, invalid("not a request")
+	}
+	var a args
+	if len(r.Args) > 0 {
+		if err := json.Unmarshal(r.Args, &a); err != nil {
+			return nil, invalid("%s: arguments: %v", r.Call, err)
+		}
+	}
+	if a.Profile == nil {
+		return nil, invalid("%s: no profile", r.Call)
+	}
+	p := *a.Profile
+	var out any
+	var err error
+	switch r.Call {
+	case "comments.all":
+		out, err = comments.All(db, p)
+	case "comments.on":
+		out, err = comments.On(db, p, a.Thread)
+	case "comments.get":
+		out, err = comments.Get(db, p, a.ID)
+	case "comments.add":
+		out, err = comments.Add(db, p, a.Thread, a.Text, a.ID, a.Name, a.Now)
+	case "comments.edit":
+		out, err = comments.Edit(db, p, a.ID, a.Text, a.Now)
+	case "comments.delete":
+		out, err = comments.Delete(db, p, a.ID, a.Now)
+	case "comments.restore":
+		out, err = comments.Restore(db, p, a.Thread, a.List, a.KeepIDs, a.NewIDs, a.Now)
+		if err != nil && comments.IsInvalid(err) {
+			return nil, invalid("%v", err)
+		}
+	case "comments.takeDeviceItems":
+		news, changed, e := comments.TakeDeviceItems(db, p, kvs(a.Items), a.Gone, a.Now)
+		out, err = taken{news, changed}, e
+	case "comments.linkItems":
+		out, err = comments.LinkItems(db, p, a.LinkID, a.Shared, a.MyName)
+	case "comments.takeLinkItems":
+		news, changed, e := comments.TakeLinkItems(db, p, a.LinkID, kvs(a.Items), a.Shared, a.Now)
+		out, err = taken{news, changed}, e
+	default:
+		return nil, invalid("unknown call %q", r.Call)
+	}
+	if err != nil {
+		return nil, err
+	}
+	return json.Marshal(out)
+}

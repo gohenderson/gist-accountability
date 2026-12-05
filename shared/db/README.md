@@ -17,4 +17,6 @@ at once; an older one is brought up to date step by step:
   to). Both are added with `ALTER TABLE … ADD COLUMN`, so nothing has to be copied.
 - **3:** comments. A new `comment` table (and its `comment_thread` index), made as it is in
   a new install.
+- **4:** effects. A new `pending_effect` table: what a command asked the app to do
+  (show a notification, set an alarm, …) that it hasn't done yet (`shared/core/CONTRACT.md`).
 

@@ -13,7 +13,7 @@ import SQLite3
 ///   [DBPrefs] and [DBDefaults]); device-wide values are in app_state ([state]).
 public final class GistDB {
     public static let fileName = "gist.db"
-    public static let version = 3
+    public static let version = 4
     /// The first profile's id, and its name.
     public static let defaultProfile = ""
     public static let defaultProfileName = "Personal"
@@ -98,6 +98,8 @@ public final class GistDB {
                 }
                 // Version 3: comments.
                 if v < 3 { for s in Self.comments { try exec(s) } }
+                // Version 4: effects the app still has to carry out.
+                if v < 4 { for s in Self.effects { try exec(s) } }
                 try exec("PRAGMA user_version = \(Self.version)")
             }
         }
@@ -397,7 +399,7 @@ public final class GistDB {
             deleted_at INTEGER NOT NULL,
             PRIMARY KEY (profile_id, item_id))
         """,
-    ] + comments
+    ] + comments + effects
 
     /// Comments on check-ins, tasks and notes (Comments.swift): not tied to them, like results.
     public static let comments: [String] = [
@@ -419,6 +421,22 @@ public final class GistDB {
         "CREATE INDEX comment_thread ON comment (profile_id, thread)",
     ]
 
+    /// Effects a command asked for that the app hasn't carried out yet (shared/core CONTRACT.md,
+    /// "Effects"): one row per thing to bring up to date.
+    public static let effects: [String] = [
+        """
+        CREATE TABLE pending_effect (
+            profile_id TEXT NOT NULL,
+            kind TEXT NOT NULL,
+            key TEXT NOT NULL,
+            seq INTEGER NOT NULL,
+            payload TEXT NOT NULL DEFAULT '',
+            created_at INTEGER NOT NULL,
+            failures INTEGER NOT NULL DEFAULT 0,
+            PRIMARY KEY (profile_id, kind, key))
+        """,
+    ]
+
     /// The tables with a profile_id column (child rows go with their parents).
-    public static let profileTables = ["checkin", "slot_result", "pending", "deleted_item", "setting", "comment"]
+    public static let profileTables = ["checkin", "slot_result", "pending", "deleted_item", "setting", "comment", "pending_effect"]
 }

@@ -408,7 +408,7 @@ jobs:
           disable-animations: true
           emulator-boot-timeout: 900
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -camera-front none -no-snapshot
-          script: bash .github/scripts/ui-tests.sh -Pandroid.testInstrumentationRunnerArguments.class=dev.gist.checkin.GoCoreOnPhoneTest,dev.gist.checkin.GoDatabaseTest,dev.gist.checkin.AboutTest
+          script: bash .github/scripts/ui-tests.sh -Pandroid.testInstrumentationRunnerArguments.class=dev.gist.checkin.GoCoreOnPhoneTest,dev.gist.checkin.GoDatabaseTest,dev.gist.checkin.GoCommentsTest,dev.gist.checkin.AboutTest
 
       - name: UI test summary
         if: always()

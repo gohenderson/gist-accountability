@@ -89,6 +89,11 @@ interface GoCoreCalls {
     // A check-in's stored form (Store.parseCheckin, Store.checkinJson).
     /** A stored check-in (any form) in its canonical form. */
     fun normalizeCheckin(json: String): String = missing()
+
+    // Calls on the database (G2 on: shared/core commands): {"call", "args"} → the answer, both
+    // JSON, run through [tx], the transaction the caller opened. Throws on an error (the caller
+    // undoes what it wrote).
+    fun run(tx: SqlTx, request: String): String = missing()
 }
 
 private fun missing(): Nothing = throw UnsupportedOperationException("Not in this Go core")
@@ -116,6 +121,7 @@ object GoCore {
     const val TIME = "time"
     const val NUMBERS = "numbers"
     const val MODELS = "models"
+    const val COMMENTS = "comments"
 
     /** The Go core, when this build has it (set by the app at start). */
     @Volatile var go: GoCoreCalls? = null
@@ -167,6 +173,55 @@ object GoCore {
                     "failed: ${e.message}"
                 }
                 if (problem != null) report(piece, input, show(k, secret), problem)
+                k
+            }
+        }
+    }
+
+    /**
+     * [pick] for a call that writes the database, inside [tx] (the caller's transaction). With
+     * [Use.GO] the Go core writes, in a savepoint undone if it fails (then Kotlin writes). With
+     * [Use.BOTH] the Go core writes first, in a savepoint; [snapshot] reads the rows it touched,
+     * the savepoint is undone, then Kotlin writes and [snapshot] reads them again: a different
+     * answer or different rows are reported, and only Kotlin's writes are kept.
+     */
+    fun <T> pickWrite(piece: String, tx: SqlTx, input: () -> String, snapshot: (SqlTx) -> String,
+                      kotlin: () -> T, go: (GoCoreCalls) -> T): T {
+        val g = this.go ?: return kotlin()
+        return when (useFor(piece)) {
+            Use.KOTLIN -> kotlin()
+            Use.GO -> {
+                tx.exec("SAVEPOINT gocore")
+                try {
+                    go(g).also { tx.exec("RELEASE gocore") }
+                } catch (e: Exception) {
+                    tx.exec("ROLLBACK TO gocore")
+                    tx.exec("RELEASE gocore")
+                    report(piece, input, "(not compared)", "failed: ${e.message}")
+                    kotlin()
+                }
+            }
+            Use.BOTH -> {
+                tx.exec("SAVEPOINT gocore")
+                val gone: Result<Pair<T, String>> = try {
+                    val r = go(g)
+                    Result.success(r to snapshot(tx))
+                } catch (e: Exception) {
+                    Result.failure(e)
+                } finally {
+                    tx.exec("ROLLBACK TO gocore")
+                    tx.exec("RELEASE gocore")
+                }
+                val k = kotlin()
+                val problem = gone.fold({ (r, rows) ->
+                    val kRows = snapshot(tx)
+                    when {
+                        !same(r, k) -> show(r)
+                        rows != kRows -> "same answer, rows differ:\n$rows\nKotlin's:\n$kRows"
+                        else -> null
+                    }
+                }, { "failed: ${it.message}" })
+                if (problem != null) report(piece, input, show(k), problem)
                 k
             }
         }

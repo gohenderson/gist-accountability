@@ -1,0 +1,4575 @@
+{
+ "about": "Comments on the database (CONTRACT.md, \"Calls on the database\"): each case's rows, a request, its answer and the rows after. Written by make_comments.py; answers and rows after by the Go core's golden test; checked by the Kotlin core (the reference).",
+ "cases": [
+  {
+   "about": "every comment, tombstones too, oldest first",
+   "comments": [
+    {
+     "profile": "p",
+     "id": "k1",
+     "thread": "c1",
+     "text": "Hello",
+     "name": "Me",
+     "mine": true,
+     "via": "",
+     "at": 1000,
+     "updatedAt": 1000,
+     "deleted": false,
+     "gotAt": 1000
+    },
+    {
+     "profile": "p",
+     "id": "k2",
+     "thread": "c1",
+     "text": "Hi back",
+     "name": "Jess",
+     "mine": false,
+     "via": "L1",
+     "at": 2000,
+     "updatedAt": 2000,
+     "deleted": false,
+     "gotAt": 2100
+    },
+    {
+     "profile": "p",
+     "id": "k3",
+     "thread": "c1",
+     "text": "",
+     "name": "Me",
+     "mine": true,
+     "via": "",
+     "at": 1500,
+     "updatedAt": 1600,
+     "deleted": true,
+     "gotAt": 1500
+    },
+    {
+     "profile": "p",
+     "id": "k4",
+     "thread": "L1/x",
+     "text": "On hers",
+     "name": "Me",
+     "mine": true,
+     "via": "",
+     "at": 3000,
+     "updatedAt": 3000,
+     "deleted": false,
+     "gotAt": 3000
+    },
+    {
+     "profile": "q",
+     "id": "k5",
+     "thread": "c1",
+     "text": "Another profile's",
+     "name": "Me",
+     "mine": true,
+     "via": "",
+     "at": 500,
+     "updatedAt": 500,
+     "deleted": false,
+     "gotAt": 500
+    }
+   ],
+   "effects": [],
+   "request": {
+    "call": "comments.all",
+    "args": {
+     "profile": "p"
+    }
+   },
+   "answer": [
+    {
+     "id": "k1",
+     "thread": "c1",
+     "text": "Hello",
+     "name": "Me",
+     "mine": true,
+     "via": "",
+     "at": 1000,
+     "updatedAt": 1000,
+     "deleted": false,
+     "gotAt": 1000
+    },
+    {
+     "id": "k3",
+     "thread": "c1",
+     "text": "",
+     "name": "Me",
+     "mine": true,
+     "via": "",
+     "at": 1500,
+     "updatedAt": 1600,
+     "deleted": true,
+     "gotAt": 1500
+    },
+    {
+     "id": "k2",
+     "thread": "c1",
+     "text": "Hi back",
+     "name": "Jess",
+     "mine": false,
+     "via": "L1",
+     "at": 2000,
+     "updatedAt": 2000,
+     "deleted": false,
+     "gotAt": 2100
+    },
+    {
+     "id": "k4",
+     "thread": "L1/x",
+     "text": "On hers",
+     "name": "Me",
+     "mine": true,
+     "via": "",
+     "at": 3000,
+     "updatedAt": 3000,
+     "deleted": false,
+     "gotAt": 3000
+    }
+   ],
+   "commentsAfter": [
+    {
+     "profile": "p",
+     "id": "k1",
+     "thread": "c1",
+     "text": "Hello",
+     "name": "Me",
+     "mine": true,
+     "via": "",
+     "at": 1000,
+     "updatedAt": 1000,
+     "deleted": false,
+     "gotAt": 1000
+    },
+    {
+     "profile": "p",
+     "id": "k2",
+     "thread": "c1",
+     "text": "Hi back",
+     "name": "Jess",
+     "mine": false,
+     "via": "L1",
+     "at": 2000,
+     "updatedAt": 2000,
+     "deleted": false,
+     "gotAt": 2100
+    },
+    {
+     "profile": "p",
+     "id": "k3",
+     "thread": "c1",
+     "text": "",
+     "name": "Me",
+     "mine": true,
+     "via": "",
+     "at": 1500,
+     "updatedAt": 1600,
+     "deleted": true,
+     "gotAt": 1500
+    },
+    {
+     "profile": "p",
+     "id": "k4",
+     "thread": "L1/x",
+     "text": "On hers",
+     "name": "Me",
+     "mine": true,
+     "via": "",
+     "at": 3000,
+     "updatedAt": 3000,
+     "deleted": false,
+     "gotAt": 3000
+    },
+    {
+     "profile": "q",
+     "id": "k5",
+     "thread": "c1",
+     "text": "Another profile's",
+     "name": "Me",
+     "mine": true,
+     "via": "",
+     "at": 500,
+     "updatedAt": 500,
+     "deleted": false,
+     "gotAt": 500
+    }
+   ],
+   "effectsAfter": []
+  },
+  {
+   "about": "a thread's comments, without deleted ones",
+   "comments": [
+    {
+     "profile": "p",
+     "id": "k1",
+     "thread": "c1",
+     "text": "Hello",
+     "name": "Me",
+     "mine": true,
+     "via": "",
+     "at": 1000,
+     "updatedAt": 1000,
+     "deleted": false,
+     "gotAt": 1000
+    },
+    {
+     "profile": "p",
+     "id": "k2",
+     "thread": "c1",
+     "text": "Hi back",
+     "name": "Jess",
+     "mine": false,
+     "via": "L1",
+     "at": 2000,
+     "updatedAt": 2000,
+     "deleted": false,
+     "gotAt": 2100
+    },
+    {
+     "profile": "p",
+     "id": "k3",
+     "thread": "c1",
+     "text": "",
+     "name": "Me",
+     "mine": true,
+     "via": "",
+     "at": 1500,
+     "updatedAt": 1600,
+     "deleted": true,
+     "gotAt": 1500
+    },
+    {
+     "profile": "p",
+     "id": "k4",
+     "thread": "L1/x",
+     "text": "On hers",
+     "name": "Me",
+     "mine": true,
+     "via": "",
+     "at": 3000,
+     "updatedAt": 3000,
+     "deleted": false,
+     "gotAt": 3000
+    },
+    {
+     "profile": "q",
+     "id": "k5",
+     "thread": "c1",
+     "text": "Another profile's",
+     "name": "Me",
+     "mine": true,
+     "via": "",
+     "at": 500,
+     "updatedAt": 500,
+     "deleted": false,
+     "gotAt": 500
+    }
+   ],
+   "effects": [],
+   "request": {
+    "call": "comments.on",
+    "args": {
+     "profile": "p",
+     "thread": "c1"
+    }
+   },
+   "answer": [
+    {
+     "id": "k1",
+     "thread": "c1",
+     "text": "Hello",
+     "name": "Me",
+     "mine": true,
+     "via": "",
+     "at": 1000,
+     "updatedAt": 1000,
+     "deleted": false,
+     "gotAt": 1000
+    },
+    {
+     "id": "k2",
+     "thread": "c1",
+     "text": "Hi back",
+     "name": "Jess",
+     "mine": false,
+     "via": "L1",
+     "at": 2000,
+     "updatedAt": 2000,
+     "deleted": false,
+     "gotAt": 2100
+    }
+   ],
+   "commentsAfter": [
+    {
+     "profile": "p",
+     "id": "k1",
+     "thread": "c1",
+     "text": "Hello",
+     "name": "Me",
+     "mine": true,
+     "via": "",
+     "at": 1000,
+     "updatedAt": 1000,
+     "deleted": false,
+     "gotAt": 1000
+    },
+    {
+     "profile": "p",
+     "id": "k2",
+     "thread": "c1",
+     "text": "Hi back",
+     "name": "Jess",
+     "mine": false,
+     "via": "L1",
+     "at": 2000,
+     "updatedAt": 2000,
+     "deleted": false,
+     "gotAt": 2100
+    },
+    {
+     "profile": "p",
+     "id": "k3",
+     "thread": "c1",
+     "text": "",
+     "name": "Me",
+     "mine": true,
+     "via": "",
+     "at": 1500,
+     "updatedAt": 1600,
+     "deleted": true,
+     "gotAt": 1500
+    },
+    {
+     "profile": "p",
+     "id": "k4",
+     "thread": "L1/x",
+     "text": "On hers",
+     "name": "Me",
+     "mine": true,
+     "via": "",
+     "at": 3000,
+     "updatedAt": 3000,
+     "deleted": false,
+     "gotAt": 3000
+    },
+    {
+     "profile": "q",
+     "id": "k5",
+     "thread": "c1",
+     "text": "Another profile's",
+     "name": "Me",
+     "mine": true,
+     "via": "",
+     "at": 500,
+     "updatedAt": 500,
+     "deleted": false,
+     "gotAt": 500
+    }
+   ],
+   "effectsAfter": []
+  },
+  {
+   "about": "a thread with none",
+   "comments": [
+    {
+     "profile": "p",
+     "id": "k1",
+     "thread": "c1",
+     "text": "Hello",
+     "name": "Me",
+     "mine": true,
+     "via": "",
+     "at": 1000,
+     "updatedAt": 1000,
+     "deleted": false,
+     "gotAt": 1000
+    },
+    {
+     "profile": "p",
+     "id": "k2",
+     "thread": "c1",
+     "text": "Hi back",
+     "name": "Jess",
+     "mine": false,
+     "via": "L1",
+     "at": 2000,
+     "updatedAt": 2000,
+     "deleted": false,
+     "gotAt": 2100
+    },
+    {
+     "profile": "p",
+     "id": "k3",
+     "thread": "c1",
+     "text": "",
+     "name": "Me",
+     "mine": true,
+     "via": "",
+     "at": 1500,
+     "updatedAt": 1600,
+     "deleted": true,
+     "gotAt": 1500
+    },
+    {
+     "profile": "p",
+     "id": "k4",
+     "thread": "L1/x",
+     "text": "On hers",
+     "name": "Me",
+     "mine": true,
+     "via": "",
+     "at": 3000,
+     "updatedAt": 3000,
+     "deleted": false,
+     "gotAt": 3000
+    },
+    {
+     "profile": "q",
+     "id": "k5",
+     "thread": "c1",
+     "text": "Another profile's",
+     "name": "Me",
+     "mine": true,
+     "via": "",
+     "at": 500,
+     "updatedAt": 500,
+     "deleted": false,
+     "gotAt": 500
+    }
+   ],
+   "effects": [],
+   "request": {
+    "call": "comments.on",
+    "args": {
+     "profile": "p",
+     "thread": "nothing"
+    }
+   },
+   "answer": [],
+   "commentsAfter": [
+    {
+     "profile": "p",
+     "id": "k1",
+     "thread": "c1",
+     "text": "Hello",
+     "name": "Me",
+     "mine": true,
+     "via": "",
+     "at": 1000,
+     "updatedAt": 1000,
+     "deleted": false,
+     "gotAt": 1000
+    },
+    {
+     "profile": "p",
+     "id": "k2",
+     "thread": "c1",
+     "text": "Hi back",
+     "name": "Jess",
+     "mine": false,
+     "via": "L1",
+     "at": 2000,
+     "updatedAt": 2000,
+     "deleted": false,
+     "gotAt": 2100
+    },
+    {
+     "profile": "p",
+     "id": "k3",
+     "thread": "c1",
+     "text": "",
+     "name": "Me",
+     "mine": true,
+     "via": "",
+     "at": 1500,
+     "updatedAt": 1600,
+     "deleted": true,
+     "gotAt": 1500
+    },
+    {
+     "profile": "p",
+     "id": "k4",
+     "thread": "L1/x",
+     "text": "On hers",
+     "name": "Me",
+     "mine": true,
+     "via": "",
+     "at": 3000,
+     "updatedAt": 3000,
+     "deleted": false,
+     "gotAt": 3000
+    },
+    {
+     "profile": "q",
+     "id": "k5",
+     "thread": "c1",
+     "text": "Another profile's",
+     "name": "Me",
+     "mine": true,
+     "via": "",
+     "at": 500,
+     "updatedAt": 500,
+     "deleted": false,
+     "gotAt": 500
+    }
+   ],
+   "effectsAfter": []
+  },
+  {
+   "about": "one comment",
+   "comments": [
+    {
+     "profile": "p",
+     "id": "k1",
+     "thread": "c1",
+     "text": "Hello",
+     "name": "Me",
+     "mine": true,
+     "via": "",
+     "at": 1000,
+     "updatedAt": 1000,
+     "deleted": false,
+     "gotAt": 1000
+    },
+    {
+     "profile": "p",
+     "id": "k2",
+     "thread": "c1",
+     "text": "Hi back",
+     "name": "Jess",
+     "mine": false,
+     "via": "L1",
+     "at": 2000,
+     "updatedAt": 2000,
+     "deleted": false,
+     "gotAt": 2100
+    },
+    {
+     "profile": "p",
+     "id": "k3",
+     "thread": "c1",
+     "text": "",
+     "name": "Me",
+     "mine": true,
+     "via": "",
+     "at": 1500,
+     "updatedAt": 1600,
+     "deleted": true,
+     "gotAt": 1500
+    },
+    {
+     "profile": "p",
+     "id": "k4",
+     "thread": "L1/x",
+     "text": "On hers",
+     "name": "Me",
+     "mine": true,
+     "via": "",
+     "at": 3000,
+     "updatedAt": 3000,
+     "deleted": false,
+     "gotAt": 3000
+    },
+    {
+     "profile": "q",
+     "id": "k5",
+     "thread": "c1",
+     "text": "Another profile's",
+     "name": "Me",
+     "mine": true,
+     "via": "",
+     "at": 500,
+     "updatedAt": 500,
+     "deleted": false,
+     "gotAt": 500
+    }
+   ],
+   "effects": [],
+   "request": {
+    "call": "comments.get",
+    "args": {
+     "profile": "p",
+     "id": "k2"
+    }
+   },
+   "answer": {
+    "id": "k2",
+    "thread": "c1",
+    "text": "Hi back",
+    "name": "Jess",
+    "mine": false,
+    "via": "L1",
+    "at": 2000,
+    "updatedAt": 2000,
+    "deleted": false,
+    "gotAt": 2100
+   },
+   "commentsAfter": [
+    {
+     "profile": "p",
+     "id": "k1",
+     "thread": "c1",
+     "text": "Hello",
+     "name": "Me",
+     "mine": true,
+     "via": "",
+     "at": 1000,
+     "updatedAt": 1000,
+     "deleted": false,
+     "gotAt": 1000
+    },
+    {
+     "profile": "p",
+     "id": "k2",
+     "thread": "c1",
+     "text": "Hi back",
+     "name": "Jess",
+     "mine": false,
+     "via": "L1",
+     "at": 2000,
+     "updatedAt": 2000,
+     "deleted": false,
+     "gotAt": 2100
+    },
+    {
+     "profile": "p",
+     "id": "k3",
+     "thread": "c1",
+     "text": "",
+     "name": "Me",
+     "mine": true,
+     "via": "",
+     "at": 1500,
+     "updatedAt": 1600,
+     "deleted": true,
+     "gotAt": 1500
+    },
+    {
+     "profile": "p",
+     "id": "k4",
+     "thread": "L1/x",
+     "text": "On hers",
+     "name": "Me",
+     "mine": true,
+     "via": "",
+     "at": 3000,
+     "updatedAt": 3000,
+     "deleted": false,
+     "gotAt": 3000
+    },
+    {
+     "profile": "q",
+     "id": "k5",
+     "thread": "c1",
+     "text": "Another profile's",
+     "name": "Me",
+     "mine": true,
+     "via": "",
+     "at": 500,
+     "updatedAt": 500,
+     "deleted": false,
+     "gotAt": 500
+    }
+   ],
+   "effectsAfter": []
+  },
+  {
+   "about": "one that isn't there",
+   "comments": [
+    {
+     "profile": "p",
+     "id": "k1",
+     "thread": "c1",
+     "text": "Hello",
+     "name": "Me",
+     "mine": true,
+     "via": "",
+     "at": 1000,
+     "updatedAt": 1000,
+     "deleted": false,
+     "gotAt": 1000
+    },
+    {
+     "profile": "p",
+     "id": "k2",
+     "thread": "c1",
+     "text": "Hi back",
+     "name": "Jess",
+     "mine": false,
+     "via": "L1",
+     "at": 2000,
+     "updatedAt": 2000,
+     "deleted": false,
+     "gotAt": 2100
+    },
+    {
+     "profile": "p",
+     "id": "k3",
+     "thread": "c1",
+     "text": "",
+     "name": "Me",
+     "mine": true,
+     "via": "",
+     "at": 1500,
+     "updatedAt": 1600,
+     "deleted": true,
+     "gotAt": 1500
+    },
+    {
+     "profile": "p",
+     "id": "k4",
+     "thread": "L1/x",
+     "text": "On hers",
+     "name": "Me",
+     "mine": true,
+     "via": "",
+     "at": 3000,
+     "updatedAt": 3000,
+     "deleted": false,
+     "gotAt": 3000
+    },
+    {
+     "profile": "q",
+     "id": "k5",
+     "thread": "c1",
+     "text": "Another profile's",
+     "name": "Me",
+     "mine": true,
+     "via": "",
+     "at": 500,
+     "updatedAt": 500,
+     "deleted": false,
+     "gotAt": 500
+    }
+   ],
+   "effects": [],
+   "request": {
+    "call": "comments.get",
+    "args": {
+     "profile": "p",
+     "id": "nope"
+    }
+   },
+   "answer": null,
+   "commentsAfter": [
+    {
+     "profile": "p",
+     "id": "k1",
+     "thread": "c1",
+     "text": "Hello",
+     "name": "Me",
+     "mine": true,
+     "via": "",
+     "at": 1000,
+     "updatedAt": 1000,
+     "deleted": false,
+     "gotAt": 1000
+    },
+    {
+     "profile": "p",
+     "id": "k2",
+     "thread": "c1",
+     "text": "Hi back",
+     "name": "Jess",
+     "mine": false,
+     "via": "L1",
+     "at": 2000,
+     "updatedAt": 2000,
+     "deleted": false,
+     "gotAt": 2100
+    },
+    {
+     "profile": "p",
+     "id": "k3",
+     "thread": "c1",
+     "text": "",
+     "name": "Me",
+     "mine": true,
+     "via": "",
+     "at": 1500,
+     "updatedAt": 1600,
+     "deleted": true,
+     "gotAt": 1500
+    },
+    {
+     "profile": "p",
+     "id": "k4",
+     "thread": "L1/x",
+     "text": "On hers",
+     "name": "Me",
+     "mine": true,
+     "via": "",
+     "at": 3000,
+     "updatedAt": 3000,
+     "deleted": false,
+     "gotAt": 3000
+    },
+    {
+     "profile": "q",
+     "id": "k5",
+     "thread": "c1",
+     "text": "Another profile's",
+     "name": "Me",
+     "mine": true,
+     "via": "",
+     "at": 500,
+     "updatedAt": 500,
+     "deleted": false,
+     "gotAt": 500
+    }
+   ],
+   "effectsAfter": []
+  },
+  {
+   "about": "another profile's isn't seen",
+   "comments": [
+    {
+     "profile": "p",
+     "id": "k1",
+     "thread": "c1",
+     "text": "Hello",
+     "name": "Me",
+     "mine": true,
+     "via": "",
+     "at": 1000,
+     "updatedAt": 1000,
+     "deleted": false,
+     "gotAt": 1000
+    },
+    {
+     "profile": "p",
+     "id": "k2",
+     "thread": "c1",
+     "text": "Hi back",
+     "name": "Jess",
+     "mine": false,
+     "via": "L1",
+     "at": 2000,
+     "updatedAt": 2000,
+     "deleted": false,
+     "gotAt": 2100
+    },
+    {
+     "profile": "p",
+     "id": "k3",
+     "thread": "c1",
+     "text": "",
+     "name": "Me",
+     "mine": true,
+     "via": "",
+     "at": 1500,
+     "updatedAt": 1600,
+     "deleted": true,
+     "gotAt": 1500
+    },
+    {
+     "profile": "p",
+     "id": "k4",
+     "thread": "L1/x",
+     "text": "On hers",
+     "name": "Me",
+     "mine": true,
+     "via": "",
+     "at": 3000,
+     "updatedAt": 3000,
+     "deleted": false,
+     "gotAt": 3000
+    },
+    {
+     "profile": "q",
+     "id": "k5",
+     "thread": "c1",
+     "text": "Another profile's",
+     "name": "Me",
+     "mine": true,
+     "via": "",
+     "at": 500,
+     "updatedAt": 500,
+     "deleted": false,
+     "gotAt": 500
+    }
+   ],
+   "effects": [],
+   "request": {
+    "call": "comments.get",
+    "args": {
+     "profile": "p",
+     "id": "k5"
+    }
+   },
+   "answer": null,
+   "commentsAfter": [
+    {
+     "profile": "p",
+     "id": "k1",
+     "thread": "c1",
+     "text": "Hello",
+     "name": "Me",
+     "mine": true,
+     "via": "",
+     "at": 1000,
+     "updatedAt": 1000,
+     "deleted": false,
+     "gotAt": 1000
+    },
+    {
+     "profile": "p",
+     "id": "k2",
+     "thread": "c1",
+     "text": "Hi back",
+     "name": "Jess",
+     "mine": false,
+     "via": "L1",
+     "at": 2000,
+     "updatedAt": 2000,
+     "deleted": false,
+     "gotAt": 2100
+    },
+    {
+     "profile": "p",
+     "id": "k3",
+     "thread": "c1",
+     "text": "",
+     "name": "Me",
+     "mine": true,
+     "via": "",
+     "at": 1500,
+     "updatedAt": 1600,
+     "deleted": true,
+     "gotAt": 1500
+    },
+    {
+     "profile": "p",
+     "id": "k4",
+     "thread": "L1/x",
+     "text": "On hers",
+     "name": "Me",
+     "mine": true,
+     "via": "",
+     "at": 3000,
+     "updatedAt": 3000,
+     "deleted": false,
+     "gotAt": 3000
+    },
+    {
+     "profile": "q",
+     "id": "k5",
+     "thread": "c1",
+     "text": "Another profile's",
+     "name": "Me",
+     "mine": true,
+     "via": "",
+     "at": 500,
+     "updatedAt": 500,
+     "deleted": false,
+     "gotAt": 500
+    }
+   ],
+   "effectsAfter": []
+  },
+  {
+   "about": "adding one: trimmed",
+   "comments": [
+    {
+     "profile": "p",
+     "id": "k1",
+     "thread": "c1",
+     "text": "Hello",
+     "name": "Me",
+     "mine": true,
+     "via": "",
+     "at": 1000,
+     "updatedAt": 1000,
+     "deleted": false,
+     "gotAt": 1000
+    },
+    {
+     "profile": "p",
+     "id": "k2",
+     "thread": "c1",
+     "text": "Hi back",
+     "name": "Jess",
+     "mine": false,
+     "via": "L1",
+     "at": 2000,
+     "updatedAt": 2000,
+     "deleted": false,
+     "gotAt": 2100
+    },
+    {
+     "profile": "p",
+     "id": "k3",
+     "thread": "c1",
+     "text": "",
+     "name": "Me",
+     "mine": true,
+     "via": "",
+     "at": 1500,
+     "updatedAt": 1600,
+     "deleted": true,
+     "gotAt": 1500
+    },
+    {
+     "profile": "p",
+     "id": "k4",
+     "thread": "L1/x",
+     "text": "On hers",
+     "name": "Me",
+     "mine": true,
+     "via": "",
+     "at": 3000,
+     "updatedAt": 3000,
+     "deleted": false,
+     "gotAt": 3000
+    },
+    {
+     "profile": "q",
+     "id": "k5",
+     "thread": "c1",
+     "text": "Another profile's",
+     "name": "Me",
+     "mine": true,
+     "via": "",
+     "at": 500,
+     "updatedAt": 500,
+     "deleted": false,
+     "gotAt": 500
+    }
+   ],
+   "effects": [],
+   "request": {
+    "call": "comments.add",
+    "args": {
+     "profile": "p",
+     "thread": "c2",
+     "text": "  Nice one\n",
+     "id": "n1",
+     "name": "Gary",
+     "now": 5000
+    }
+   },
+   "answer": {
+    "id": "n1",
+    "thread": "c2",
+    "text": "Nice one",
+    "name": "Gary",
+    "mine": true,
+    "via": "",
+    "at": 5000,
+    "updatedAt": 5000,
+    "deleted": false,
+    "gotAt": 5000
+   },
+   "commentsAfter": [
+    {
+     "profile": "p",
+     "id": "k1",
+     "thread": "c1",
+     "text": "Hello",
+     "name": "Me",
+     "mine": true,
+     "via": "",
+     "at": 1000,
+     "updatedAt": 1000,
+     "deleted": false,
+     "gotAt": 1000
+    },
+    {
+     "profile": "p",
+     "id": "k2",
+     "thread": "c1",
+     "text": "Hi back",
+     "name": "Jess",
+     "mine": false,
+     "via": "L1",
+     "at": 2000,
+     "updatedAt": 2000,
+     "deleted": false,
+     "gotAt": 2100
+    },
+    {
+     "profile": "p",
+     "id": "k3",
+     "thread": "c1",
+     "text": "",
+     "name": "Me",
+     "mine": true,
+     "via": "",
+     "at": 1500,
+     "updatedAt": 1600,
+     "deleted": true,
+     "gotAt": 1500
+    },
+    {
+     "profile": "p",
+     "id": "k4",
+     "thread": "L1/x",
+     "text": "On hers",
+     "name": "Me",
+     "mine": true,
+     "via": "",
+     "at": 3000,
+     "updatedAt": 3000,
+     "deleted": false,
+     "gotAt": 3000
+    },
+    {
+     "profile": "p",
+     "id": "n1",
+     "thread": "c2",
+     "text": "Nice one",
+     "name": "Gary",
+     "mine": true,
+     "via": "",
+     "at": 5000,
+     "updatedAt": 5000,
+     "deleted": false,
+     "gotAt": 5000
+    },
+    {
+     "profile": "q",
+     "id": "k5",
+     "thread": "c1",
+     "text": "Another profile's",
+     "name": "Me",
+     "mine": true,
+     "via": "",
+     "at": 500,
+     "updatedAt": 500,
+     "deleted": false,
+     "gotAt": 500
+    }
+   ],
+   "effectsAfter": []
+  },
+  {
+   "about": "adding a blank one: nothing",
+   "comments": [
+    {
+     "profile": "p",
+     "id": "k1",
+     "thread": "c1",
+     "text": "Hello",
+     "name": "Me",
+     "mine": true,
+     "via": "",
+     "at": 1000,
+     "updatedAt": 1000,
+     "deleted": false,
+     "gotAt": 1000
+    },
+    {
+     "profile": "p",
+     "id": "k2",
+     "thread": "c1",
+     "text": "Hi back",
+     "name": "Jess",
+     "mine": false,
+     "via": "L1",
+     "at": 2000,
+     "updatedAt": 2000,
+     "deleted": false,
+     "gotAt": 2100
+    },
+    {
+     "profile": "p",
+     "id": "k3",
+     "thread": "c1",
+     "text": "",
+     "name": "Me",
+     "mine": true,
+     "via": "",
+     "at": 1500,
+     "updatedAt": 1600,
+     "deleted": true,
+     "gotAt": 1500
+    },
+    {
+     "profile": "p",
+     "id": "k4",
+     "thread": "L1/x",
+     "text": "On hers",
+     "name": "Me",
+     "mine": true,
+     "via": "",
+     "at": 3000,
+     "updatedAt": 3000,
+     "deleted": false,
+     "gotAt": 3000
+    },
+    {
+     "profile": "q",
+     "id": "k5",
+     "thread": "c1",
+     "text": "Another profile's",
+     "name": "Me",
+     "mine": true,
+     "via": "",
+     "at": 500,
+     "updatedAt": 500,
+     "deleted": false,
+     "gotAt": 500
+    }
+   ],
+   "effects": [],
+   "request": {
+    "call": "comments.add",
+    "args": {
+     "profile": "p",
+     "thread": "c2",
+     "text": "  \n\t",
+     "id": "n2",
+     "name": "Gary",
+     "now": 5000
+    }
+   },
+   "answer": null,
+   "commentsAfter": [
+    {
+     "profile": "p",
+     "id": "k1",
+     "thread": "c1",
+     "text": "Hello",
+     "name": "Me",
+     "mine": true,
+     "via": "",
+     "at": 1000,
+     "updatedAt": 1000,
+     "deleted": false,
+     "gotAt": 1000
+    },
+    {
+     "profile": "p",
+     "id": "k2",
+     "thread": "c1",
+     "text": "Hi back",
+     "name": "Jess",
+     "mine": false,
+     "via": "L1",
+     "at": 2000,
+     "updatedAt": 2000,
+     "deleted": false,
+     "gotAt": 2100
+    },
+    {
+     "profile": "p",
+     "id": "k3",
+     "thread": "c1",
+     "text": "",
+     "name": "Me",
+     "mine": true,
+     "via": "",
+     "at": 1500,
+     "updatedAt": 1600,
+     "deleted": true,
+     "gotAt": 1500
+    },
+    {
+     "profile": "p",
+     "id": "k4",
+     "thread": "L1/x",
+     "text": "On hers",
+     "name": "Me",
+     "mine": true,
+     "via": "",
+     "at": 3000,
+     "updatedAt": 3000,
+     "deleted": false,
+     "gotAt": 3000
+    },
+    {
+     "profile": "q",
+     "id": "k5",
+     "thread": "c1",
+     "text": "Another profile's",
+     "name": "Me",
+     "mine": true,
+     "via": "",
+     "at": 500,
+     "updatedAt": 500,
+     "deleted": false,
+     "gotAt": 500
+    }
+   ],
+   "effectsAfter": []
+  },
+  {
+   "about": "adding one with emoji and an accent",
+   "comments": [
+    {
+     "profile": "p",
+     "id": "k1",
+     "thread": "c1",
+     "text": "Hello",
+     "name": "Me",
+     "mine": true,
+     "via": "",
+     "at": 1000,
+     "updatedAt": 1000,
+     "deleted": false,
+     "gotAt": 1000
+    },
+    {
+     "profile": "p",
+     "id": "k2",
+     "thread": "c1",
+     "text": "Hi back",
+     "name": "Jess",
+     "mine": false,
+     "via": "L1",
+     "at": 2000,
+     "updatedAt": 2000,
+     "deleted": false,
+     "gotAt": 2100
+    },
+    {
+     "profile": "p",
+     "id": "k3",
+     "thread": "c1",
+     "text": "",
+     "name": "Me",
+     "mine": true,
+     "via": "",
+     "at": 1500,
+     "updatedAt": 1600,
+     "deleted": true,
+     "gotAt": 1500
+    },
+    {
+     "profile": "p",
+     "id": "k4",
+     "thread": "L1/x",
+     "text": "On hers",
+     "name": "Me",
+     "mine": true,
+     "via": "",
+     "at": 3000,
+     "updatedAt": 3000,
+     "deleted": false,
+     "gotAt": 3000
+    },
+    {
+     "profile": "q",
+     "id": "k5",
+     "thread": "c1",
+     "text": "Another profile's",
+     "name": "Me",
+     "mine": true,
+     "via": "",
+     "at": 500,
+     "updatedAt": 500,
+     "deleted": false,
+     "gotAt": 500
+    }
+   ],
+   "effects": [],
+   "request": {
+    "call": "comments.add",
+    "args": {
+     "profile": "p",
+     "thread": "c1",
+     "text": "Café ☕ 👍🏽",
+     "id": "n3",
+     "name": "Gary",
+     "now": 5001
+    }
+   },
+   "answer": {
+    "id": "n3",
+    "thread": "c1",
+    "text": "Café ☕ 👍🏽",
+    "name": "Gary",
+    "mine": true,
+    "via": "",
+    "at": 5001,
+    "updatedAt": 5001,
+    "deleted": false,
+    "gotAt": 5001
+   },
+   "commentsAfter": [
+    {
+     "profile": "p",
+     "id": "k1",
+     "thread": "c1",
+     "text": "Hello",
+     "name": "Me",
+     "mine": true,
+     "via": "",
+     "at": 1000,
+     "updatedAt": 1000,
+     "deleted": false,
+     "gotAt": 1000
+    },
+    {
+     "profile": "p",
+     "id": "k2",
+     "thread": "c1",
+     "text": "Hi back",
+     "name": "Jess",
+     "mine": false,
+     "via": "L1",
+     "at": 2000,
+     "updatedAt": 2000,
+     "deleted": false,
+     "gotAt": 2100
+    },
+    {
+     "profile": "p",
+     "id": "k3",
+     "thread": "c1",
+     "text": "",
+     "name": "Me",
+     "mine": true,
+     "via": "",
+     "at": 1500,
+     "updatedAt": 1600,
+     "deleted": true,
+     "gotAt": 1500
+    },
+    {
+     "profile": "p",
+     "id": "k4",
+     "thread": "L1/x",
+     "text": "On hers",
+     "name": "Me",
+     "mine": true,
+     "via": "",
+     "at": 3000,
+     "updatedAt": 3000,
+     "deleted": false,
+     "gotAt": 3000
+    },
+    {
+     "profile": "p",
+     "id": "n3",
+     "thread": "c1",
+     "text": "Café ☕ 👍🏽",
+     "name": "Gary",
+     "mine": true,
+     "via": "",
+     "at": 5001,
+     "updatedAt": 5001,
+     "deleted": false,
+     "gotAt": 5001
+    },
+    {
+     "profile": "q",
+     "id": "k5",
+     "thread": "c1",
+     "text": "Another profile's",
+     "name": "Me",
+     "mine": true,
+     "via": "",
+     "at": 500,
+     "updatedAt": 500,
+     "deleted": false,
+     "gotAt": 500
+    }
+   ],
+   "effectsAfter": []
+  },
+  {
+   "about": "editing yours: the change is always later",
+   "comments": [
+    {
+     "profile": "p",
+     "id": "k1",
+     "thread": "c1",
+     "text": "Hello",
+     "name": "Me",
+     "mine": true,
+     "via": "",
+     "at": 1000,
+     "updatedAt": 1000,
+     "deleted": false,
+     "gotAt": 1000
+    },
+    {
+     "profile": "p",
+     "id": "k2",
+     "thread": "c1",
+     "text": "Hi back",
+     "name": "Jess",
+     "mine": false,
+     "via": "L1",
+     "at": 2000,
+     "updatedAt": 2000,
+     "deleted": false,
+     "gotAt": 2100
+    },
+    {
+     "profile": "p",
+     "id": "k3",
+     "thread": "c1",
+     "text": "",
+     "name": "Me",
+     "mine": true,
+     "via": "",
+     "at": 1500,
+     "updatedAt": 1600,
+     "deleted": true,
+     "gotAt": 1500
+    },
+    {
+     "profile": "p",
+     "id": "k4",
+     "thread": "L1/x",
+     "text": "On hers",
+     "name": "Me",
+     "mine": true,
+     "via": "",
+     "at": 3000,
+     "updatedAt": 3000,
+     "deleted": false,
+     "gotAt": 3000
+    },
+    {
+     "profile": "q",
+     "id": "k5",
+     "thread": "c1",
+     "text": "Another profile's",
+     "name": "Me",
+     "mine": true,
+     "via": "",
+     "at": 500,
+     "updatedAt": 500,
+     "deleted": false,
+     "gotAt": 500
+    }
+   ],
+   "effects": [],
+   "request": {
+    "call": "comments.edit",
+    "args": {
+     "profile": "p",
+     "id": "k1",
+     "text": "Hello there ",
+     "now": 900
+    }
+   },
+   "answer": true,
+   "commentsAfter": [
+    {
+     "profile": "p",
+     "id": "k1",
+     "thread": "c1",
+     "text": "Hello there",
+     "name": "Me",
+     "mine": true,
+     "via": "",
+     "at": 1000,
+     "updatedAt": 1001,
+     "deleted": false,
+     "gotAt": 1000
+    },
+    {
+     "profile": "p",
+     "id": "k2",
+     "thread": "c1",
+     "text": "Hi back",
+     "name": "Jess",
+     "mine": false,
+     "via": "L1",
+     "at": 2000,
+     "updatedAt": 2000,
+     "deleted": false,
+     "gotAt": 2100
+    },
+    {
+     "profile": "p",
+     "id": "k3",
+     "thread": "c1",
+     "text": "",
+     "name": "Me",
+     "mine": true,
+     "via": "",
+     "at": 1500,
+     "updatedAt": 1600,
+     "deleted": true,
+     "gotAt": 1500
+    },
+    {
+     "profile": "p",
+     "id": "k4",
+     "thread": "L1/x",
+     "text": "On hers",
+     "name": "Me",
+     "mine": true,
+     "via": "",
+     "at": 3000,
+     "updatedAt": 3000,
+     "deleted": false,
+     "gotAt": 3000
+    },
+    {
+     "profile": "q",
+     "id": "k5",
+     "thread": "c1",
+     "text": "Another profile's",
+     "name": "Me",
+     "mine": true,
+     "via": "",
+     "at": 500,
+     "updatedAt": 500,
+     "deleted": false,
+     "gotAt": 500
+    }
+   ],
+   "effectsAfter": []
+  },
+  {
+   "about": "editing someone else's: no",
+   "comments": [
+    {
+     "profile": "p",
+     "id": "k1",
+     "thread": "c1",
+     "text": "Hello",
+     "name": "Me",
+     "mine": true,
+     "via": "",
+     "at": 1000,
+     "updatedAt": 1000,
+     "deleted": false,
+     "gotAt": 1000
+    },
+    {
+     "profile": "p",
+     "id": "k2",
+     "thread": "c1",
+     "text": "Hi back",
+     "name": "Jess",
+     "mine": false,
+     "via": "L1",
+     "at": 2000,
+     "updatedAt": 2000,
+     "deleted": false,
+     "gotAt": 2100
+    },
+    {
+     "profile": "p",
+     "id": "k3",
+     "thread": "c1",
+     "text": "",
+     "name": "Me",
+     "mine": true,
+     "via": "",
+     "at": 1500,
+     "updatedAt": 1600,
+     "deleted": true,
+     "gotAt": 1500
+    },
+    {
+     "profile": "p",
+     "id": "k4",
+     "thread": "L1/x",
+     "text": "On hers",
+     "name": "Me",
+     "mine": true,
+     "via": "",
+     "at": 3000,
+     "updatedAt": 3000,
+     "deleted": false,
+     "gotAt": 3000
+    },
+    {
+     "profile": "q",
+     "id": "k5",
+     "thread": "c1",
+     "text": "Another profile's",
+     "name": "Me",
+     "mine": true,
+     "via": "",
+     "at": 500,
+     "updatedAt": 500,
+     "deleted": false,
+     "gotAt": 500
+    }
+   ],
+   "effects": [],
+   "request": {
+    "call": "comments.edit",
+    "args": {
+     "profile": "p",
+     "id": "k2",
+     "text": "Mine now",
+     "now": 9000
+    }
+   },
+   "answer": false,
+   "commentsAfter": [
+    {
+     "profile": "p",
+     "id": "k1",
+     "thread": "c1",
+     "text": "Hello",
+     "name": "Me",
+     "mine": true,
+     "via": "",
+     "at": 1000,
+     "updatedAt": 1000,
+     "deleted": false,
+     "gotAt": 1000
+    },
+    {
+     "profile": "p",
+     "id": "k2",
+     "thread": "c1",
+     "text": "Hi back",
+     "name": "Jess",
+     "mine": false,
+     "via": "L1",
+     "at": 2000,
+     "updatedAt": 2000,
+     "deleted": false,
+     "gotAt": 2100
+    },
+    {
+     "profile": "p",
+     "id": "k3",
+     "thread": "c1",
+     "text": "",
+     "name": "Me",
+     "mine": true,
+     "via": "",
+     "at": 1500,
+     "updatedAt": 1600,
+     "deleted": true,
+     "gotAt": 1500
+    },
+    {
+     "profile": "p",
+     "id": "k4",
+     "thread": "L1/x",
+     "text": "On hers",
+     "name": "Me",
+     "mine": true,
+     "via": "",
+     "at": 3000,
+     "updatedAt": 3000,
+     "deleted": false,
+     "gotAt": 3000
+    },
+    {
+     "profile": "q",
+     "id": "k5",
+     "thread": "c1",
+     "text": "Another profile's",
+     "name": "Me",
+     "mine": true,
+     "via": "",
+     "at": 500,
+     "updatedAt": 500,
+     "deleted": false,
+     "gotAt": 500
+    }
+   ],
+   "effectsAfter": []
+  },
+  {
+   "about": "editing to the same text: no",
+   "comments": [
+    {
+     "profile": "p",
+     "id": "k1",
+     "thread": "c1",
+     "text": "Hello",
+     "name": "Me",
+     "mine": true,
+     "via": "",
+     "at": 1000,
+     "updatedAt": 1000,
+     "deleted": false,
+     "gotAt": 1000
+    },
+    {
+     "profile": "p",
+     "id": "k2",
+     "thread": "c1",
+     "text": "Hi back",
+     "name": "Jess",
+     "mine": false,
+     "via": "L1",
+     "at": 2000,
+     "updatedAt": 2000,
+     "deleted": false,
+     "gotAt": 2100
+    },
+    {
+     "profile": "p",
+     "id": "k3",
+     "thread": "c1",
+     "text": "",
+     "name": "Me",
+     "mine": true,
+     "via": "",
+     "at": 1500,
+     "updatedAt": 1600,
+     "deleted": true,
+     "gotAt": 1500
+    },
+    {
+     "profile": "p",
+     "id": "k4",
+     "thread": "L1/x",
+     "text": "On hers",
+     "name": "Me",
+     "mine": true,
+     "via": "",
+     "at": 3000,
+     "updatedAt": 3000,
+     "deleted": false,
+     "gotAt": 3000
+    },
+    {
+     "profile": "q",
+     "id": "k5",
+     "thread": "c1",
+     "text": "Another profile's",
+     "name": "Me",
+     "mine": true,
+     "via": "",
+     "at": 500,
+     "updatedAt": 500,
+     "deleted": false,
+     "gotAt": 500
+    }
+   ],
+   "effects": [],
+   "request": {
+    "call": "comments.edit",
+    "args": {
+     "profile": "p",
+     "id": "k1",
+     "text": " Hello ",
+     "now": 9000
+    }
+   },
+   "answer": false,
+   "commentsAfter": [
+    {
+     "profile": "p",
+     "id": "k1",
+     "thread": "c1",
+     "text": "Hello",
+     "name": "Me",
+     "mine": true,
+     "via": "",
+     "at": 1000,
+     "updatedAt": 1000,
+     "deleted": false,
+     "gotAt": 1000
+    },
+    {
+     "profile": "p",
+     "id": "k2",
+     "thread": "c1",
+     "text": "Hi back",
+     "name": "Jess",
+     "mine": false,
+     "via": "L1",
+     "at": 2000,
+     "updatedAt": 2000,
+     "deleted": false,
+     "gotAt": 2100
+    },
+    {
+     "profile": "p",
+     "id": "k3",
+     "thread": "c1",
+     "text": "",
+     "name": "Me",
+     "mine": true,
+     "via": "",
+     "at": 1500,
+     "updatedAt": 1600,
+     "deleted": true,
+     "gotAt": 1500
+    },
+    {
+     "profile": "p",
+     "id": "k4",
+     "thread": "L1/x",
+     "text": "On hers",
+     "name": "Me",
+     "mine": true,
+     "via": "",
+     "at": 3000,
+     "updatedAt": 3000,
+     "deleted": false,
+     "gotAt": 3000
+    },
+    {
+     "profile": "q",
+     "id": "k5",
+     "thread": "c1",
+     "text": "Another profile's",
+     "name": "Me",
+     "mine": true,
+     "via": "",
+     "at": 500,
+     "updatedAt": 500,
+     "deleted": false,
+     "gotAt": 500
+    }
+   ],
+   "effectsAfter": []
+  },
+  {
+   "about": "editing to nothing: no",
+   "comments": [
+    {
+     "profile": "p",
+     "id": "k1",
+     "thread": "c1",
+     "text": "Hello",
+     "name": "Me",
+     "mine": true,
+     "via": "",
+     "at": 1000,
+     "updatedAt": 1000,
+     "deleted": false,
+     "gotAt": 1000
+    },
+    {
+     "profile": "p",
+     "id": "k2",
+     "thread": "c1",
+     "text": "Hi back",
+     "name": "Jess",
+     "mine": false,
+     "via": "L1",
+     "at": 2000,
+     "updatedAt": 2000,
+     "deleted": false,
+     "gotAt": 2100
+    },
+    {
+     "profile": "p",
+     "id": "k3",
+     "thread": "c1",
+     "text": "",
+     "name": "Me",
+     "mine": true,
+     "via": "",
+     "at": 1500,
+     "updatedAt": 1600,
+     "deleted": true,
+     "gotAt": 1500
+    },
+    {
+     "profile": "p",
+     "id": "k4",
+     "thread": "L1/x",
+     "text": "On hers",
+     "name": "Me",
+     "mine": true,
+     "via": "",
+     "at": 3000,
+     "updatedAt": 3000,
+     "deleted": false,
+     "gotAt": 3000
+    },
+    {
+     "profile": "q",
+     "id": "k5",
+     "thread": "c1",
+     "text": "Another profile's",
+     "name": "Me",
+     "mine": true,
+     "via": "",
+     "at": 500,
+     "updatedAt": 500,
+     "deleted": false,
+     "gotAt": 500
+    }
+   ],
+   "effects": [],
+   "request": {
+    "call": "comments.edit",
+    "args": {
+     "profile": "p",
+     "id": "k1",
+     "text": "  ",
+     "now": 9000
+    }
+   },
+   "answer": false,
+   "commentsAfter": [
+    {
+     "profile": "p",
+     "id": "k1",
+     "thread": "c1",
+     "text": "Hello",
+     "name": "Me",
+     "mine": true,
+     "via": "",
+     "at": 1000,
+     "updatedAt": 1000,
+     "deleted": false,
+     "gotAt": 1000
+    },
+    {
+     "profile": "p",
+     "id": "k2",
+     "thread": "c1",
+     "text": "Hi back",
+     "name": "Jess",
+     "mine": false,
+     "via": "L1",
+     "at": 2000,
+     "updatedAt": 2000,
+     "deleted": false,
+     "gotAt": 2100
+    },
+    {
+     "profile": "p",
+     "id": "k3",
+     "thread": "c1",
+     "text": "",
+     "name": "Me",
+     "mine": true,
+     "via": "",
+     "at": 1500,
+     "updatedAt": 1600,
+     "deleted": true,
+     "gotAt": 1500
+    },
+    {
+     "profile": "p",
+     "id": "k4",
+     "thread": "L1/x",
+     "text": "On hers",
+     "name": "Me",
+     "mine": true,
+     "via": "",
+     "at": 3000,
+     "updatedAt": 3000,
+     "deleted": false,
+     "gotAt": 3000
+    },
+    {
+     "profile": "q",
+     "id": "k5",
+     "thread": "c1",
+     "text": "Another profile's",
+     "name": "Me",
+     "mine": true,
+     "via": "",
+     "at": 500,
+     "updatedAt": 500,
+     "deleted": false,
+     "gotAt": 500
+    }
+   ],
+   "effectsAfter": []
+  },
+  {
+   "about": "editing a deleted one: no",
+   "comments": [
+    {
+     "profile": "p",
+     "id": "k1",
+     "thread": "c1",
+     "text": "Hello",
+     "name": "Me",
+     "mine": true,
+     "via": "",
+     "at": 1000,
+     "updatedAt": 1000,
+     "deleted": false,
+     "gotAt": 1000
+    },
+    {
+     "profile": "p",
+     "id": "k2",
+     "thread": "c1",
+     "text": "Hi back",
+     "name": "Jess",
+     "mine": false,
+     "via": "L1",
+     "at": 2000,
+     "updatedAt": 2000,
+     "deleted": false,
+     "gotAt": 2100
+    },
+    {
+     "profile": "p",
+     "id": "k3",
+     "thread": "c1",
+     "text": "",
+     "name": "Me",
+     "mine": true,
+     "via": "",
+     "at": 1500,
+     "updatedAt": 1600,
+     "deleted": true,
+     "gotAt": 1500
+    },
+    {
+     "profile": "p",
+     "id": "k4",
+     "thread": "L1/x",
+     "text": "On hers",
+     "name": "Me",
+     "mine": true,
+     "via": "",
+     "at": 3000,
+     "updatedAt": 3000,
+     "deleted": false,
+     "gotAt": 3000
+    },
+    {
+     "profile": "q",
+     "id": "k5",
+     "thread": "c1",
+     "text": "Another profile's",
+     "name": "Me",
+     "mine": true,
+     "via": "",
+     "at": 500,
+     "updatedAt": 500,
+     "deleted": false,
+     "gotAt": 500
+    }
+   ],
+   "effects": [],
+   "request": {
+    "call": "comments.edit",
+    "args": {
+     "profile": "p",
+     "id": "k3",
+     "text": "Back",
+     "now": 9000
+    }
+   },
+   "answer": false,
+   "commentsAfter": [
+    {
+     "profile": "p",
+     "id": "k1",
+     "thread": "c1",
+     "text": "Hello",
+     "name": "Me",
+     "mine": true,
+     "via": "",
+     "at": 1000,
+     "updatedAt": 1000,
+     "deleted": false,
+     "gotAt": 1000
+    },
+    {
+     "profile": "p",
+     "id": "k2",
+     "thread": "c1",
+     "text": "Hi back",
+     "name": "Jess",
+     "mine": false,
+     "via": "L1",
+     "at": 2000,
+     "updatedAt": 2000,
+     "deleted": false,
+     "gotAt": 2100
+    },
+    {
+     "profile": "p",
+     "id": "k3",
+     "thread": "c1",
+     "text": "",
+     "name": "Me",
+     "mine": true,
+     "via": "",
+     "at": 1500,
+     "updatedAt": 1600,
+     "deleted": true,
+     "gotAt": 1500
+    },
+    {
+     "profile": "p",
+     "id": "k4",
+     "thread": "L1/x",
+     "text": "On hers",
+     "name": "Me",
+     "mine": true,
+     "via": "",
+     "at": 3000,
+     "updatedAt": 3000,
+     "deleted": false,
+     "gotAt": 3000
+    },
+    {
+     "profile": "q",
+     "id": "k5",
+     "thread": "c1",
+     "text": "Another profile's",
+     "name": "Me",
+     "mine": true,
+     "via": "",
+     "at": 500,
+     "updatedAt": 500,
+     "deleted": false,
+     "gotAt": 500
+    }
+   ],
+   "effectsAfter": []
+  },
+  {
+   "about": "deleting yours leaves a blank tombstone",
+   "comments": [
+    {
+     "profile": "p",
+     "id": "k1",
+     "thread": "c1",
+     "text": "Hello",
+     "name": "Me",
+     "mine": true,
+     "via": "",
+     "at": 1000,
+     "updatedAt": 1000,
+     "deleted": false,
+     "gotAt": 1000
+    },
+    {
+     "profile": "p",
+     "id": "k2",
+     "thread": "c1",
+     "text": "Hi back",
+     "name": "Jess",
+     "mine": false,
+     "via": "L1",
+     "at": 2000,
+     "updatedAt": 2000,
+     "deleted": false,
+     "gotAt": 2100
+    },
+    {
+     "profile": "p",
+     "id": "k3",
+     "thread": "c1",
+     "text": "",
+     "name": "Me",
+     "mine": true,
+     "via": "",
+     "at": 1500,
+     "updatedAt": 1600,
+     "deleted": true,
+     "gotAt": 1500
+    },
+    {
+     "profile": "p",
+     "id": "k4",
+     "thread": "L1/x",
+     "text": "On hers",
+     "name": "Me",
+     "mine": true,
+     "via": "",
+     "at": 3000,
+     "updatedAt": 3000,
+     "deleted": false,
+     "gotAt": 3000
+    },
+    {
+     "profile": "q",
+     "id": "k5",
+     "thread": "c1",
+     "text": "Another profile's",
+     "name": "Me",
+     "mine": true,
+     "via": "",
+     "at": 500,
+     "updatedAt": 500,
+     "deleted": false,
+     "gotAt": 500
+    }
+   ],
+   "effects": [],
+   "request": {
+    "call": "comments.delete",
+    "args": {
+     "profile": "p",
+     "id": "k1",
+     "now": 7000
+    }
+   },
+   "answer": true,
+   "commentsAfter": [
+    {
+     "profile": "p",
+     "id": "k1",
+     "thread": "c1",
+     "text": "",
+     "name": "Me",
+     "mine": true,
+     "via": "",
+     "at": 1000,
+     "updatedAt": 7000,
+     "deleted": true,
+     "gotAt": 1000
+    },
+    {
+     "profile": "p",
+     "id": "k2",
+     "thread": "c1",
+     "text": "Hi back",
+     "name": "Jess",
+     "mine": false,
+     "via": "L1",
+     "at": 2000,
+     "updatedAt": 2000,
+     "deleted": false,
+     "gotAt": 2100
+    },
+    {
+     "profile": "p",
+     "id": "k3",
+     "thread": "c1",
+     "text": "",
+     "name": "Me",
+     "mine": true,
+     "via": "",
+     "at": 1500,
+     "updatedAt": 1600,
+     "deleted": true,
+     "gotAt": 1500
+    },
+    {
+     "profile": "p",
+     "id": "k4",
+     "thread": "L1/x",
+     "text": "On hers",
+     "name": "Me",
+     "mine": true,
+     "via": "",
+     "at": 3000,
+     "updatedAt": 3000,
+     "deleted": false,
+     "gotAt": 3000
+    },
+    {
+     "profile": "q",
+     "id": "k5",
+     "thread": "c1",
+     "text": "Another profile's",
+     "name": "Me",
+     "mine": true,
+     "via": "",
+     "at": 500,
+     "updatedAt": 500,
+     "deleted": false,
+     "gotAt": 500
+    }
+   ],
+   "effectsAfter": []
+  },
+  {
+   "about": "deleting someone else's: no",
+   "comments": [
+    {
+     "profile": "p",
+     "id": "k1",
+     "thread": "c1",
+     "text": "Hello",
+     "name": "Me",
+     "mine": true,
+     "via": "",
+     "at": 1000,
+     "updatedAt": 1000,
+     "deleted": false,
+     "gotAt": 1000
+    },
+    {
+     "profile": "p",
+     "id": "k2",
+     "thread": "c1",
+     "text": "Hi back",
+     "name": "Jess",
+     "mine": false,
+     "via": "L1",
+     "at": 2000,
+     "updatedAt": 2000,
+     "deleted": false,
+     "gotAt": 2100
+    },
+    {
+     "profile": "p",
+     "id": "k3",
+     "thread": "c1",
+     "text": "",
+     "name": "Me",
+     "mine": true,
+     "via": "",
+     "at": 1500,
+     "updatedAt": 1600,
+     "deleted": true,
+     "gotAt": 1500
+    },
+    {
+     "profile": "p",
+     "id": "k4",
+     "thread": "L1/x",
+     "text": "On hers",
+     "name": "Me",
+     "mine": true,
+     "via": "",
+     "at": 3000,
+     "updatedAt": 3000,
+     "deleted": false,
+     "gotAt": 3000
+    },
+    {
+     "profile": "q",
+     "id": "k5",
+     "thread": "c1",
+     "text": "Another profile's",
+     "name": "Me",
+     "mine": true,
+     "via": "",
+     "at": 500,
+     "updatedAt": 500,
+     "deleted": false,
+     "gotAt": 500
+    }
+   ],
+   "effects": [],
+   "request": {
+    "call": "comments.delete",
+    "args": {
+     "profile": "p",
+     "id": "k2",
+     "now": 7000
+    }
+   },
+   "answer": false,
+   "commentsAfter": [
+    {
+     "profile": "p",
+     "id": "k1",
+     "thread": "c1",
+     "text": "Hello",
+     "name": "Me",
+     "mine": true,
+     "via": "",
+     "at": 1000,
+     "updatedAt": 1000,
+     "deleted": false,
+     "gotAt": 1000
+    },
+    {
+     "profile": "p",
+     "id": "k2",
+     "thread": "c1",
+     "text": "Hi back",
+     "name": "Jess",
+     "mine": false,
+     "via": "L1",
+     "at": 2000,
+     "updatedAt": 2000,
+     "deleted": false,
+     "gotAt": 2100
+    },
+    {
+     "profile": "p",
+     "id": "k3",
+     "thread": "c1",
+     "text": "",
+     "name": "Me",
+     "mine": true,
+     "via": "",
+     "at": 1500,
+     "updatedAt": 1600,
+     "deleted": true,
+     "gotAt": 1500
+    },
+    {
+     "profile": "p",
+     "id": "k4",
+     "thread": "L1/x",
+     "text": "On hers",
+     "name": "Me",
+     "mine": true,
+     "via": "",
+     "at": 3000,
+     "updatedAt": 3000,
+     "deleted": false,
+     "gotAt": 3000
+    },
+    {
+     "profile": "q",
+     "id": "k5",
+     "thread": "c1",
+     "text": "Another profile's",
+     "name": "Me",
+     "mine": true,
+     "via": "",
+     "at": 500,
+     "updatedAt": 500,
+     "deleted": false,
+     "gotAt": 500
+    }
+   ],
+   "effectsAfter": []
+  },
+  {
+   "about": "deleting one already deleted: no",
+   "comments": [
+    {
+     "profile": "p",
+     "id": "k1",
+     "thread": "c1",
+     "text": "Hello",
+     "name": "Me",
+     "mine": true,
+     "via": "",
+     "at": 1000,
+     "updatedAt": 1000,
+     "deleted": false,
+     "gotAt": 1000
+    },
+    {
+     "profile": "p",
+     "id": "k2",
+     "thread": "c1",
+     "text": "Hi back",
+     "name": "Jess",
+     "mine": false,
+     "via": "L1",
+     "at": 2000,
+     "updatedAt": 2000,
+     "deleted": false,
+     "gotAt": 2100
+    },
+    {
+     "profile": "p",
+     "id": "k3",
+     "thread": "c1",
+     "text": "",
+     "name": "Me",
+     "mine": true,
+     "via": "",
+     "at": 1500,
+     "updatedAt": 1600,
+     "deleted": true,
+     "gotAt": 1500
+    },
+    {
+     "profile": "p",
+     "id": "k4",
+     "thread": "L1/x",
+     "text": "On hers",
+     "name": "Me",
+     "mine": true,
+     "via": "",
+     "at": 3000,
+     "updatedAt": 3000,
+     "deleted": false,
+     "gotAt": 3000
+    },
+    {
+     "profile": "q",
+     "id": "k5",
+     "thread": "c1",
+     "text": "Another profile's",
+     "name": "Me",
+     "mine": true,
+     "via": "",
+     "at": 500,
+     "updatedAt": 500,
+     "deleted": false,
+     "gotAt": 500
+    }
+   ],
+   "effects": [],
+   "request": {
+    "call": "comments.delete",
+    "args": {
+     "profile": "p",
+     "id": "k3",
+     "now": 7000
+    }
+   },
+   "answer": false,
+   "commentsAfter": [
+    {
+     "profile": "p",
+     "id": "k1",
+     "thread": "c1",
+     "text": "Hello",
+     "name": "Me",
+     "mine": true,
+     "via": "",
+     "at": 1000,
+     "updatedAt": 1000,
+     "deleted": false,
+     "gotAt": 1000
+    },
+    {
+     "profile": "p",
+     "id": "k2",
+     "thread": "c1",
+     "text": "Hi back",
+     "name": "Jess",
+     "mine": false,
+     "via": "L1",
+     "at": 2000,
+     "updatedAt": 2000,
+     "deleted": false,
+     "gotAt": 2100
+    },
+    {
+     "profile": "p",
+     "id": "k3",
+     "thread": "c1",
+     "text": "",
+     "name": "Me",
+     "mine": true,
+     "via": "",
+     "at": 1500,
+     "updatedAt": 1600,
+     "deleted": true,
+     "gotAt": 1500
+    },
+    {
+     "profile": "p",
+     "id": "k4",
+     "thread": "L1/x",
+     "text": "On hers",
+     "name": "Me",
+     "mine": true,
+     "via": "",
+     "at": 3000,
+     "updatedAt": 3000,
+     "deleted": false,
+     "gotAt": 3000
+    },
+    {
+     "profile": "q",
+     "id": "k5",
+     "thread": "c1",
+     "text": "Another profile's",
+     "name": "Me",
+     "mine": true,
+     "via": "",
+     "at": 500,
+     "updatedAt": 500,
+     "deleted": false,
+     "gotAt": 500
+    }
+   ],
+   "effectsAfter": []
+  },
+  {
+   "about": "restoring a copy: new ids by position, blanks skipped, defaults",
+   "comments": [
+    {
+     "profile": "p",
+     "id": "k1",
+     "thread": "c1",
+     "text": "Hello",
+     "name": "Me",
+     "mine": true,
+     "via": "",
+     "at": 1000,
+     "updatedAt": 1000,
+     "deleted": false,
+     "gotAt": 1000
+    },
+    {
+     "profile": "p",
+     "id": "k2",
+     "thread": "c1",
+     "text": "Hi back",
+     "name": "Jess",
+     "mine": false,
+     "via": "L1",
+     "at": 2000,
+     "updatedAt": 2000,
+     "deleted": false,
+     "gotAt": 2100
+    },
+    {
+     "profile": "p",
+     "id": "k3",
+     "thread": "c1",
+     "text": "",
+     "name": "Me",
+     "mine": true,
+     "via": "",
+     "at": 1500,
+     "updatedAt": 1600,
+     "deleted": true,
+     "gotAt": 1500
+    },
+    {
+     "profile": "p",
+     "id": "k4",
+     "thread": "L1/x",
+     "text": "On hers",
+     "name": "Me",
+     "mine": true,
+     "via": "",
+     "at": 3000,
+     "updatedAt": 3000,
+     "deleted": false,
+     "gotAt": 3000
+    },
+    {
+     "profile": "q",
+     "id": "k5",
+     "thread": "c1",
+     "text": "Another profile's",
+     "name": "Me",
+     "mine": true,
+     "via": "",
+     "at": 500,
+     "updatedAt": 500,
+     "deleted": false,
+     "gotAt": 500
+    }
+   ],
+   "effects": [],
+   "request": {
+    "call": "comments.restore",
+    "args": {
+     "profile": "p",
+     "thread": "c9",
+     "keepIds": false,
+     "newIds": [
+      "a",
+      "b",
+      "c",
+      "d",
+      "e",
+      "f"
+     ],
+     "now": 9000,
+     "list": [
+      {
+       "id": "f1",
+       "text": "  A ",
+       "name": "Me",
+       "mine": true,
+       "at": 10,
+       "updatedAt": 12
+      },
+      {
+       "id": "",
+       "text": "no id"
+      },
+      {
+       "id": "f3",
+       "text": "   "
+      },
+      "not an object",
+      {
+       "id": "f5",
+       "text": "B",
+       "name": "NNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNN",
+       "via": "L2"
+      },
+      {
+       "id": "f6",
+       "text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "at": "77"
+      }
+     ]
+    }
+   },
+   "answer": 3,
+   "commentsAfter": [
+    {
+     "profile": "p",
+     "id": "a",
+     "thread": "c9",
+     "text": "A",
+     "name": "Me",
+     "mine": true,
+     "via": "",
+     "at": 10,
+     "updatedAt": 12,
+     "deleted": false,
+     "gotAt": 10
+    },
+    {
+     "profile": "p",
+     "id": "e",
+     "thread": "c9",
+     "text": "B",
+     "name": "NNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNN",
+     "mine": false,
+     "via": "L2",
+     "at": 9000,
+     "updatedAt": 9000,
+     "deleted": false,
+     "gotAt": 9000
+    },
+    {
+     "profile": "p",
+     "id": "f",
+     "thread": "c9",
+     "text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+     "name": "",
+     "mine": false,
+     "via": "",
+     "at": 77,
+     "updatedAt": 77,
+     "deleted": false,
+     "gotAt": 77
+    },
+    {
+     "profile": "p",
+     "id": "k1",
+     "thread": "c1",
+     "text": "Hello",
+     "name": "Me",
+     "mine": true,
+     "via": "",
+     "at": 1000,
+     "updatedAt": 1000,
+     "deleted": false,
+     "gotAt": 1000
+    },
+    {
+     "profile": "p",
+     "id": "k2",
+     "thread": "c1",
+     "text": "Hi back",
+     "name": "Jess",
+     "mine": false,
+     "via": "L1",
+     "at": 2000,
+     "updatedAt": 2000,
+     "deleted": false,
+     "gotAt": 2100
+    },
+    {
+     "profile": "p",
+     "id": "k3",
+     "thread": "c1",
+     "text": "",
+     "name": "Me",
+     "mine": true,
+     "via": "",
+     "at": 1500,
+     "updatedAt": 1600,
+     "deleted": true,
+     "gotAt": 1500
+    },
+    {
+     "profile": "p",
+     "id": "k4",
+     "thread": "L1/x",
+     "text": "On hers",
+     "name": "Me",
+     "mine": true,
+     "via": "",
+     "at": 3000,
+     "updatedAt": 3000,
+     "deleted": false,
+     "gotAt": 3000
+    },
+    {
+     "profile": "q",
+     "id": "k5",
+     "thread": "c1",
+     "text": "Another profile's",
+     "name": "Me",
+     "mine": true,
+     "via": "",
+     "at": 500,
+     "updatedAt": 500,
+     "deleted": false,
+     "gotAt": 500
+    }
+   ],
+   "effectsAfter": []
+  },
+  {
+   "about": "restoring onto the same thread: only newer ones, on that thread",
+   "comments": [
+    {
+     "profile": "p",
+     "id": "k1",
+     "thread": "c1",
+     "text": "Hello",
+     "name": "Me",
+     "mine": true,
+     "via": "",
+     "at": 1000,
+     "updatedAt": 1000,
+     "deleted": false,
+     "gotAt": 1000
+    },
+    {
+     "profile": "p",
+     "id": "k2",
+     "thread": "c1",
+     "text": "Hi back",
+     "name": "Jess",
+     "mine": false,
+     "via": "L1",
+     "at": 2000,
+     "updatedAt": 2000,
+     "deleted": false,
+     "gotAt": 2100
+    },
+    {
+     "profile": "p",
+     "id": "k3",
+     "thread": "c1",
+     "text": "",
+     "name": "Me",
+     "mine": true,
+     "via": "",
+     "at": 1500,
+     "updatedAt": 1600,
+     "deleted": true,
+     "gotAt": 1500
+    },
+    {
+     "profile": "p",
+     "id": "k4",
+     "thread": "L1/x",
+     "text": "On hers",
+     "name": "Me",
+     "mine": true,
+     "via": "",
+     "at": 3000,
+     "updatedAt": 3000,
+     "deleted": false,
+     "gotAt": 3000
+    },
+    {
+     "profile": "q",
+     "id": "k5",
+     "thread": "c1",
+     "text": "Another profile's",
+     "name": "Me",
+     "mine": true,
+     "via": "",
+     "at": 500,
+     "updatedAt": 500,
+     "deleted": false,
+     "gotAt": 500
+    }
+   ],
+   "effects": [],
+   "request": {
+    "call": "comments.restore",
+    "args": {
+     "profile": "p",
+     "thread": "c1",
+     "keepIds": true,
+     "newIds": [],
+     "now": 9000,
+     "list": [
+      {
+       "id": "k2",
+       "text": "Edited",
+       "name": "Jess",
+       "mine": false,
+       "via": "L1",
+       "at": 2000,
+       "updatedAt": 2500
+      },
+      {
+       "id": "k1",
+       "text": "Older",
+       "at": 1000,
+       "updatedAt": 900
+      },
+      {
+       "id": "k1x",
+       "text": "New here",
+       "at": 1200
+      },
+      {
+       "id": "k4",
+       "text": "On another thread",
+       "updatedAt": 99999
+      }
+     ]
+    }
+   },
+   "answer": 2,
+   "commentsAfter": [
+    {
+     "profile": "p",
+     "id": "k1",
+     "thread": "c1",
+     "text": "Hello",
+     "name": "Me",
+     "mine": true,
+     "via": "",
+     "at": 1000,
+     "updatedAt": 1000,
+     "deleted": false,
+     "gotAt": 1000
+    },
+    {
+     "profile": "p",
+     "id": "k1x",
+     "thread": "c1",
+     "text": "New here",
+     "name": "",
+     "mine": false,
+     "via": "",
+     "at": 1200,
+     "updatedAt": 1200,
+     "deleted": false,
+     "gotAt": 1200
+    },
+    {
+     "profile": "p",
+     "id": "k2",
+     "thread": "c1",
+     "text": "Edited",
+     "name": "Jess",
+     "mine": false,
+     "via": "L1",
+     "at": 2000,
+     "updatedAt": 2500,
+     "deleted": false,
+     "gotAt": 2100
+    },
+    {
+     "profile": "p",
+     "id": "k3",
+     "thread": "c1",
+     "text": "",
+     "name": "Me",
+     "mine": true,
+     "via": "",
+     "at": 1500,
+     "updatedAt": 1600,
+     "deleted": true,
+     "gotAt": 1500
+    },
+    {
+     "profile": "p",
+     "id": "k4",
+     "thread": "L1/x",
+     "text": "On hers",
+     "name": "Me",
+     "mine": true,
+     "via": "",
+     "at": 3000,
+     "updatedAt": 3000,
+     "deleted": false,
+     "gotAt": 3000
+    },
+    {
+     "profile": "q",
+     "id": "k5",
+     "thread": "c1",
+     "text": "Another profile's",
+     "name": "Me",
+     "mine": true,
+     "via": "",
+     "at": 500,
+     "updatedAt": 500,
+     "deleted": false,
+     "gotAt": 500
+    }
+   ],
+   "effectsAfter": []
+  },
+  {
+   "about": "your devices: the later change wins, someone else's new ones are news",
+   "comments": [
+    {
+     "profile": "p",
+     "id": "k1",
+     "thread": "c1",
+     "text": "Hello",
+     "name": "Me",
+     "mine": true,
+     "via": "",
+     "at": 1000,
+     "updatedAt": 1000,
+     "deleted": false,
+     "gotAt": 1000
+    },
+    {
+     "profile": "p",
+     "id": "k2",
+     "thread": "c1",
+     "text": "Hi back",
+     "name": "Jess",
+     "mine": false,
+     "via": "L1",
+     "at": 2000,
+     "updatedAt": 2000,
+     "deleted": false,
+     "gotAt": 2100
+    },
+    {
+     "profile": "p",
+     "id": "k3",
+     "thread": "c1",
+     "text": "",
+     "name": "Me",
+     "mine": true,
+     "via": "",
+     "at": 1500,
+     "updatedAt": 1600,
+     "deleted": true,
+     "gotAt": 1500
+    },
+    {
+     "profile": "p",
+     "id": "k4",
+     "thread": "L1/x",
+     "text": "On hers",
+     "name": "Me",
+     "mine": true,
+     "via": "",
+     "at": 3000,
+     "updatedAt": 3000,
+     "deleted": false,
+     "gotAt": 3000
+    },
+    {
+     "profile": "q",
+     "id": "k5",
+     "thread": "c1",
+     "text": "Another profile's",
+     "name": "Me",
+     "mine": true,
+     "via": "",
+     "at": 500,
+     "updatedAt": 500,
+     "deleted": false,
+     "gotAt": 500
+    }
+   ],
+   "effects": [],
+   "request": {
+    "call": "comments.takeDeviceItems",
+    "args": {
+     "profile": "p",
+     "gone": [
+      "gone1"
+     ],
+     "now": 8000,
+     "items": [
+      [
+       "k:z1",
+       "{\"id\": \"z1\", \"thread\": \"c1\", \"text\": \"From Jess, via my tablet\", \"name\": \"Jess\", \"mine\": false, \"via\": \"L1\", \"at\": 4000, \"updatedAt\": 4000}"
+      ],
+      [
+       "k:k1",
+       "{\"id\": \"k1\", \"thread\": \"c1\", \"text\": \"Hello, edited\", \"name\": \"Me\", \"mine\": true, \"via\": \"\", \"at\": 1000, \"updatedAt\": 5000}"
+      ],
+      [
+       "k:k2",
+       "{\"id\": \"k2\", \"thread\": \"c1\", \"text\": \"Older\", \"name\": \"Jess\", \"mine\": false, \"via\": \"L1\", \"at\": 2000, \"updatedAt\": 1000}"
+      ],
+      [
+       "x:k9",
+       "{\"id\": \"k9\", \"thread\": \"c1\", \"text\": \"Not a comment item\"}"
+      ],
+      [
+       "k:bad",
+       "not json"
+      ],
+      [
+       "k:noid",
+       "{\"thread\": \"c1\", \"text\": \"No id\"}"
+      ],
+      [
+       "k:g1",
+       "{\"id\": \"g1\", \"thread\": \"gone1\", \"text\": \"On something deleted\", \"mine\": false, \"at\": 4000}"
+      ],
+      [
+       "k:z2",
+       "{\"id\": \"z2\", \"thread\": \"c3\", \"text\": \"\", \"name\": \"Jess\", \"mine\": false, \"deleted\": true, \"at\": 4000}"
+      ],
+      [
+       "k:z3",
+       "{\"id\": \"z3\", \"thread\": \"c1\", \"text\": \"Mine, from my tablet\", \"mine\": true, \"at\": 4100}"
+      ],
+      [
+       "k:z4",
+       "{\"id\": \"z4\", \"thread\": \"c3\", \"text\": \"Jess again\", \"name\": \"Jess\", \"mine\": false, \"at\": \"4200\"}"
+      ]
+     ]
+    }
+   },
+   "answer": {
+    "news": [
+     {
+      "id": "z1",
+      "thread": "c1",
+      "text": "From Jess, via my tablet",
+      "name": "Jess",
+      "mine": false,
+      "via": "L1",
+      "at": 4000,
+      "updatedAt": 4000,
+      "deleted": false,
+      "gotAt": 8000
+     },
+     {
+      "id": "z4",
+      "thread": "c3",
+      "text": "Jess again",
+      "name": "Jess",
+      "mine": false,
+      "via": "",
+      "at": 4200,
+      "updatedAt": 4200,
+      "deleted": false,
+      "gotAt": 8000
+     }
+    ],
+    "changed": true
+   },
+   "commentsAfter": [
+    {
+     "profile": "p",
+     "id": "k1",
+     "thread": "c1",
+     "text": "Hello, edited",
+     "name": "Me",
+     "mine": true,
+     "via": "",
+     "at": 1000,
+     "updatedAt": 5000,
+     "deleted": false,
+     "gotAt": 1000
+    },
+    {
+     "profile": "p",
+     "id": "k2",
+     "thread": "c1",
+     "text": "Hi back",
+     "name": "Jess",
+     "mine": false,
+     "via": "L1",
+     "at": 2000,
+     "updatedAt": 2000,
+     "deleted": false,
+     "gotAt": 2100
+    },
+    {
+     "profile": "p",
+     "id": "k3",
+     "thread": "c1",
+     "text": "",
+     "name": "Me",
+     "mine": true,
+     "via": "",
+     "at": 1500,
+     "updatedAt": 1600,
+     "deleted": true,
+     "gotAt": 1500
+    },
+    {
+     "profile": "p",
+     "id": "k4",
+     "thread": "L1/x",
+     "text": "On hers",
+     "name": "Me",
+     "mine": true,
+     "via": "",
+     "at": 3000,
+     "updatedAt": 3000,
+     "deleted": false,
+     "gotAt": 3000
+    },
+    {
+     "profile": "p",
+     "id": "z1",
+     "thread": "c1",
+     "text": "From Jess, via my tablet",
+     "name": "Jess",
+     "mine": false,
+     "via": "L1",
+     "at": 4000,
+     "updatedAt": 4000,
+     "deleted": false,
+     "gotAt": 8000
+    },
+    {
+     "profile": "p",
+     "id": "z2",
+     "thread": "c3",
+     "text": "",
+     "name": "Jess",
+     "mine": false,
+     "via": "",
+     "at": 4000,
+     "updatedAt": 4000,
+     "deleted": true,
+     "gotAt": 8000
+    },
+    {
+     "profile": "p",
+     "id": "z3",
+     "thread": "c1",
+     "text": "Mine, from my tablet",
+     "name": "",
+     "mine": true,
+     "via": "",
+     "at": 4100,
+     "updatedAt": 4100,
+     "deleted": false,
+     "gotAt": 8000
+    },
+    {
+     "profile": "p",
+     "id": "z4",
+     "thread": "c3",
+     "text": "Jess again",
+     "name": "Jess",
+     "mine": false,
+     "via": "",
+     "at": 4200,
+     "updatedAt": 4200,
+     "deleted": false,
+     "gotAt": 8000
+    },
+    {
+     "profile": "q",
+     "id": "k5",
+     "thread": "c1",
+     "text": "Another profile's",
+     "name": "Me",
+     "mine": true,
+     "via": "",
+     "at": 500,
+     "updatedAt": 500,
+     "deleted": false,
+     "gotAt": 500
+    }
+   ],
+   "effectsAfter": [
+    {
+     "profile": "p",
+     "kind": "notification",
+     "key": "comments:c1",
+     "seq": 1,
+     "payload": "{\"v\":1,\"thread\":\"c1\",\"ids\":[\"z1\"]}",
+     "createdAt": 8000,
+     "failures": 0
+    },
+    {
+     "profile": "p",
+     "kind": "notification",
+     "key": "comments:c3",
+     "seq": 1,
+     "payload": "{\"v\":1,\"thread\":\"c3\",\"ids\":[\"z4\"]}",
+     "createdAt": 8000,
+     "failures": 0
+    }
+   ]
+  },
+  {
+   "about": "your devices: news adds to a notification still waiting",
+   "comments": [
+    {
+     "profile": "p",
+     "id": "k1",
+     "thread": "c1",
+     "text": "Hello",
+     "name": "Me",
+     "mine": true,
+     "via": "",
+     "at": 1000,
+     "updatedAt": 1000,
+     "deleted": false,
+     "gotAt": 1000
+    },
+    {
+     "profile": "p",
+     "id": "k2",
+     "thread": "c1",
+     "text": "Hi back",
+     "name": "Jess",
+     "mine": false,
+     "via": "L1",
+     "at": 2000,
+     "updatedAt": 2000,
+     "deleted": false,
+     "gotAt": 2100
+    },
+    {
+     "profile": "p",
+     "id": "k3",
+     "thread": "c1",
+     "text": "",
+     "name": "Me",
+     "mine": true,
+     "via": "",
+     "at": 1500,
+     "updatedAt": 1600,
+     "deleted": true,
+     "gotAt": 1500
+    },
+    {
+     "profile": "p",
+     "id": "k4",
+     "thread": "L1/x",
+     "text": "On hers",
+     "name": "Me",
+     "mine": true,
+     "via": "",
+     "at": 3000,
+     "updatedAt": 3000,
+     "deleted": false,
+     "gotAt": 3000
+    },
+    {
+     "profile": "q",
+     "id": "k5",
+     "thread": "c1",
+     "text": "Another profile's",
+     "name": "Me",
+     "mine": true,
+     "via": "",
+     "at": 500,
+     "updatedAt": 500,
+     "deleted": false,
+     "gotAt": 500
+    }
+   ],
+   "effects": [
+    {
+     "profile": "p",
+     "kind": "notification",
+     "key": "comments:c1",
+     "seq": 3,
+     "payload": "{\"v\": 1, \"thread\": \"c1\", \"ids\": [\"k2\"]}",
+     "createdAt": 50,
+     "failures": 1
+    }
+   ],
+   "request": {
+    "call": "comments.takeDeviceItems",
+    "args": {
+     "profile": "p",
+     "gone": [],
+     "now": 8000,
+     "items": [
+      [
+       "k:z1",
+       "{\"id\": \"z1\", \"thread\": \"c1\", \"text\": \"One\", \"name\": \"Jess\", \"mine\": false, \"at\": 4000}"
+      ],
+      [
+       "k:z5",
+       "{\"id\": \"z5\", \"thread\": \"c1\", \"text\": \"Two\", \"name\": \"Jess\", \"mine\": false, \"at\": 4001}"
+      ],
+      [
+       "k:z6",
+       "{\"id\": \"k2\", \"thread\": \"c1\", \"text\": \"Again\", \"name\": \"Jess\", \"mine\": false, \"at\": 2000, \"updatedAt\": 2001}"
+      ]
+     ]
+    }
+   },
+   "answer": {
+    "news": [
+     {
+      "id": "z1",
+      "thread": "c1",
+      "text": "One",
+      "name": "Jess",
+      "mine": false,
+      "via": "",
+      "at": 4000,
+      "updatedAt": 4000,
+      "deleted": false,
+      "gotAt": 8000
+     },
+     {
+      "id": "z5",
+      "thread": "c1",
+      "text": "Two",
+      "name": "Jess",
+      "mine": false,
+      "via": "",
+      "at": 4001,
+      "updatedAt": 4001,
+      "deleted": false,
+      "gotAt": 8000
+     }
+    ],
+    "changed": true
+   },
+   "commentsAfter": [
+    {
+     "profile": "p",
+     "id": "k1",
+     "thread": "c1",
+     "text": "Hello",
+     "name": "Me",
+     "mine": true,
+     "via": "",
+     "at": 1000,
+     "updatedAt": 1000,
+     "deleted": false,
+     "gotAt": 1000
+    },
+    {
+     "profile": "p",
+     "id": "k2",
+     "thread": "c1",
+     "text": "Again",
+     "name": "Jess",
+     "mine": false,
+     "via": "",
+     "at": 2000,
+     "updatedAt": 2001,
+     "deleted": false,
+     "gotAt": 2100
+    },
+    {
+     "profile": "p",
+     "id": "k3",
+     "thread": "c1",
+     "text": "",
+     "name": "Me",
+     "mine": true,
+     "via": "",
+     "at": 1500,
+     "updatedAt": 1600,
+     "deleted": true,
+     "gotAt": 1500
+    },
+    {
+     "profile": "p",
+     "id": "k4",
+     "thread": "L1/x",
+     "text": "On hers",
+     "name": "Me",
+     "mine": true,
+     "via": "",
+     "at": 3000,
+     "updatedAt": 3000,
+     "deleted": false,
+     "gotAt": 3000
+    },
+    {
+     "profile": "p",
+     "id": "z1",
+     "thread": "c1",
+     "text": "One",
+     "name": "Jess",
+     "mine": false,
+     "via": "",
+     "at": 4000,
+     "updatedAt": 4000,
+     "deleted": false,
+     "gotAt": 8000
+    },
+    {
+     "profile": "p",
+     "id": "z5",
+     "thread": "c1",
+     "text": "Two",
+     "name": "Jess",
+     "mine": false,
+     "via": "",
+     "at": 4001,
+     "updatedAt": 4001,
+     "deleted": false,
+     "gotAt": 8000
+    },
+    {
+     "profile": "q",
+     "id": "k5",
+     "thread": "c1",
+     "text": "Another profile's",
+     "name": "Me",
+     "mine": true,
+     "via": "",
+     "at": 500,
+     "updatedAt": 500,
+     "deleted": false,
+     "gotAt": 500
+    }
+   ],
+   "effectsAfter": [
+    {
+     "profile": "p",
+     "kind": "notification",
+     "key": "comments:c1",
+     "seq": 4,
+     "payload": "{\"v\":1,\"thread\":\"c1\",\"ids\":[\"k2\",\"z1\",\"z5\"]}",
+     "createdAt": 50,
+     "failures": 1
+    }
+   ]
+  },
+  {
+   "about": "your devices: nothing new",
+   "comments": [
+    {
+     "profile": "p",
+     "id": "k1",
+     "thread": "c1",
+     "text": "Hello",
+     "name": "Me",
+     "mine": true,
+     "via": "",
+     "at": 1000,
+     "updatedAt": 1000,
+     "deleted": false,
+     "gotAt": 1000
+    },
+    {
+     "profile": "p",
+     "id": "k2",
+     "thread": "c1",
+     "text": "Hi back",
+     "name": "Jess",
+     "mine": false,
+     "via": "L1",
+     "at": 2000,
+     "updatedAt": 2000,
+     "deleted": false,
+     "gotAt": 2100
+    },
+    {
+     "profile": "p",
+     "id": "k3",
+     "thread": "c1",
+     "text": "",
+     "name": "Me",
+     "mine": true,
+     "via": "",
+     "at": 1500,
+     "updatedAt": 1600,
+     "deleted": true,
+     "gotAt": 1500
+    },
+    {
+     "profile": "p",
+     "id": "k4",
+     "thread": "L1/x",
+     "text": "On hers",
+     "name": "Me",
+     "mine": true,
+     "via": "",
+     "at": 3000,
+     "updatedAt": 3000,
+     "deleted": false,
+     "gotAt": 3000
+    },
+    {
+     "profile": "q",
+     "id": "k5",
+     "thread": "c1",
+     "text": "Another profile's",
+     "name": "Me",
+     "mine": true,
+     "via": "",
+     "at": 500,
+     "updatedAt": 500,
+     "deleted": false,
+     "gotAt": 500
+    }
+   ],
+   "effects": [],
+   "request": {
+    "call": "comments.takeDeviceItems",
+    "args": {
+     "profile": "p",
+     "gone": [],
+     "now": 8000,
+     "items": [
+      [
+       "k:k1",
+       "{\"id\": \"k1\", \"thread\": \"c1\", \"text\": \"Hello\", \"mine\": true, \"at\": 1000}"
+      ]
+     ]
+    }
+   },
+   "answer": {
+    "news": [],
+    "changed": false
+   },
+   "commentsAfter": [
+    {
+     "profile": "p",
+     "id": "k1",
+     "thread": "c1",
+     "text": "Hello",
+     "name": "Me",
+     "mine": true,
+     "via": "",
+     "at": 1000,
+     "updatedAt": 1000,
+     "deleted": false,
+     "gotAt": 1000
+    },
+    {
+     "profile": "p",
+     "id": "k2",
+     "thread": "c1",
+     "text": "Hi back",
+     "name": "Jess",
+     "mine": false,
+     "via": "L1",
+     "at": 2000,
+     "updatedAt": 2000,
+     "deleted": false,
+     "gotAt": 2100
+    },
+    {
+     "profile": "p",
+     "id": "k3",
+     "thread": "c1",
+     "text": "",
+     "name": "Me",
+     "mine": true,
+     "via": "",
+     "at": 1500,
+     "updatedAt": 1600,
+     "deleted": true,
+     "gotAt": 1500
+    },
+    {
+     "profile": "p",
+     "id": "k4",
+     "thread": "L1/x",
+     "text": "On hers",
+     "name": "Me",
+     "mine": true,
+     "via": "",
+     "at": 3000,
+     "updatedAt": 3000,
+     "deleted": false,
+     "gotAt": 3000
+    },
+    {
+     "profile": "q",
+     "id": "k5",
+     "thread": "c1",
+     "text": "Another profile's",
+     "name": "Me",
+     "mine": true,
+     "via": "",
+     "at": 500,
+     "updatedAt": 500,
+     "deleted": false,
+     "gotAt": 500
+    }
+   ],
+   "effectsAfter": []
+  },
+  {
+   "about": "what a connection gets",
+   "comments": [
+    {
+     "profile": "p",
+     "id": "k1",
+     "thread": "c1",
+     "text": "Hello",
+     "name": "Me",
+     "mine": true,
+     "via": "",
+     "at": 1000,
+     "updatedAt": 1000,
+     "deleted": false,
+     "gotAt": 1000
+    },
+    {
+     "profile": "p",
+     "id": "k2",
+     "thread": "c1",
+     "text": "Hi back",
+     "name": "Jess",
+     "mine": false,
+     "via": "L1",
+     "at": 2000,
+     "updatedAt": 2000,
+     "deleted": false,
+     "gotAt": 2100
+    },
+    {
+     "profile": "p",
+     "id": "k3",
+     "thread": "c1",
+     "text": "",
+     "name": "Me",
+     "mine": true,
+     "via": "",
+     "at": 1500,
+     "updatedAt": 1600,
+     "deleted": true,
+     "gotAt": 1500
+    },
+    {
+     "profile": "p",
+     "id": "k4",
+     "thread": "L1/x",
+     "text": "On hers",
+     "name": "Me",
+     "mine": true,
+     "via": "",
+     "at": 3000,
+     "updatedAt": 3000,
+     "deleted": false,
+     "gotAt": 3000
+    },
+    {
+     "profile": "q",
+     "id": "k5",
+     "thread": "c1",
+     "text": "Another profile's",
+     "name": "Me",
+     "mine": true,
+     "via": "",
+     "at": 500,
+     "updatedAt": 500,
+     "deleted": false,
+     "gotAt": 500
+    }
+   ],
+   "effects": [],
+   "request": {
+    "call": "comments.linkItems",
+    "args": {
+     "profile": "p",
+     "linkId": "L1",
+     "shared": [
+      "c1"
+     ],
+     "myName": "Gary"
+    }
+   },
+   "answer": [
+    {
+     "key": "~c:k1",
+     "item": {
+      "on": "c1",
+      "item": "sender",
+      "name": "Gary",
+      "text": "Hello",
+      "at": 1000,
+      "updatedAt": 1000
+     }
+    },
+    {
+     "key": "~c:k3",
+     "item": {
+      "on": "c1",
+      "item": "sender",
+      "name": "Gary",
+      "text": "",
+      "at": 1500,
+      "updatedAt": 1600,
+      "deleted": true
+     }
+    },
+    {
+     "key": "~c:k2",
+     "item": {
+      "on": "c1",
+      "item": "sender",
+      "name": "Jess",
+      "text": "Hi back",
+      "at": 2000,
+      "updatedAt": 2000
+     }
+    },
+    {
+     "key": "~c:k4",
+     "item": {
+      "on": "x",
+      "item": "you",
+      "name": "Gary",
+      "text": "On hers",
+      "at": 3000,
+      "updatedAt": 3000
+     }
+    }
+   ],
+   "commentsAfter": [
+    {
+     "profile": "p",
+     "id": "k1",
+     "thread": "c1",
+     "text": "Hello",
+     "name": "Me",
+     "mine": true,
+     "via": "",
+     "at": 1000,
+     "updatedAt": 1000,
+     "deleted": false,
+     "gotAt": 1000
+    },
+    {
+     "profile": "p",
+     "id": "k2",
+     "thread": "c1",
+     "text": "Hi back",
+     "name": "Jess",
+     "mine": false,
+     "via": "L1",
+     "at": 2000,
+     "updatedAt": 2000,
+     "deleted": false,
+     "gotAt": 2100
+    },
+    {
+     "profile": "p",
+     "id": "k3",
+     "thread": "c1",
+     "text": "",
+     "name": "Me",
+     "mine": true,
+     "via": "",
+     "at": 1500,
+     "updatedAt": 1600,
+     "deleted": true,
+     "gotAt": 1500
+    },
+    {
+     "profile": "p",
+     "id": "k4",
+     "thread": "L1/x",
+     "text": "On hers",
+     "name": "Me",
+     "mine": true,
+     "via": "",
+     "at": 3000,
+     "updatedAt": 3000,
+     "deleted": false,
+     "gotAt": 3000
+    },
+    {
+     "profile": "q",
+     "id": "k5",
+     "thread": "c1",
+     "text": "Another profile's",
+     "name": "Me",
+     "mine": true,
+     "via": "",
+     "at": 500,
+     "updatedAt": 500,
+     "deleted": false,
+     "gotAt": 500
+    }
+   ],
+   "effectsAfter": []
+  },
+  {
+   "about": "what another connection gets",
+   "comments": [
+    {
+     "profile": "p",
+     "id": "k1",
+     "thread": "c1",
+     "text": "Hello",
+     "name": "Me",
+     "mine": true,
+     "via": "",
+     "at": 1000,
+     "updatedAt": 1000,
+     "deleted": false,
+     "gotAt": 1000
+    },
+    {
+     "profile": "p",
+     "id": "k2",
+     "thread": "c1",
+     "text": "Hi back",
+     "name": "Jess",
+     "mine": false,
+     "via": "L1",
+     "at": 2000,
+     "updatedAt": 2000,
+     "deleted": false,
+     "gotAt": 2100
+    },
+    {
+     "profile": "p",
+     "id": "k3",
+     "thread": "c1",
+     "text": "",
+     "name": "Me",
+     "mine": true,
+     "via": "",
+     "at": 1500,
+     "updatedAt": 1600,
+     "deleted": true,
+     "gotAt": 1500
+    },
+    {
+     "profile": "p",
+     "id": "k4",
+     "thread": "L1/x",
+     "text": "On hers",
+     "name": "Me",
+     "mine": true,
+     "via": "",
+     "at": 3000,
+     "updatedAt": 3000,
+     "deleted": false,
+     "gotAt": 3000
+    },
+    {
+     "profile": "q",
+     "id": "k5",
+     "thread": "c1",
+     "text": "Another profile's",
+     "name": "Me",
+     "mine": true,
+     "via": "",
+     "at": 500,
+     "updatedAt": 500,
+     "deleted": false,
+     "gotAt": 500
+    }
+   ],
+   "effects": [],
+   "request": {
+    "call": "comments.linkItems",
+    "args": {
+     "profile": "p",
+     "linkId": "L2",
+     "shared": [],
+     "myName": "Gary"
+    }
+   },
+   "answer": [],
+   "commentsAfter": [
+    {
+     "profile": "p",
+     "id": "k1",
+     "thread": "c1",
+     "text": "Hello",
+     "name": "Me",
+     "mine": true,
+     "via": "",
+     "at": 1000,
+     "updatedAt": 1000,
+     "deleted": false,
+     "gotAt": 1000
+    },
+    {
+     "profile": "p",
+     "id": "k2",
+     "thread": "c1",
+     "text": "Hi back",
+     "name": "Jess",
+     "mine": false,
+     "via": "L1",
+     "at": 2000,
+     "updatedAt": 2000,
+     "deleted": false,
+     "gotAt": 2100
+    },
+    {
+     "profile": "p",
+     "id": "k3",
+     "thread": "c1",
+     "text": "",
+     "name": "Me",
+     "mine": true,
+     "via": "",
+     "at": 1500,
+     "updatedAt": 1600,
+     "deleted": true,
+     "gotAt": 1500
+    },
+    {
+     "profile": "p",
+     "id": "k4",
+     "thread": "L1/x",
+     "text": "On hers",
+     "name": "Me",
+     "mine": true,
+     "via": "",
+     "at": 3000,
+     "updatedAt": 3000,
+     "deleted": false,
+     "gotAt": 3000
+    },
+    {
+     "profile": "q",
+     "id": "k5",
+     "thread": "c1",
+     "text": "Another profile's",
+     "name": "Me",
+     "mine": true,
+     "via": "",
+     "at": 500,
+     "updatedAt": 500,
+     "deleted": false,
+     "gotAt": 500
+    }
+   ],
+   "effectsAfter": []
+  },
+  {
+   "about": "from a connection: only what came from it changes",
+   "comments": [
+    {
+     "profile": "p",
+     "id": "k1",
+     "thread": "c1",
+     "text": "Hello",
+     "name": "Me",
+     "mine": true,
+     "via": "",
+     "at": 1000,
+     "updatedAt": 1000,
+     "deleted": false,
+     "gotAt": 1000
+    },
+    {
+     "profile": "p",
+     "id": "k2",
+     "thread": "c1",
+     "text": "Hi back",
+     "name": "Jess",
+     "mine": false,
+     "via": "L1",
+     "at": 2000,
+     "updatedAt": 2000,
+     "deleted": false,
+     "gotAt": 2100
+    },
+    {
+     "profile": "p",
+     "id": "k3",
+     "thread": "c1",
+     "text": "",
+     "name": "Me",
+     "mine": true,
+     "via": "",
+     "at": 1500,
+     "updatedAt": 1600,
+     "deleted": true,
+     "gotAt": 1500
+    },
+    {
+     "profile": "p",
+     "id": "k4",
+     "thread": "L1/x",
+     "text": "On hers",
+     "name": "Me",
+     "mine": true,
+     "via": "",
+     "at": 3000,
+     "updatedAt": 3000,
+     "deleted": false,
+     "gotAt": 3000
+    },
+    {
+     "profile": "q",
+     "id": "k5",
+     "thread": "c1",
+     "text": "Another profile's",
+     "name": "Me",
+     "mine": true,
+     "via": "",
+     "at": 500,
+     "updatedAt": 500,
+     "deleted": false,
+     "gotAt": 500
+    }
+   ],
+   "effects": [],
+   "request": {
+    "call": "comments.takeLinkItems",
+    "args": {
+     "profile": "p",
+     "linkId": "L1",
+     "shared": [
+      "c1"
+     ],
+     "now": 10000,
+     "items": [
+      [
+       "~c:j1",
+       "{\"on\": \"x\", \"item\": \"sender\", \"name\": \"Jess\", \"text\": \"On mine\", \"at\": 6000}"
+      ],
+      [
+       "~c:j2",
+       "{\"on\": \"c1\", \"item\": \"you\", \"name\": \"Jess\", \"text\": \"On yours\", \"at\": 6100, \"updatedAt\": 6200}"
+      ],
+      [
+       "~c:j3",
+       "{\"on\": \"c7\", \"item\": \"you\", \"name\": \"Jess\", \"text\": \"On one not shared\", \"at\": 6100}"
+      ],
+      [
+       "~c:k2",
+       "{\"on\": \"c1\", \"item\": \"you\", \"name\": \"Jess\", \"text\": \"Jess edited\", \"at\": 2000, \"updatedAt\": 3000}"
+      ],
+      [
+       "~c:k1",
+       "{\"on\": \"c1\", \"item\": \"you\", \"name\": \"Jess\", \"text\": \"Not hers\", \"at\": 1000, \"updatedAt\": 99999}"
+      ],
+      [
+       "~c:j4",
+       "{\"on\": \"x\", \"item\": \"sender\", \"name\": \"Jess\", \"text\": \"gone\", \"deleted\": true, \"at\": 6300}"
+      ],
+      [
+       "~c:",
+       "{\"on\": \"x\", \"item\": \"sender\", \"text\": \"No id\"}"
+      ],
+      [
+       "~c:j5",
+       "{\"item\": \"sender\", \"text\": \"On nothing\"}"
+      ],
+      [
+       "~c:j6",
+       "{\"on\": \"x\", \"item\": \"who\", \"text\": \"Unknown kind\"}"
+      ],
+      [
+       "k:j7",
+       "{\"on\": \"x\", \"item\": \"sender\", \"text\": \"A device item\"}"
+      ],
+      [
+       "~c:j8",
+       "{\"on\": \"x\", \"item\": \"sender\", \"name\": \"JJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJ\", \"text\": \"yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy\", \"at\": 6400}"
+      ]
+     ]
+    }
+   },
+   "answer": {
+    "news": [
+     {
+      "id": "j1",
+      "thread": "L1/x",
+      "text": "On mine",
+      "name": "Jess",
+      "mine": false,
+      "via": "L1",
+      "at": 6000,
+      "updatedAt": 6000,
+      "deleted": false,
+      "gotAt": 10000
+     },
+     {
+      "id": "j2",
+      "thread": "c1",
+      "text": "On yours",
+      "name": "Jess",
+      "mine": false,
+      "via": "L1",
+      "at": 6100,
+      "updatedAt": 6200,
+      "deleted": false,
+      "gotAt": 10000
+     },
+     {
+      "id": "j8",
+      "thread": "L1/x",
+      "text": "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy",
+      "name": "JJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJ",
+      "mine": false,
+      "via": "L1",
+      "at": 6400,
+      "updatedAt": 6400,
+      "deleted": false,
+      "gotAt": 10000
+     }
+    ],
+    "changed": true
+   },
+   "commentsAfter": [
+    {
+     "profile": "p",
+     "id": "j1",
+     "thread": "L1/x",
+     "text": "On mine",
+     "name": "Jess",
+     "mine": false,
+     "via": "L1",
+     "at": 6000,
+     "updatedAt": 6000,
+     "deleted": false,
+     "gotAt": 10000
+    },
+    {
+     "profile": "p",
+     "id": "j2",
+     "thread": "c1",
+     "text": "On yours",
+     "name": "Jess",
+     "mine": false,
+     "via": "L1",
+     "at": 6100,
+     "updatedAt": 6200,
+     "deleted": false,
+     "gotAt": 10000
+    },
+    {
+     "profile": "p",
+     "id": "j4",
+     "thread": "L1/x",
+     "text": "",
+     "name": "Jess",
+     "mine": false,
+     "via": "L1",
+     "at": 6300,
+     "updatedAt": 6300,
+     "deleted": true,
+     "gotAt": 10000
+    },
+    {
+     "profile": "p",
+     "id": "j8",
+     "thread": "L1/x",
+     "text": "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy",
+     "name": "JJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJ",
+     "mine": false,
+     "via": "L1",
+     "at": 6400,
+     "updatedAt": 6400,
+     "deleted": false,
+     "gotAt": 10000
+    },
+    {
+     "profile": "p",
+     "id": "k1",
+     "thread": "c1",
+     "text": "Hello",
+     "name": "Me",
+     "mine": true,
+     "via": "",
+     "at": 1000,
+     "updatedAt": 1000,
+     "deleted": false,
+     "gotAt": 1000
+    },
+    {
+     "profile": "p",
+     "id": "k2",
+     "thread": "c1",
+     "text": "Jess edited",
+     "name": "Jess",
+     "mine": false,
+     "via": "L1",
+     "at": 2000,
+     "updatedAt": 3000,
+     "deleted": false,
+     "gotAt": 2100
+    },
+    {
+     "profile": "p",
+     "id": "k3",
+     "thread": "c1",
+     "text": "",
+     "name": "Me",
+     "mine": true,
+     "via": "",
+     "at": 1500,
+     "updatedAt": 1600,
+     "deleted": true,
+     "gotAt": 1500
+    },
+    {
+     "profile": "p",
+     "id": "k4",
+     "thread": "L1/x",
+     "text": "On hers",
+     "name": "Me",
+     "mine": true,
+     "via": "",
+     "at": 3000,
+     "updatedAt": 3000,
+     "deleted": false,
+     "gotAt": 3000
+    },
+    {
+     "profile": "q",
+     "id": "k5",
+     "thread": "c1",
+     "text": "Another profile's",
+     "name": "Me",
+     "mine": true,
+     "via": "",
+     "at": 500,
+     "updatedAt": 500,
+     "deleted": false,
+     "gotAt": 500
+    }
+   ],
+   "effectsAfter": [
+    {
+     "profile": "p",
+     "kind": "notification",
+     "key": "comments:L1/x",
+     "seq": 1,
+     "payload": "{\"v\":1,\"thread\":\"L1/x\",\"ids\":[\"j1\",\"j8\"]}",
+     "createdAt": 10000,
+     "failures": 0
+    },
+    {
+     "profile": "p",
+     "kind": "notification",
+     "key": "comments:c1",
+     "seq": 1,
+     "payload": "{\"v\":1,\"thread\":\"c1\",\"ids\":[\"j2\"]}",
+     "createdAt": 10000,
+     "failures": 0
+    }
+   ]
+  },
+  {
+   "about": "from another connection: it can't change the first one's",
+   "comments": [
+    {
+     "profile": "p",
+     "id": "k1",
+     "thread": "c1",
+     "text": "Hello",
+     "name": "Me",
+     "mine": true,
+     "via": "",
+     "at": 1000,
+     "updatedAt": 1000,
+     "deleted": false,
+     "gotAt": 1000
+    },
+    {
+     "profile": "p",
+     "id": "k2",
+     "thread": "c1",
+     "text": "Hi back",
+     "name": "Jess",
+     "mine": false,
+     "via": "L1",
+     "at": 2000,
+     "updatedAt": 2000,
+     "deleted": false,
+     "gotAt": 2100
+    },
+    {
+     "profile": "p",
+     "id": "k3",
+     "thread": "c1",
+     "text": "",
+     "name": "Me",
+     "mine": true,
+     "via": "",
+     "at": 1500,
+     "updatedAt": 1600,
+     "deleted": true,
+     "gotAt": 1500
+    },
+    {
+     "profile": "p",
+     "id": "k4",
+     "thread": "L1/x",
+     "text": "On hers",
+     "name": "Me",
+     "mine": true,
+     "via": "",
+     "at": 3000,
+     "updatedAt": 3000,
+     "deleted": false,
+     "gotAt": 3000
+    },
+    {
+     "profile": "q",
+     "id": "k5",
+     "thread": "c1",
+     "text": "Another profile's",
+     "name": "Me",
+     "mine": true,
+     "via": "",
+     "at": 500,
+     "updatedAt": 500,
+     "deleted": false,
+     "gotAt": 500
+    }
+   ],
+   "effects": [],
+   "request": {
+    "call": "comments.takeLinkItems",
+    "args": {
+     "profile": "p",
+     "linkId": "L2",
+     "shared": [
+      "c1"
+     ],
+     "now": 10000,
+     "items": [
+      [
+       "~c:k2",
+       "{\"on\": \"c1\", \"item\": \"you\", \"name\": \"Bob\", \"text\": \"Bob's edit\", \"at\": 2000, \"updatedAt\": 5000}"
+      ]
+     ]
+    }
+   },
+   "answer": {
+    "news": [],
+    "changed": false
+   },
+   "commentsAfter": [
+    {
+     "profile": "p",
+     "id": "k1",
+     "thread": "c1",
+     "text": "Hello",
+     "name": "Me",
+     "mine": true,
+     "via": "",
+     "at": 1000,
+     "updatedAt": 1000,
+     "deleted": false,
+     "gotAt": 1000
+    },
+    {
+     "profile": "p",
+     "id": "k2",
+     "thread": "c1",
+     "text": "Hi back",
+     "name": "Jess",
+     "mine": false,
+     "via": "L1",
+     "at": 2000,
+     "updatedAt": 2000,
+     "deleted": false,
+     "gotAt": 2100
+    },
+    {
+     "profile": "p",
+     "id": "k3",
+     "thread": "c1",
+     "text": "",
+     "name": "Me",
+     "mine": true,
+     "via": "",
+     "at": 1500,
+     "updatedAt": 1600,
+     "deleted": true,
+     "gotAt": 1500
+    },
+    {
+     "profile": "p",
+     "id": "k4",
+     "thread": "L1/x",
+     "text": "On hers",
+     "name": "Me",
+     "mine": true,
+     "via": "",
+     "at": 3000,
+     "updatedAt": 3000,
+     "deleted": false,
+     "gotAt": 3000
+    },
+    {
+     "profile": "q",
+     "id": "k5",
+     "thread": "c1",
+     "text": "Another profile's",
+     "name": "Me",
+     "mine": true,
+     "via": "",
+     "at": 500,
+     "updatedAt": 500,
+     "deleted": false,
+     "gotAt": 500
+    }
+   ],
+   "effectsAfter": []
+  }
+ ]
+}

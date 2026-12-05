@@ -34,7 +34,7 @@ class GoCoreOnPhoneTest {
         JSONObject(TestEnv.instrumentation.context.assets.open(name).bufferedReader().readText())
 
     @Test fun theGoCoreLoadsAndHasAVersion() {
-        assertEquals("9", Gistcore.version())
+        assertEquals("10", Gistcore.version())
     }
 
     @Test fun debugBuildsCompareBothCores() {

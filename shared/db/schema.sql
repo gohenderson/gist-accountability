@@ -174,3 +174,17 @@ CREATE TABLE comment (
     PRIMARY KEY (profile_id, id));
 
 CREATE INDEX comment_thread ON comment (profile_id, thread);
+
+-- Effects a command asked for that the app hasn't carried out yet (shared/core/CONTRACT.md,
+-- "Effects"): one row per thing to bring up to date (kind: alarm, notification, sync, …; key:
+-- which one). Writing it again replaces the payload and raises seq; the app deletes it with
+-- seq <= the one it carried out. failures: tries that failed (shown in Diagnostics).
+CREATE TABLE pending_effect (
+    profile_id TEXT NOT NULL,
+    kind TEXT NOT NULL,
+    key TEXT NOT NULL,
+    seq INTEGER NOT NULL,
+    payload TEXT NOT NULL DEFAULT '',
+    created_at INTEGER NOT NULL,
+    failures INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY (profile_id, kind, key));

@@ -10,7 +10,7 @@ import java.io.File
 interface Host {
     val alarms: Alarms
 
-    /** New comments from someone else arrived: tell the user. */
+    /** New comments from someone else on one thing arrived: tell the user (a notification effect, [Effects.run]). */
     fun showComments(news: List<Comment>)
 
     /** Your profile's picture as you share it (a JPEG), or null. */

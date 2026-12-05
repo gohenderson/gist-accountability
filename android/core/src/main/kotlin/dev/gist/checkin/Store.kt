@@ -502,7 +502,7 @@ class Store(private val db: GistDb, val profile: String, private val clock: Cloc
 
     /** Deletes this profile's check-ins, results, waiting list, deletions and settings (for tests). */
     fun wipe() = synchronized(lock) {
-        db.tx { w -> listOf("checkin", "slot_result", "pending", "deleted_item", "comment").forEach { w.delete(it, "profile_id = ?", profile) } }
+        db.tx { w -> listOf("checkin", "slot_result", "pending", "deleted_item", "comment", "pending_effect").forEach { w.delete(it, "profile_id = ?", profile) } }
         prefs.edit().clear().commit()
         db.checkinCache.remove(profile)
     }

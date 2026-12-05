@@ -57,6 +57,7 @@ Simple values cross directly; lists and records cross as JSON text, as in `gists
 | `NormalizeCheckin(checkin)` | A stored check-in (any form the apps have written) in its canonical form. |
 | `Sql` (interface the app implements), `TrialSchema()`, `DatabaseTrial(sql)`, `DatabaseTrialFail(sql)` | The database through the app's connection (`dbx`), and the proof of concept before G2. |
 | `BenchEcho(payload)`, `BenchQuery(sql, table)` | Diagnostics' speed test. |
+| `Run(sql, request)` | A call on the database (`commands`): {"call", "args"} → its answer, JSON, in the app's transaction. Calls so far: `comments.all`, `.on`, `.get`, `.add`, `.edit`, `.delete`, `.restore`, `.takeDeviceItems`, `.linkItems`, `.takeLinkItems` (CONTRACT.md, "Calls on the database"). |
 
 ## Moving a piece here
 
@@ -65,7 +66,9 @@ Android goes first; the iPhone takes each piece a step or two later. For each pi
 1. Shared test files in `vectors/`, checked by Go and by the Kotlin core's tests.
 2. The Go version in a domain package, its facade call in `gistcore`, and a method on the Kotlin core's `GoCoreCalls` (`android/core`,
    `GoCore.kt`) that the app implements with `gistcore.Gistcore` (`GoCoreOnPhone`).
-3. The Kotlin code calls `GoCore.pick(piece, …)`. Release builds use Kotlin; debug builds
+3. The Kotlin code calls `GoCore.pick(piece, …)` (`GoCore.pickWrite` for a call that
+   writes the database: both cores write in turn, in a savepoint for Go, and their rows are
+   compared). Release builds use Kotlin; debug builds
    run both and keep differences for Diagnostics, and a difference fails the emulator test
    that caused it.
    Random answers (keys, sealed files) use `GoCore.pickChecked`: debug builds check Kotlin's
@@ -82,7 +85,7 @@ Until the last step, the Go core uses the app's database connection (one writer 
 |---|---|
 | G0 | This package, the switch, Diagnostics' load and alarm timing; `Days` |
 | G1 | Pure pieces: connections' keys, codes and previews (G1.1, `links`), other codes (G1.2, `codes`: Easy Connect, Gist folder, ids), time rules (G1.3, `time`, with the time zone rule in CONTRACT.md: Repeat, AlarmPlan, Trigger), numbers (G1.4, `numbers`: Score, Stats, Grouping, RunDetector, MathGen), formats (G1.5, `models`: a check-in's stored form; YAML and CheckinText stay in the apps) |
-| G2 | First a proof of concept of the database adapter and a phone benchmark; then the database through the app (a Go `Sql` the apps implement), commands with pending effects: Store, Comments, Library, Steps, ProfileList, QuickTime, Notes, Backup |
+| G2 | First a proof of concept of the database adapter and a phone benchmark; then the database through the app (a Go `Sql` the apps implement), commands with pending effects: Comments (G2.1, `comments`, with `pending_effect` and its notifications), then Store, Library, Steps, ProfileList, QuickTime, Notes, Backup |
 | G3 | Connections (with the connection folder's files: hellos, changes, snapshots, receipts), Devices, the Gist folder and media; Easy Connect calls `gistsync` directly |
 | G4 | CheckingIn (a state value the app keeps, no Go object), Ringing, CheckinEdits; the ring decision only if it fits the alarm budget |
 | G5 | Go opens `gist.db`; the Kotlin core goes |
