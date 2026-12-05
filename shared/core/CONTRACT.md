@@ -51,6 +51,14 @@ glue the same size as calls are added; package `commands` is the list (`commands
   `takeLinkItems(linkId, items, shared, now)`. A comment is {id, thread, text, name, mine, via,
   at, updatedAt, deleted, gotAt}; the takes answer {news, changed} and ask for a notification
   per thread with news. `vectors/comments.json` checks them.
+- **Results** (G2.2, tables `slot_result` and `answer`): `query(checkinId, day, time)` (each
+  optional, "" for any) answers check-in → day → time → slot; `put(slots, replace)` writes
+  [{checkinId, day, time, slot}], each replacing what was there (`replace`: forget that
+  check-in's other results first); `delete(checkinId, day, time)` (a check-in is required). A
+  slot is the form backups and your devices use: {"s", "a", "early", "w", "soft", "v",
+  "rangAt", "took"}, values in `v` as numbers when they're plain numbers, and keys a newer app
+  wrote kept as they are. What to write (soft, merged answers, when it changed, completing a
+  task) stays in `Store` until check-ins move. `vectors/results.json` checks them.
 
 The core meets the app at three kinds of boundary, and only these:
 

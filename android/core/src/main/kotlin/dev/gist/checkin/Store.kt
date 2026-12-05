@@ -154,12 +154,14 @@ class Store(private val db: GistDb, val profile: String, private val clock: Cloc
 
     fun result(day: String, checkinId: String, time: String): SlotResult? = slot(day, checkinId, time)?.result
 
+    private val results get() = Results(db, profile)
+
     private fun slot(day: String, checkinId: String, time: String): ResultRows.Slot? =
-        ResultRows.query(db.sql, "profile_id = ? AND checkin_id = ? AND day = ? AND time = ?", profile, checkinId, day, time)[checkinId]?.get(day)?.get(time)
+        results.query(checkinId, day, time)[checkinId]?.get(day)?.get(time)
 
     /** One check-in's results on one day, by time. */
     fun results(day: String, checkinId: String): Map<String, SlotResult> =
-        ResultRows.query(db.sql, "profile_id = ? AND checkin_id = ? AND day = ?", profile, checkinId, day)[checkinId]
+        results.query(checkinId, day)[checkinId]
             ?.get(day)?.mapValues { it.value.result } ?: emptyMap()
 
     /**
@@ -169,7 +171,7 @@ class Store(private val db: GistDb, val profile: String, private val clock: Cloc
      */
     fun allResults(checkinId: String, includeSoft: Boolean = false): Map<String, Map<String, SlotResult>> {
         if (!includeSoft && checkin(checkinId)?.counted == false) return emptyMap()
-        val all = ResultRows.query(db.sql, "profile_id = ? AND checkin_id = ?", profile, checkinId)[checkinId] ?: return emptyMap()
+        val all = results.query(checkinId)[checkinId] ?: return emptyMap()
         val out = sortedMapOf<String, Map<String, SlotResult>>()
         all.forEach { (day, slots) ->
             val r = slots.mapValues { it.value.result }.filterValues { includeSoft || !it.soft }
@@ -215,7 +217,7 @@ class Store(private val db: GistDb, val profile: String, private val clock: Cloc
 
     /** Forget a time's result (e.g. undo a skip). */
     fun clearResult(day: String, checkinId: String, time: String) {
-        db.tx { ResultRows.delete(it, profile, checkinId, day, time) }
+        results.delete(checkinId, day, time)
     }
 
     /** Marks task [id] done now: it turns off (no more rings) and moves to Done tasks. */
@@ -272,7 +274,7 @@ class Store(private val db: GistDb, val profile: String, private val clock: Cloc
 
     /** Every answer on [day], all check-ins and times merged. Handy for tests. */
     fun entry(day: String): Answers? {
-        val d = ResultRows.query(db.sql, "profile_id = ? AND day = ?", profile, day)
+        val d = results.query(day = day)
         var merged: Answers = emptyMap()
         d.values.forEach { days -> days[day]?.values?.forEach { merged = merged + it.result.answers } }
         return merged.ifEmpty { null }
@@ -283,7 +285,7 @@ class Store(private val db: GistDb, val profile: String, private val clock: Cloc
         val soft = r.soft || checkin(checkinId)?.counted == false
         // When: the later answer wins between your devices.
         val slot = ResultRows.Slot(r.copy(soft = soft), if (tracking) clock.now() else null)
-        db.tx { ResultRows.put(it, profile, checkinId, day, time, slot) }
+        results.put(listOf(Results.At(checkinId, day, time) to ResultRows.toJson(slot)))
         // Doing a task once completes it.
         if (r.status in TASK_DONE_STATUSES) {
             checkin(checkinId)?.takeIf { it.isTask && it.doneAt == null }?.let { completeTask(it.id) }
@@ -453,7 +455,7 @@ class Store(private val db: GistDb, val profile: String, private val clock: Cloc
     /** All results as JSON (day → check-in → time → result), as backups and your devices have them. */
     fun entriesJson(): JSONObject {
         val out = JSONObject()
-        ResultRows.query(db.sql, "profile_id = ?", profile).forEach { (id, days) ->
+        results.query().forEach { (id, days) ->
             days.forEach { (day, slots) ->
                 val d = out.optJSONObject(day) ?: JSONObject().also { out.put(day, it) }
                 d.put(id, JSONObject().apply { slots.forEach { (time, slot) -> put(time, ResultRows.toJson(slot)) } })
@@ -467,13 +469,13 @@ class Store(private val db: GistDb, val profile: String, private val clock: Cloc
 
     /** Writes results from JSON as they are, each at its check-in, day and time ([Pending] as the key). */
     fun putSlotsJson(slots: List<Pair<Pending, JSONObject>>) {
-        db.tx { w -> slots.forEach { (k, json) -> ResultRows.put(w, profile, k.checkinId, k.day, k.time, ResultRows.fromJson(json)) } }
+        results.put(slots.map { (k, json) -> Results.At(k.checkinId, k.day, k.time) to json })
     }
 
     /** One check-in's history as JSON: day → time → result. */
     fun historyJson(checkinId: String): JSONObject {
         val out = JSONObject()
-        ResultRows.query(db.sql, "profile_id = ? AND checkin_id = ?", profile, checkinId)[checkinId]?.forEach { (day, slots) ->
+        results.query(checkinId)[checkinId]?.forEach { (day, slots) ->
             out.put(day, JSONObject().apply { slots.forEach { (time, slot) -> put(time, ResultRows.toJson(slot)) } })
         }
         return out
@@ -481,7 +483,7 @@ class Store(private val db: GistDb, val profile: String, private val clock: Cloc
 
     /** Forgets everything [checkinId] logged. */
     fun deleteHistory(checkinId: String) {
-        db.tx { ResultRows.delete(it, profile, checkinId) }
+        results.delete(checkinId)
     }
 
     /**
@@ -489,15 +491,12 @@ class Store(private val db: GistDb, val profile: String, private val clock: Cloc
      * logged and not in [history] are kept; without it, the check-in's history is replaced.
      */
     fun putHistory(checkinId: String, history: JSONObject, merge: Boolean) {
-        db.tx { w ->
-            if (!merge) ResultRows.delete(w, profile, checkinId)
-            history.keys().forEach { day ->
-                val slots = history.optJSONObject(day) ?: return@forEach
-                slots.keys().forEach { time ->
-                    slots.optJSONObject(time)?.let { ResultRows.put(w, profile, checkinId, day, time, ResultRows.fromJson(it)) }
-                }
-            }
+        val slots = mutableListOf<Pair<Results.At, JSONObject>>()
+        history.keys().forEach { day ->
+            val times = history.optJSONObject(day) ?: return@forEach
+            times.keys().forEach { time -> times.optJSONObject(time)?.let { slots += Results.At(checkinId, day, time) to it } }
         }
+        results.put(slots, replace = checkinId.takeIf { !merge })
     }
 
     /** Deletes this profile's check-ins, results, waiting list, deletions and settings (for tests). */

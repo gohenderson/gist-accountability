@@ -1,0 +1,4649 @@
+{
+ "about": "Check-in results on the database (CONTRACT.md, \"Calls on the database\"): each case's rows, a request, its answer and the rows after. Written by make_results.py; answers and rows after by the Go core's golden test; checked by the Kotlin core (the reference).",
+ "cases": [
+  {
+   "about": "one check-in's results: answers, values, how long, when rung, kept extras",
+   "slots": [
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "status": "answered",
+     "early": 1,
+     "soft": 0,
+     "rangAt": null,
+     "tookStart": 12,
+     "tookSteps": 95,
+     "changedAt": 1000,
+     "extra": null
+    },
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "21:00",
+     "status": "rang",
+     "early": 0,
+     "soft": 0,
+     "rangAt": 5000,
+     "tookStart": null,
+     "tookSteps": null,
+     "changedAt": null,
+     "extra": null
+    },
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-02",
+     "time": "07:00",
+     "status": "done",
+     "early": 0,
+     "soft": 1,
+     "rangAt": null,
+     "tookStart": null,
+     "tookSteps": 30,
+     "changedAt": null,
+     "extra": "{\"mood\":\"good\",\"z\":{\"x\":[1,2.5]},\"note\":\"a/b\"}"
+    },
+    {
+     "profile": "p",
+     "checkinId": "c2",
+     "day": "2026-12-01",
+     "time": "08:00",
+     "status": "skipped",
+     "early": 0,
+     "soft": 0,
+     "rangAt": null,
+     "tookStart": null,
+     "tookSteps": null,
+     "changedAt": 2000,
+     "extra": null
+    },
+    {
+     "profile": "q",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "status": "done",
+     "early": 0,
+     "soft": 0,
+     "rangAt": null,
+     "tookStart": null,
+     "tookSteps": null,
+     "changedAt": null,
+     "extra": null
+    }
+   ],
+   "answers": [
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "question": "q1",
+     "yesNo": 1,
+     "value": null
+    },
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "question": "q2",
+     "yesNo": 0,
+     "value": null
+    },
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "question": "w",
+     "yesNo": null,
+     "value": "182.4"
+    },
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "question": "n",
+     "yesNo": null,
+     "value": "Felt fine, slept 7h"
+    },
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "question": "e",
+     "yesNo": null,
+     "value": ""
+    },
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "question": "both",
+     "yesNo": 1,
+     "value": "12"
+    },
+    {
+     "profile": "q",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "question": "q1",
+     "yesNo": 1,
+     "value": null
+    }
+   ],
+   "request": {
+    "call": "results.query",
+    "args": {
+     "profile": "p",
+     "checkinId": "c1"
+    }
+   },
+   "answer": {
+    "c1": {
+     "2026-12-01": {
+      "07:00": {
+       "s": "answered",
+       "a": {
+        "both": true,
+        "q1": true,
+        "q2": false
+       },
+       "early": true,
+       "w": 1000,
+       "v": {
+        "both": 12,
+        "e": "",
+        "n": "Felt fine, slept 7h",
+        "w": 182.4
+       },
+       "took": {
+        "start": 12,
+        "steps": 95
+       }
+      },
+      "21:00": {
+       "s": "rang",
+       "a": {},
+       "early": false,
+       "rangAt": 5000
+      }
+     },
+     "2026-12-02": {
+      "07:00": {
+       "mood": "good",
+       "z": {
+        "x": [
+         1,
+         2.5
+        ]
+       },
+       "note": "a/b",
+       "s": "done",
+       "a": {},
+       "early": false,
+       "soft": true,
+       "took": {
+        "steps": 30
+       }
+      }
+     }
+    }
+   },
+   "slotsAfter": [
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "status": "answered",
+     "early": 1,
+     "soft": 0,
+     "rangAt": null,
+     "tookStart": 12,
+     "tookSteps": 95,
+     "changedAt": 1000,
+     "extra": null
+    },
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "21:00",
+     "status": "rang",
+     "early": 0,
+     "soft": 0,
+     "rangAt": 5000,
+     "tookStart": null,
+     "tookSteps": null,
+     "changedAt": null,
+     "extra": null
+    },
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-02",
+     "time": "07:00",
+     "status": "done",
+     "early": 0,
+     "soft": 1,
+     "rangAt": null,
+     "tookStart": null,
+     "tookSteps": 30,
+     "changedAt": null,
+     "extra": "{\"mood\":\"good\",\"z\":{\"x\":[1,2.5]},\"note\":\"a/b\"}"
+    },
+    {
+     "profile": "p",
+     "checkinId": "c2",
+     "day": "2026-12-01",
+     "time": "08:00",
+     "status": "skipped",
+     "early": 0,
+     "soft": 0,
+     "rangAt": null,
+     "tookStart": null,
+     "tookSteps": null,
+     "changedAt": 2000,
+     "extra": null
+    },
+    {
+     "profile": "q",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "status": "done",
+     "early": 0,
+     "soft": 0,
+     "rangAt": null,
+     "tookStart": null,
+     "tookSteps": null,
+     "changedAt": null,
+     "extra": null
+    }
+   ],
+   "answersAfter": [
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "question": "both",
+     "yesNo": 1,
+     "value": "12"
+    },
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "question": "e",
+     "yesNo": null,
+     "value": ""
+    },
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "question": "n",
+     "yesNo": null,
+     "value": "Felt fine, slept 7h"
+    },
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "question": "q1",
+     "yesNo": 1,
+     "value": null
+    },
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "question": "q2",
+     "yesNo": 0,
+     "value": null
+    },
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "question": "w",
+     "yesNo": null,
+     "value": "182.4"
+    },
+    {
+     "profile": "q",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "question": "q1",
+     "yesNo": 1,
+     "value": null
+    }
+   ]
+  },
+  {
+   "about": "one day, every check-in",
+   "slots": [
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "status": "answered",
+     "early": 1,
+     "soft": 0,
+     "rangAt": null,
+     "tookStart": 12,
+     "tookSteps": 95,
+     "changedAt": 1000,
+     "extra": null
+    },
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "21:00",
+     "status": "rang",
+     "early": 0,
+     "soft": 0,
+     "rangAt": 5000,
+     "tookStart": null,
+     "tookSteps": null,
+     "changedAt": null,
+     "extra": null
+    },
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-02",
+     "time": "07:00",
+     "status": "done",
+     "early": 0,
+     "soft": 1,
+     "rangAt": null,
+     "tookStart": null,
+     "tookSteps": 30,
+     "changedAt": null,
+     "extra": "{\"mood\":\"good\",\"z\":{\"x\":[1,2.5]},\"note\":\"a/b\"}"
+    },
+    {
+     "profile": "p",
+     "checkinId": "c2",
+     "day": "2026-12-01",
+     "time": "08:00",
+     "status": "skipped",
+     "early": 0,
+     "soft": 0,
+     "rangAt": null,
+     "tookStart": null,
+     "tookSteps": null,
+     "changedAt": 2000,
+     "extra": null
+    },
+    {
+     "profile": "q",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "status": "done",
+     "early": 0,
+     "soft": 0,
+     "rangAt": null,
+     "tookStart": null,
+     "tookSteps": null,
+     "changedAt": null,
+     "extra": null
+    }
+   ],
+   "answers": [
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "question": "q1",
+     "yesNo": 1,
+     "value": null
+    },
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "question": "q2",
+     "yesNo": 0,
+     "value": null
+    },
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "question": "w",
+     "yesNo": null,
+     "value": "182.4"
+    },
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "question": "n",
+     "yesNo": null,
+     "value": "Felt fine, slept 7h"
+    },
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "question": "e",
+     "yesNo": null,
+     "value": ""
+    },
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "question": "both",
+     "yesNo": 1,
+     "value": "12"
+    },
+    {
+     "profile": "q",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "question": "q1",
+     "yesNo": 1,
+     "value": null
+    }
+   ],
+   "request": {
+    "call": "results.query",
+    "args": {
+     "profile": "p",
+     "day": "2026-12-01"
+    }
+   },
+   "answer": {
+    "c1": {
+     "2026-12-01": {
+      "07:00": {
+       "s": "answered",
+       "a": {
+        "both": true,
+        "q1": true,
+        "q2": false
+       },
+       "early": true,
+       "w": 1000,
+       "v": {
+        "both": 12,
+        "e": "",
+        "n": "Felt fine, slept 7h",
+        "w": 182.4
+       },
+       "took": {
+        "start": 12,
+        "steps": 95
+       }
+      },
+      "21:00": {
+       "s": "rang",
+       "a": {},
+       "early": false,
+       "rangAt": 5000
+      }
+     }
+    },
+    "c2": {
+     "2026-12-01": {
+      "08:00": {
+       "s": "skipped",
+       "a": {},
+       "early": false,
+       "w": 2000
+      }
+     }
+    }
+   },
+   "slotsAfter": [
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "status": "answered",
+     "early": 1,
+     "soft": 0,
+     "rangAt": null,
+     "tookStart": 12,
+     "tookSteps": 95,
+     "changedAt": 1000,
+     "extra": null
+    },
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "21:00",
+     "status": "rang",
+     "early": 0,
+     "soft": 0,
+     "rangAt": 5000,
+     "tookStart": null,
+     "tookSteps": null,
+     "changedAt": null,
+     "extra": null
+    },
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-02",
+     "time": "07:00",
+     "status": "done",
+     "early": 0,
+     "soft": 1,
+     "rangAt": null,
+     "tookStart": null,
+     "tookSteps": 30,
+     "changedAt": null,
+     "extra": "{\"mood\":\"good\",\"z\":{\"x\":[1,2.5]},\"note\":\"a/b\"}"
+    },
+    {
+     "profile": "p",
+     "checkinId": "c2",
+     "day": "2026-12-01",
+     "time": "08:00",
+     "status": "skipped",
+     "early": 0,
+     "soft": 0,
+     "rangAt": null,
+     "tookStart": null,
+     "tookSteps": null,
+     "changedAt": 2000,
+     "extra": null
+    },
+    {
+     "profile": "q",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "status": "done",
+     "early": 0,
+     "soft": 0,
+     "rangAt": null,
+     "tookStart": null,
+     "tookSteps": null,
+     "changedAt": null,
+     "extra": null
+    }
+   ],
+   "answersAfter": [
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "question": "both",
+     "yesNo": 1,
+     "value": "12"
+    },
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "question": "e",
+     "yesNo": null,
+     "value": ""
+    },
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "question": "n",
+     "yesNo": null,
+     "value": "Felt fine, slept 7h"
+    },
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "question": "q1",
+     "yesNo": 1,
+     "value": null
+    },
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "question": "q2",
+     "yesNo": 0,
+     "value": null
+    },
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "question": "w",
+     "yesNo": null,
+     "value": "182.4"
+    },
+    {
+     "profile": "q",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "question": "q1",
+     "yesNo": 1,
+     "value": null
+    }
+   ]
+  },
+  {
+   "about": "one time",
+   "slots": [
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "status": "answered",
+     "early": 1,
+     "soft": 0,
+     "rangAt": null,
+     "tookStart": 12,
+     "tookSteps": 95,
+     "changedAt": 1000,
+     "extra": null
+    },
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "21:00",
+     "status": "rang",
+     "early": 0,
+     "soft": 0,
+     "rangAt": 5000,
+     "tookStart": null,
+     "tookSteps": null,
+     "changedAt": null,
+     "extra": null
+    },
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-02",
+     "time": "07:00",
+     "status": "done",
+     "early": 0,
+     "soft": 1,
+     "rangAt": null,
+     "tookStart": null,
+     "tookSteps": 30,
+     "changedAt": null,
+     "extra": "{\"mood\":\"good\",\"z\":{\"x\":[1,2.5]},\"note\":\"a/b\"}"
+    },
+    {
+     "profile": "p",
+     "checkinId": "c2",
+     "day": "2026-12-01",
+     "time": "08:00",
+     "status": "skipped",
+     "early": 0,
+     "soft": 0,
+     "rangAt": null,
+     "tookStart": null,
+     "tookSteps": null,
+     "changedAt": 2000,
+     "extra": null
+    },
+    {
+     "profile": "q",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "status": "done",
+     "early": 0,
+     "soft": 0,
+     "rangAt": null,
+     "tookStart": null,
+     "tookSteps": null,
+     "changedAt": null,
+     "extra": null
+    }
+   ],
+   "answers": [
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "question": "q1",
+     "yesNo": 1,
+     "value": null
+    },
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "question": "q2",
+     "yesNo": 0,
+     "value": null
+    },
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "question": "w",
+     "yesNo": null,
+     "value": "182.4"
+    },
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "question": "n",
+     "yesNo": null,
+     "value": "Felt fine, slept 7h"
+    },
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "question": "e",
+     "yesNo": null,
+     "value": ""
+    },
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "question": "both",
+     "yesNo": 1,
+     "value": "12"
+    },
+    {
+     "profile": "q",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "question": "q1",
+     "yesNo": 1,
+     "value": null
+    }
+   ],
+   "request": {
+    "call": "results.query",
+    "args": {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "21:00"
+    }
+   },
+   "answer": {
+    "c1": {
+     "2026-12-01": {
+      "21:00": {
+       "s": "rang",
+       "a": {},
+       "early": false,
+       "rangAt": 5000
+      }
+     }
+    }
+   },
+   "slotsAfter": [
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "status": "answered",
+     "early": 1,
+     "soft": 0,
+     "rangAt": null,
+     "tookStart": 12,
+     "tookSteps": 95,
+     "changedAt": 1000,
+     "extra": null
+    },
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "21:00",
+     "status": "rang",
+     "early": 0,
+     "soft": 0,
+     "rangAt": 5000,
+     "tookStart": null,
+     "tookSteps": null,
+     "changedAt": null,
+     "extra": null
+    },
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-02",
+     "time": "07:00",
+     "status": "done",
+     "early": 0,
+     "soft": 1,
+     "rangAt": null,
+     "tookStart": null,
+     "tookSteps": 30,
+     "changedAt": null,
+     "extra": "{\"mood\":\"good\",\"z\":{\"x\":[1,2.5]},\"note\":\"a/b\"}"
+    },
+    {
+     "profile": "p",
+     "checkinId": "c2",
+     "day": "2026-12-01",
+     "time": "08:00",
+     "status": "skipped",
+     "early": 0,
+     "soft": 0,
+     "rangAt": null,
+     "tookStart": null,
+     "tookSteps": null,
+     "changedAt": 2000,
+     "extra": null
+    },
+    {
+     "profile": "q",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "status": "done",
+     "early": 0,
+     "soft": 0,
+     "rangAt": null,
+     "tookStart": null,
+     "tookSteps": null,
+     "changedAt": null,
+     "extra": null
+    }
+   ],
+   "answersAfter": [
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "question": "both",
+     "yesNo": 1,
+     "value": "12"
+    },
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "question": "e",
+     "yesNo": null,
+     "value": ""
+    },
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "question": "n",
+     "yesNo": null,
+     "value": "Felt fine, slept 7h"
+    },
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "question": "q1",
+     "yesNo": 1,
+     "value": null
+    },
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "question": "q2",
+     "yesNo": 0,
+     "value": null
+    },
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "question": "w",
+     "yesNo": null,
+     "value": "182.4"
+    },
+    {
+     "profile": "q",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "question": "q1",
+     "yesNo": 1,
+     "value": null
+    }
+   ]
+  },
+  {
+   "about": "none",
+   "slots": [
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "status": "answered",
+     "early": 1,
+     "soft": 0,
+     "rangAt": null,
+     "tookStart": 12,
+     "tookSteps": 95,
+     "changedAt": 1000,
+     "extra": null
+    },
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "21:00",
+     "status": "rang",
+     "early": 0,
+     "soft": 0,
+     "rangAt": 5000,
+     "tookStart": null,
+     "tookSteps": null,
+     "changedAt": null,
+     "extra": null
+    },
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-02",
+     "time": "07:00",
+     "status": "done",
+     "early": 0,
+     "soft": 1,
+     "rangAt": null,
+     "tookStart": null,
+     "tookSteps": 30,
+     "changedAt": null,
+     "extra": "{\"mood\":\"good\",\"z\":{\"x\":[1,2.5]},\"note\":\"a/b\"}"
+    },
+    {
+     "profile": "p",
+     "checkinId": "c2",
+     "day": "2026-12-01",
+     "time": "08:00",
+     "status": "skipped",
+     "early": 0,
+     "soft": 0,
+     "rangAt": null,
+     "tookStart": null,
+     "tookSteps": null,
+     "changedAt": 2000,
+     "extra": null
+    },
+    {
+     "profile": "q",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "status": "done",
+     "early": 0,
+     "soft": 0,
+     "rangAt": null,
+     "tookStart": null,
+     "tookSteps": null,
+     "changedAt": null,
+     "extra": null
+    }
+   ],
+   "answers": [
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "question": "q1",
+     "yesNo": 1,
+     "value": null
+    },
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "question": "q2",
+     "yesNo": 0,
+     "value": null
+    },
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "question": "w",
+     "yesNo": null,
+     "value": "182.4"
+    },
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "question": "n",
+     "yesNo": null,
+     "value": "Felt fine, slept 7h"
+    },
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "question": "e",
+     "yesNo": null,
+     "value": ""
+    },
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "question": "both",
+     "yesNo": 1,
+     "value": "12"
+    },
+    {
+     "profile": "q",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "question": "q1",
+     "yesNo": 1,
+     "value": null
+    }
+   ],
+   "request": {
+    "call": "results.query",
+    "args": {
+     "profile": "p",
+     "checkinId": "nothing"
+    }
+   },
+   "answer": {},
+   "slotsAfter": [
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "status": "answered",
+     "early": 1,
+     "soft": 0,
+     "rangAt": null,
+     "tookStart": 12,
+     "tookSteps": 95,
+     "changedAt": 1000,
+     "extra": null
+    },
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "21:00",
+     "status": "rang",
+     "early": 0,
+     "soft": 0,
+     "rangAt": 5000,
+     "tookStart": null,
+     "tookSteps": null,
+     "changedAt": null,
+     "extra": null
+    },
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-02",
+     "time": "07:00",
+     "status": "done",
+     "early": 0,
+     "soft": 1,
+     "rangAt": null,
+     "tookStart": null,
+     "tookSteps": 30,
+     "changedAt": null,
+     "extra": "{\"mood\":\"good\",\"z\":{\"x\":[1,2.5]},\"note\":\"a/b\"}"
+    },
+    {
+     "profile": "p",
+     "checkinId": "c2",
+     "day": "2026-12-01",
+     "time": "08:00",
+     "status": "skipped",
+     "early": 0,
+     "soft": 0,
+     "rangAt": null,
+     "tookStart": null,
+     "tookSteps": null,
+     "changedAt": 2000,
+     "extra": null
+    },
+    {
+     "profile": "q",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "status": "done",
+     "early": 0,
+     "soft": 0,
+     "rangAt": null,
+     "tookStart": null,
+     "tookSteps": null,
+     "changedAt": null,
+     "extra": null
+    }
+   ],
+   "answersAfter": [
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "question": "both",
+     "yesNo": 1,
+     "value": "12"
+    },
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "question": "e",
+     "yesNo": null,
+     "value": ""
+    },
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "question": "n",
+     "yesNo": null,
+     "value": "Felt fine, slept 7h"
+    },
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "question": "q1",
+     "yesNo": 1,
+     "value": null
+    },
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "question": "q2",
+     "yesNo": 0,
+     "value": null
+    },
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "question": "w",
+     "yesNo": null,
+     "value": "182.4"
+    },
+    {
+     "profile": "q",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "question": "q1",
+     "yesNo": 1,
+     "value": null
+    }
+   ]
+  },
+  {
+   "about": "everything in the profile",
+   "slots": [
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "status": "answered",
+     "early": 1,
+     "soft": 0,
+     "rangAt": null,
+     "tookStart": 12,
+     "tookSteps": 95,
+     "changedAt": 1000,
+     "extra": null
+    },
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "21:00",
+     "status": "rang",
+     "early": 0,
+     "soft": 0,
+     "rangAt": 5000,
+     "tookStart": null,
+     "tookSteps": null,
+     "changedAt": null,
+     "extra": null
+    },
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-02",
+     "time": "07:00",
+     "status": "done",
+     "early": 0,
+     "soft": 1,
+     "rangAt": null,
+     "tookStart": null,
+     "tookSteps": 30,
+     "changedAt": null,
+     "extra": "{\"mood\":\"good\",\"z\":{\"x\":[1,2.5]},\"note\":\"a/b\"}"
+    },
+    {
+     "profile": "p",
+     "checkinId": "c2",
+     "day": "2026-12-01",
+     "time": "08:00",
+     "status": "skipped",
+     "early": 0,
+     "soft": 0,
+     "rangAt": null,
+     "tookStart": null,
+     "tookSteps": null,
+     "changedAt": 2000,
+     "extra": null
+    },
+    {
+     "profile": "q",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "status": "done",
+     "early": 0,
+     "soft": 0,
+     "rangAt": null,
+     "tookStart": null,
+     "tookSteps": null,
+     "changedAt": null,
+     "extra": null
+    }
+   ],
+   "answers": [
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "question": "q1",
+     "yesNo": 1,
+     "value": null
+    },
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "question": "q2",
+     "yesNo": 0,
+     "value": null
+    },
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "question": "w",
+     "yesNo": null,
+     "value": "182.4"
+    },
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "question": "n",
+     "yesNo": null,
+     "value": "Felt fine, slept 7h"
+    },
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "question": "e",
+     "yesNo": null,
+     "value": ""
+    },
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "question": "both",
+     "yesNo": 1,
+     "value": "12"
+    },
+    {
+     "profile": "q",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "question": "q1",
+     "yesNo": 1,
+     "value": null
+    }
+   ],
+   "request": {
+    "call": "results.query",
+    "args": {
+     "profile": "p"
+    }
+   },
+   "answer": {
+    "c1": {
+     "2026-12-01": {
+      "07:00": {
+       "s": "answered",
+       "a": {
+        "both": true,
+        "q1": true,
+        "q2": false
+       },
+       "early": true,
+       "w": 1000,
+       "v": {
+        "both": 12,
+        "e": "",
+        "n": "Felt fine, slept 7h",
+        "w": 182.4
+       },
+       "took": {
+        "start": 12,
+        "steps": 95
+       }
+      },
+      "21:00": {
+       "s": "rang",
+       "a": {},
+       "early": false,
+       "rangAt": 5000
+      }
+     },
+     "2026-12-02": {
+      "07:00": {
+       "mood": "good",
+       "z": {
+        "x": [
+         1,
+         2.5
+        ]
+       },
+       "note": "a/b",
+       "s": "done",
+       "a": {},
+       "early": false,
+       "soft": true,
+       "took": {
+        "steps": 30
+       }
+      }
+     }
+    },
+    "c2": {
+     "2026-12-01": {
+      "08:00": {
+       "s": "skipped",
+       "a": {},
+       "early": false,
+       "w": 2000
+      }
+     }
+    }
+   },
+   "slotsAfter": [
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "status": "answered",
+     "early": 1,
+     "soft": 0,
+     "rangAt": null,
+     "tookStart": 12,
+     "tookSteps": 95,
+     "changedAt": 1000,
+     "extra": null
+    },
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "21:00",
+     "status": "rang",
+     "early": 0,
+     "soft": 0,
+     "rangAt": 5000,
+     "tookStart": null,
+     "tookSteps": null,
+     "changedAt": null,
+     "extra": null
+    },
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-02",
+     "time": "07:00",
+     "status": "done",
+     "early": 0,
+     "soft": 1,
+     "rangAt": null,
+     "tookStart": null,
+     "tookSteps": 30,
+     "changedAt": null,
+     "extra": "{\"mood\":\"good\",\"z\":{\"x\":[1,2.5]},\"note\":\"a/b\"}"
+    },
+    {
+     "profile": "p",
+     "checkinId": "c2",
+     "day": "2026-12-01",
+     "time": "08:00",
+     "status": "skipped",
+     "early": 0,
+     "soft": 0,
+     "rangAt": null,
+     "tookStart": null,
+     "tookSteps": null,
+     "changedAt": 2000,
+     "extra": null
+    },
+    {
+     "profile": "q",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "status": "done",
+     "early": 0,
+     "soft": 0,
+     "rangAt": null,
+     "tookStart": null,
+     "tookSteps": null,
+     "changedAt": null,
+     "extra": null
+    }
+   ],
+   "answersAfter": [
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "question": "both",
+     "yesNo": 1,
+     "value": "12"
+    },
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "question": "e",
+     "yesNo": null,
+     "value": ""
+    },
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "question": "n",
+     "yesNo": null,
+     "value": "Felt fine, slept 7h"
+    },
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "question": "q1",
+     "yesNo": 1,
+     "value": null
+    },
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "question": "q2",
+     "yesNo": 0,
+     "value": null
+    },
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "question": "w",
+     "yesNo": null,
+     "value": "182.4"
+    },
+    {
+     "profile": "q",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "question": "q1",
+     "yesNo": 1,
+     "value": null
+    }
+   ]
+  },
+  {
+   "about": "a slot from JSON: values as Kotlin keeps them, answers read loosely, extras kept",
+   "slots": [
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "status": "answered",
+     "early": 1,
+     "soft": 0,
+     "rangAt": null,
+     "tookStart": 12,
+     "tookSteps": 95,
+     "changedAt": 1000,
+     "extra": null
+    },
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "21:00",
+     "status": "rang",
+     "early": 0,
+     "soft": 0,
+     "rangAt": 5000,
+     "tookStart": null,
+     "tookSteps": null,
+     "changedAt": null,
+     "extra": null
+    },
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-02",
+     "time": "07:00",
+     "status": "done",
+     "early": 0,
+     "soft": 1,
+     "rangAt": null,
+     "tookStart": null,
+     "tookSteps": 30,
+     "changedAt": null,
+     "extra": "{\"mood\":\"good\",\"z\":{\"x\":[1,2.5]},\"note\":\"a/b\"}"
+    },
+    {
+     "profile": "p",
+     "checkinId": "c2",
+     "day": "2026-12-01",
+     "time": "08:00",
+     "status": "skipped",
+     "early": 0,
+     "soft": 0,
+     "rangAt": null,
+     "tookStart": null,
+     "tookSteps": null,
+     "changedAt": 2000,
+     "extra": null
+    },
+    {
+     "profile": "q",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "status": "done",
+     "early": 0,
+     "soft": 0,
+     "rangAt": null,
+     "tookStart": null,
+     "tookSteps": null,
+     "changedAt": null,
+     "extra": null
+    }
+   ],
+   "answers": [
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "question": "q1",
+     "yesNo": 1,
+     "value": null
+    },
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "question": "q2",
+     "yesNo": 0,
+     "value": null
+    },
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "question": "w",
+     "yesNo": null,
+     "value": "182.4"
+    },
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "question": "n",
+     "yesNo": null,
+     "value": "Felt fine, slept 7h"
+    },
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "question": "e",
+     "yesNo": null,
+     "value": ""
+    },
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "question": "both",
+     "yesNo": 1,
+     "value": "12"
+    },
+    {
+     "profile": "q",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "question": "q1",
+     "yesNo": 1,
+     "value": null
+    }
+   ],
+   "request": {
+    "call": "results.put",
+    "args": {
+     "profile": "p",
+     "slots": [
+      {
+       "checkinId": "c3",
+       "day": "2026-12-03",
+       "time": "06:30",
+       "slot": {
+        "s": "answered",
+        "a": {
+         "q1": true,
+         "q2": "true",
+         "q3": 0
+        },
+        "early": false,
+        "v": {
+         "w": 182.4,
+         "big": 1000.0,
+         "neg": -0.5,
+         "txt": "12 kg",
+         "int": 7,
+         "no": true,
+         "nul": null
+        },
+        "w": 123,
+        "soft": true,
+        "rangAt": 99,
+        "took": {
+         "steps": 40,
+         "start": 3
+        },
+        "mood": "fine",
+        "deep": {
+         "list": [
+          1,
+          "two",
+          {
+           "three": 3
+          }
+         ]
+        },
+        "url": "a/b"
+       }
+      }
+     ]
+    }
+   },
+   "answer": null,
+   "slotsAfter": [
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "status": "answered",
+     "early": 1,
+     "soft": 0,
+     "rangAt": null,
+     "tookStart": 12,
+     "tookSteps": 95,
+     "changedAt": 1000,
+     "extra": null
+    },
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "21:00",
+     "status": "rang",
+     "early": 0,
+     "soft": 0,
+     "rangAt": 5000,
+     "tookStart": null,
+     "tookSteps": null,
+     "changedAt": null,
+     "extra": null
+    },
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-02",
+     "time": "07:00",
+     "status": "done",
+     "early": 0,
+     "soft": 1,
+     "rangAt": null,
+     "tookStart": null,
+     "tookSteps": 30,
+     "changedAt": null,
+     "extra": "{\"mood\":\"good\",\"z\":{\"x\":[1,2.5]},\"note\":\"a/b\"}"
+    },
+    {
+     "profile": "p",
+     "checkinId": "c2",
+     "day": "2026-12-01",
+     "time": "08:00",
+     "status": "skipped",
+     "early": 0,
+     "soft": 0,
+     "rangAt": null,
+     "tookStart": null,
+     "tookSteps": null,
+     "changedAt": 2000,
+     "extra": null
+    },
+    {
+     "profile": "p",
+     "checkinId": "c3",
+     "day": "2026-12-03",
+     "time": "06:30",
+     "status": "answered",
+     "early": 0,
+     "soft": 1,
+     "rangAt": 99,
+     "tookStart": 3,
+     "tookSteps": 40,
+     "changedAt": 123,
+     "extra": "{\"mood\":\"fine\",\"deep\":{\"list\":[1,\"two\",{\"three\":3}]},\"url\":\"a/b\"}"
+    },
+    {
+     "profile": "q",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "status": "done",
+     "early": 0,
+     "soft": 0,
+     "rangAt": null,
+     "tookStart": null,
+     "tookSteps": null,
+     "changedAt": null,
+     "extra": null
+    }
+   ],
+   "answersAfter": [
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "question": "both",
+     "yesNo": 1,
+     "value": "12"
+    },
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "question": "e",
+     "yesNo": null,
+     "value": ""
+    },
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "question": "n",
+     "yesNo": null,
+     "value": "Felt fine, slept 7h"
+    },
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "question": "q1",
+     "yesNo": 1,
+     "value": null
+    },
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "question": "q2",
+     "yesNo": 0,
+     "value": null
+    },
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "question": "w",
+     "yesNo": null,
+     "value": "182.4"
+    },
+    {
+     "profile": "p",
+     "checkinId": "c3",
+     "day": "2026-12-03",
+     "time": "06:30",
+     "question": "big",
+     "yesNo": null,
+     "value": "1000"
+    },
+    {
+     "profile": "p",
+     "checkinId": "c3",
+     "day": "2026-12-03",
+     "time": "06:30",
+     "question": "int",
+     "yesNo": null,
+     "value": "7"
+    },
+    {
+     "profile": "p",
+     "checkinId": "c3",
+     "day": "2026-12-03",
+     "time": "06:30",
+     "question": "neg",
+     "yesNo": null,
+     "value": "-0.5"
+    },
+    {
+     "profile": "p",
+     "checkinId": "c3",
+     "day": "2026-12-03",
+     "time": "06:30",
+     "question": "q1",
+     "yesNo": 1,
+     "value": null
+    },
+    {
+     "profile": "p",
+     "checkinId": "c3",
+     "day": "2026-12-03",
+     "time": "06:30",
+     "question": "q2",
+     "yesNo": 1,
+     "value": null
+    },
+    {
+     "profile": "p",
+     "checkinId": "c3",
+     "day": "2026-12-03",
+     "time": "06:30",
+     "question": "q3",
+     "yesNo": 0,
+     "value": null
+    },
+    {
+     "profile": "p",
+     "checkinId": "c3",
+     "day": "2026-12-03",
+     "time": "06:30",
+     "question": "txt",
+     "yesNo": null,
+     "value": "12 kg"
+    },
+    {
+     "profile": "p",
+     "checkinId": "c3",
+     "day": "2026-12-03",
+     "time": "06:30",
+     "question": "w",
+     "yesNo": null,
+     "value": "182.4"
+    },
+    {
+     "profile": "q",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "question": "q1",
+     "yesNo": 1,
+     "value": null
+    }
+   ]
+  },
+  {
+   "about": "a slot with only what's needed: answered, nothing else",
+   "slots": [
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "status": "answered",
+     "early": 1,
+     "soft": 0,
+     "rangAt": null,
+     "tookStart": 12,
+     "tookSteps": 95,
+     "changedAt": 1000,
+     "extra": null
+    },
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "21:00",
+     "status": "rang",
+     "early": 0,
+     "soft": 0,
+     "rangAt": 5000,
+     "tookStart": null,
+     "tookSteps": null,
+     "changedAt": null,
+     "extra": null
+    },
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-02",
+     "time": "07:00",
+     "status": "done",
+     "early": 0,
+     "soft": 1,
+     "rangAt": null,
+     "tookStart": null,
+     "tookSteps": 30,
+     "changedAt": null,
+     "extra": "{\"mood\":\"good\",\"z\":{\"x\":[1,2.5]},\"note\":\"a/b\"}"
+    },
+    {
+     "profile": "p",
+     "checkinId": "c2",
+     "day": "2026-12-01",
+     "time": "08:00",
+     "status": "skipped",
+     "early": 0,
+     "soft": 0,
+     "rangAt": null,
+     "tookStart": null,
+     "tookSteps": null,
+     "changedAt": 2000,
+     "extra": null
+    },
+    {
+     "profile": "q",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "status": "done",
+     "early": 0,
+     "soft": 0,
+     "rangAt": null,
+     "tookStart": null,
+     "tookSteps": null,
+     "changedAt": null,
+     "extra": null
+    }
+   ],
+   "answers": [
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "question": "q1",
+     "yesNo": 1,
+     "value": null
+    },
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "question": "q2",
+     "yesNo": 0,
+     "value": null
+    },
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "question": "w",
+     "yesNo": null,
+     "value": "182.4"
+    },
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "question": "n",
+     "yesNo": null,
+     "value": "Felt fine, slept 7h"
+    },
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "question": "e",
+     "yesNo": null,
+     "value": ""
+    },
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "question": "both",
+     "yesNo": 1,
+     "value": "12"
+    },
+    {
+     "profile": "q",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "question": "q1",
+     "yesNo": 1,
+     "value": null
+    }
+   ],
+   "request": {
+    "call": "results.put",
+    "args": {
+     "profile": "p",
+     "slots": [
+      {
+       "checkinId": "c3",
+       "day": "2026-12-03",
+       "time": "06:30",
+       "slot": {}
+      }
+     ]
+    }
+   },
+   "answer": null,
+   "slotsAfter": [
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "status": "answered",
+     "early": 1,
+     "soft": 0,
+     "rangAt": null,
+     "tookStart": 12,
+     "tookSteps": 95,
+     "changedAt": 1000,
+     "extra": null
+    },
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "21:00",
+     "status": "rang",
+     "early": 0,
+     "soft": 0,
+     "rangAt": 5000,
+     "tookStart": null,
+     "tookSteps": null,
+     "changedAt": null,
+     "extra": null
+    },
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-02",
+     "time": "07:00",
+     "status": "done",
+     "early": 0,
+     "soft": 1,
+     "rangAt": null,
+     "tookStart": null,
+     "tookSteps": 30,
+     "changedAt": null,
+     "extra": "{\"mood\":\"good\",\"z\":{\"x\":[1,2.5]},\"note\":\"a/b\"}"
+    },
+    {
+     "profile": "p",
+     "checkinId": "c2",
+     "day": "2026-12-01",
+     "time": "08:00",
+     "status": "skipped",
+     "early": 0,
+     "soft": 0,
+     "rangAt": null,
+     "tookStart": null,
+     "tookSteps": null,
+     "changedAt": 2000,
+     "extra": null
+    },
+    {
+     "profile": "p",
+     "checkinId": "c3",
+     "day": "2026-12-03",
+     "time": "06:30",
+     "status": "answered",
+     "early": 0,
+     "soft": 0,
+     "rangAt": null,
+     "tookStart": null,
+     "tookSteps": null,
+     "changedAt": null,
+     "extra": null
+    },
+    {
+     "profile": "q",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "status": "done",
+     "early": 0,
+     "soft": 0,
+     "rangAt": null,
+     "tookStart": null,
+     "tookSteps": null,
+     "changedAt": null,
+     "extra": null
+    }
+   ],
+   "answersAfter": [
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "question": "both",
+     "yesNo": 1,
+     "value": "12"
+    },
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "question": "e",
+     "yesNo": null,
+     "value": ""
+    },
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "question": "n",
+     "yesNo": null,
+     "value": "Felt fine, slept 7h"
+    },
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "question": "q1",
+     "yesNo": 1,
+     "value": null
+    },
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "question": "q2",
+     "yesNo": 0,
+     "value": null
+    },
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "question": "w",
+     "yesNo": null,
+     "value": "182.4"
+    },
+    {
+     "profile": "q",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "question": "q1",
+     "yesNo": 1,
+     "value": null
+    }
+   ]
+  },
+  {
+   "about": "how long without steps isn't kept; rangAt without a number is 0",
+   "slots": [
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "status": "answered",
+     "early": 1,
+     "soft": 0,
+     "rangAt": null,
+     "tookStart": 12,
+     "tookSteps": 95,
+     "changedAt": 1000,
+     "extra": null
+    },
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "21:00",
+     "status": "rang",
+     "early": 0,
+     "soft": 0,
+     "rangAt": 5000,
+     "tookStart": null,
+     "tookSteps": null,
+     "changedAt": null,
+     "extra": null
+    },
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-02",
+     "time": "07:00",
+     "status": "done",
+     "early": 0,
+     "soft": 1,
+     "rangAt": null,
+     "tookStart": null,
+     "tookSteps": 30,
+     "changedAt": null,
+     "extra": "{\"mood\":\"good\",\"z\":{\"x\":[1,2.5]},\"note\":\"a/b\"}"
+    },
+    {
+     "profile": "p",
+     "checkinId": "c2",
+     "day": "2026-12-01",
+     "time": "08:00",
+     "status": "skipped",
+     "early": 0,
+     "soft": 0,
+     "rangAt": null,
+     "tookStart": null,
+     "tookSteps": null,
+     "changedAt": 2000,
+     "extra": null
+    },
+    {
+     "profile": "q",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "status": "done",
+     "early": 0,
+     "soft": 0,
+     "rangAt": null,
+     "tookStart": null,
+     "tookSteps": null,
+     "changedAt": null,
+     "extra": null
+    }
+   ],
+   "answers": [
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "question": "q1",
+     "yesNo": 1,
+     "value": null
+    },
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "question": "q2",
+     "yesNo": 0,
+     "value": null
+    },
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "question": "w",
+     "yesNo": null,
+     "value": "182.4"
+    },
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "question": "n",
+     "yesNo": null,
+     "value": "Felt fine, slept 7h"
+    },
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "question": "e",
+     "yesNo": null,
+     "value": ""
+    },
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "question": "both",
+     "yesNo": 1,
+     "value": "12"
+    },
+    {
+     "profile": "q",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "question": "q1",
+     "yesNo": 1,
+     "value": null
+    }
+   ],
+   "request": {
+    "call": "results.put",
+    "args": {
+     "profile": "p",
+     "slots": [
+      {
+       "checkinId": "c3",
+       "day": "2026-12-03",
+       "time": "06:30",
+       "slot": {
+        "s": "rang",
+        "took": {
+         "start": 5
+        },
+        "rangAt": "soon"
+       }
+      }
+     ]
+    }
+   },
+   "answer": null,
+   "slotsAfter": [
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "status": "answered",
+     "early": 1,
+     "soft": 0,
+     "rangAt": null,
+     "tookStart": 12,
+     "tookSteps": 95,
+     "changedAt": 1000,
+     "extra": null
+    },
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "21:00",
+     "status": "rang",
+     "early": 0,
+     "soft": 0,
+     "rangAt": 5000,
+     "tookStart": null,
+     "tookSteps": null,
+     "changedAt": null,
+     "extra": null
+    },
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-02",
+     "time": "07:00",
+     "status": "done",
+     "early": 0,
+     "soft": 1,
+     "rangAt": null,
+     "tookStart": null,
+     "tookSteps": 30,
+     "changedAt": null,
+     "extra": "{\"mood\":\"good\",\"z\":{\"x\":[1,2.5]},\"note\":\"a/b\"}"
+    },
+    {
+     "profile": "p",
+     "checkinId": "c2",
+     "day": "2026-12-01",
+     "time": "08:00",
+     "status": "skipped",
+     "early": 0,
+     "soft": 0,
+     "rangAt": null,
+     "tookStart": null,
+     "tookSteps": null,
+     "changedAt": 2000,
+     "extra": null
+    },
+    {
+     "profile": "p",
+     "checkinId": "c3",
+     "day": "2026-12-03",
+     "time": "06:30",
+     "status": "rang",
+     "early": 0,
+     "soft": 0,
+     "rangAt": 0,
+     "tookStart": null,
+     "tookSteps": null,
+     "changedAt": null,
+     "extra": null
+    },
+    {
+     "profile": "q",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "status": "done",
+     "early": 0,
+     "soft": 0,
+     "rangAt": null,
+     "tookStart": null,
+     "tookSteps": null,
+     "changedAt": null,
+     "extra": null
+    }
+   ],
+   "answersAfter": [
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "question": "both",
+     "yesNo": 1,
+     "value": "12"
+    },
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "question": "e",
+     "yesNo": null,
+     "value": ""
+    },
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "question": "n",
+     "yesNo": null,
+     "value": "Felt fine, slept 7h"
+    },
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "question": "q1",
+     "yesNo": 1,
+     "value": null
+    },
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "question": "q2",
+     "yesNo": 0,
+     "value": null
+    },
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "question": "w",
+     "yesNo": null,
+     "value": "182.4"
+    },
+    {
+     "profile": "q",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "question": "q1",
+     "yesNo": 1,
+     "value": null
+    }
+   ]
+  },
+  {
+   "about": "writing over a slot replaces it and its answers",
+   "slots": [
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "status": "answered",
+     "early": 1,
+     "soft": 0,
+     "rangAt": null,
+     "tookStart": 12,
+     "tookSteps": 95,
+     "changedAt": 1000,
+     "extra": null
+    },
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "21:00",
+     "status": "rang",
+     "early": 0,
+     "soft": 0,
+     "rangAt": 5000,
+     "tookStart": null,
+     "tookSteps": null,
+     "changedAt": null,
+     "extra": null
+    },
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-02",
+     "time": "07:00",
+     "status": "done",
+     "early": 0,
+     "soft": 1,
+     "rangAt": null,
+     "tookStart": null,
+     "tookSteps": 30,
+     "changedAt": null,
+     "extra": "{\"mood\":\"good\",\"z\":{\"x\":[1,2.5]},\"note\":\"a/b\"}"
+    },
+    {
+     "profile": "p",
+     "checkinId": "c2",
+     "day": "2026-12-01",
+     "time": "08:00",
+     "status": "skipped",
+     "early": 0,
+     "soft": 0,
+     "rangAt": null,
+     "tookStart": null,
+     "tookSteps": null,
+     "changedAt": 2000,
+     "extra": null
+    },
+    {
+     "profile": "q",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "status": "done",
+     "early": 0,
+     "soft": 0,
+     "rangAt": null,
+     "tookStart": null,
+     "tookSteps": null,
+     "changedAt": null,
+     "extra": null
+    }
+   ],
+   "answers": [
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "question": "q1",
+     "yesNo": 1,
+     "value": null
+    },
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "question": "q2",
+     "yesNo": 0,
+     "value": null
+    },
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "question": "w",
+     "yesNo": null,
+     "value": "182.4"
+    },
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "question": "n",
+     "yesNo": null,
+     "value": "Felt fine, slept 7h"
+    },
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "question": "e",
+     "yesNo": null,
+     "value": ""
+    },
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "question": "both",
+     "yesNo": 1,
+     "value": "12"
+    },
+    {
+     "profile": "q",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "question": "q1",
+     "yesNo": 1,
+     "value": null
+    }
+   ],
+   "request": {
+    "call": "results.put",
+    "args": {
+     "profile": "p",
+     "slots": [
+      {
+       "checkinId": "c1",
+       "day": "2026-12-01",
+       "time": "07:00",
+       "slot": {
+        "s": "done",
+        "a": {
+         "q9": false
+        },
+        "early": false
+       }
+      }
+     ]
+    }
+   },
+   "answer": null,
+   "slotsAfter": [
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "status": "done",
+     "early": 0,
+     "soft": 0,
+     "rangAt": null,
+     "tookStart": null,
+     "tookSteps": null,
+     "changedAt": null,
+     "extra": null
+    },
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "21:00",
+     "status": "rang",
+     "early": 0,
+     "soft": 0,
+     "rangAt": 5000,
+     "tookStart": null,
+     "tookSteps": null,
+     "changedAt": null,
+     "extra": null
+    },
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-02",
+     "time": "07:00",
+     "status": "done",
+     "early": 0,
+     "soft": 1,
+     "rangAt": null,
+     "tookStart": null,
+     "tookSteps": 30,
+     "changedAt": null,
+     "extra": "{\"mood\":\"good\",\"z\":{\"x\":[1,2.5]},\"note\":\"a/b\"}"
+    },
+    {
+     "profile": "p",
+     "checkinId": "c2",
+     "day": "2026-12-01",
+     "time": "08:00",
+     "status": "skipped",
+     "early": 0,
+     "soft": 0,
+     "rangAt": null,
+     "tookStart": null,
+     "tookSteps": null,
+     "changedAt": 2000,
+     "extra": null
+    },
+    {
+     "profile": "q",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "status": "done",
+     "early": 0,
+     "soft": 0,
+     "rangAt": null,
+     "tookStart": null,
+     "tookSteps": null,
+     "changedAt": null,
+     "extra": null
+    }
+   ],
+   "answersAfter": [
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "question": "q9",
+     "yesNo": 0,
+     "value": null
+    },
+    {
+     "profile": "q",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "question": "q1",
+     "yesNo": 1,
+     "value": null
+    }
+   ]
+  },
+  {
+   "about": "several, replacing a check-in's history",
+   "slots": [
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "status": "answered",
+     "early": 1,
+     "soft": 0,
+     "rangAt": null,
+     "tookStart": 12,
+     "tookSteps": 95,
+     "changedAt": 1000,
+     "extra": null
+    },
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "21:00",
+     "status": "rang",
+     "early": 0,
+     "soft": 0,
+     "rangAt": 5000,
+     "tookStart": null,
+     "tookSteps": null,
+     "changedAt": null,
+     "extra": null
+    },
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-02",
+     "time": "07:00",
+     "status": "done",
+     "early": 0,
+     "soft": 1,
+     "rangAt": null,
+     "tookStart": null,
+     "tookSteps": 30,
+     "changedAt": null,
+     "extra": "{\"mood\":\"good\",\"z\":{\"x\":[1,2.5]},\"note\":\"a/b\"}"
+    },
+    {
+     "profile": "p",
+     "checkinId": "c2",
+     "day": "2026-12-01",
+     "time": "08:00",
+     "status": "skipped",
+     "early": 0,
+     "soft": 0,
+     "rangAt": null,
+     "tookStart": null,
+     "tookSteps": null,
+     "changedAt": 2000,
+     "extra": null
+    },
+    {
+     "profile": "q",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "status": "done",
+     "early": 0,
+     "soft": 0,
+     "rangAt": null,
+     "tookStart": null,
+     "tookSteps": null,
+     "changedAt": null,
+     "extra": null
+    }
+   ],
+   "answers": [
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "question": "q1",
+     "yesNo": 1,
+     "value": null
+    },
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "question": "q2",
+     "yesNo": 0,
+     "value": null
+    },
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "question": "w",
+     "yesNo": null,
+     "value": "182.4"
+    },
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "question": "n",
+     "yesNo": null,
+     "value": "Felt fine, slept 7h"
+    },
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "question": "e",
+     "yesNo": null,
+     "value": ""
+    },
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "question": "both",
+     "yesNo": 1,
+     "value": "12"
+    },
+    {
+     "profile": "q",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "question": "q1",
+     "yesNo": 1,
+     "value": null
+    }
+   ],
+   "request": {
+    "call": "results.put",
+    "args": {
+     "profile": "p",
+     "replace": "c1",
+     "slots": [
+      {
+       "checkinId": "c1",
+       "day": "2026-12-05",
+       "time": "07:00",
+       "slot": {
+        "s": "done",
+        "a": {},
+        "early": false,
+        "w": 7
+       }
+      },
+      {
+       "checkinId": "c1",
+       "day": "2026-12-06",
+       "time": "07:00",
+       "slot": {
+        "s": "skipped",
+        "a": {},
+        "early": false
+       }
+      }
+     ]
+    }
+   },
+   "answer": null,
+   "slotsAfter": [
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-05",
+     "time": "07:00",
+     "status": "done",
+     "early": 0,
+     "soft": 0,
+     "rangAt": null,
+     "tookStart": null,
+     "tookSteps": null,
+     "changedAt": 7,
+     "extra": null
+    },
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-06",
+     "time": "07:00",
+     "status": "skipped",
+     "early": 0,
+     "soft": 0,
+     "rangAt": null,
+     "tookStart": null,
+     "tookSteps": null,
+     "changedAt": null,
+     "extra": null
+    },
+    {
+     "profile": "p",
+     "checkinId": "c2",
+     "day": "2026-12-01",
+     "time": "08:00",
+     "status": "skipped",
+     "early": 0,
+     "soft": 0,
+     "rangAt": null,
+     "tookStart": null,
+     "tookSteps": null,
+     "changedAt": 2000,
+     "extra": null
+    },
+    {
+     "profile": "q",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "status": "done",
+     "early": 0,
+     "soft": 0,
+     "rangAt": null,
+     "tookStart": null,
+     "tookSteps": null,
+     "changedAt": null,
+     "extra": null
+    }
+   ],
+   "answersAfter": [
+    {
+     "profile": "q",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "question": "q1",
+     "yesNo": 1,
+     "value": null
+    }
+   ]
+  },
+  {
+   "about": "several, merged into what's there",
+   "slots": [
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "status": "answered",
+     "early": 1,
+     "soft": 0,
+     "rangAt": null,
+     "tookStart": 12,
+     "tookSteps": 95,
+     "changedAt": 1000,
+     "extra": null
+    },
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "21:00",
+     "status": "rang",
+     "early": 0,
+     "soft": 0,
+     "rangAt": 5000,
+     "tookStart": null,
+     "tookSteps": null,
+     "changedAt": null,
+     "extra": null
+    },
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-02",
+     "time": "07:00",
+     "status": "done",
+     "early": 0,
+     "soft": 1,
+     "rangAt": null,
+     "tookStart": null,
+     "tookSteps": 30,
+     "changedAt": null,
+     "extra": "{\"mood\":\"good\",\"z\":{\"x\":[1,2.5]},\"note\":\"a/b\"}"
+    },
+    {
+     "profile": "p",
+     "checkinId": "c2",
+     "day": "2026-12-01",
+     "time": "08:00",
+     "status": "skipped",
+     "early": 0,
+     "soft": 0,
+     "rangAt": null,
+     "tookStart": null,
+     "tookSteps": null,
+     "changedAt": 2000,
+     "extra": null
+    },
+    {
+     "profile": "q",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "status": "done",
+     "early": 0,
+     "soft": 0,
+     "rangAt": null,
+     "tookStart": null,
+     "tookSteps": null,
+     "changedAt": null,
+     "extra": null
+    }
+   ],
+   "answers": [
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "question": "q1",
+     "yesNo": 1,
+     "value": null
+    },
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "question": "q2",
+     "yesNo": 0,
+     "value": null
+    },
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "question": "w",
+     "yesNo": null,
+     "value": "182.4"
+    },
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "question": "n",
+     "yesNo": null,
+     "value": "Felt fine, slept 7h"
+    },
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "question": "e",
+     "yesNo": null,
+     "value": ""
+    },
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "question": "both",
+     "yesNo": 1,
+     "value": "12"
+    },
+    {
+     "profile": "q",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "question": "q1",
+     "yesNo": 1,
+     "value": null
+    }
+   ],
+   "request": {
+    "call": "results.put",
+    "args": {
+     "profile": "p",
+     "slots": [
+      {
+       "checkinId": "c2",
+       "day": "2026-12-02",
+       "time": "08:00",
+       "slot": {
+        "s": "done",
+        "a": {},
+        "early": true
+       }
+      },
+      {
+       "checkinId": "c1",
+       "day": "2026-12-01",
+       "time": "21:00",
+       "slot": {
+        "s": "answered",
+        "a": {
+         "q1": true
+        },
+        "early": false,
+        "v": {
+         "w": "80"
+        }
+       }
+      }
+     ]
+    }
+   },
+   "answer": null,
+   "slotsAfter": [
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "status": "answered",
+     "early": 1,
+     "soft": 0,
+     "rangAt": null,
+     "tookStart": 12,
+     "tookSteps": 95,
+     "changedAt": 1000,
+     "extra": null
+    },
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "21:00",
+     "status": "answered",
+     "early": 0,
+     "soft": 0,
+     "rangAt": null,
+     "tookStart": null,
+     "tookSteps": null,
+     "changedAt": null,
+     "extra": null
+    },
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-02",
+     "time": "07:00",
+     "status": "done",
+     "early": 0,
+     "soft": 1,
+     "rangAt": null,
+     "tookStart": null,
+     "tookSteps": 30,
+     "changedAt": null,
+     "extra": "{\"mood\":\"good\",\"z\":{\"x\":[1,2.5]},\"note\":\"a/b\"}"
+    },
+    {
+     "profile": "p",
+     "checkinId": "c2",
+     "day": "2026-12-01",
+     "time": "08:00",
+     "status": "skipped",
+     "early": 0,
+     "soft": 0,
+     "rangAt": null,
+     "tookStart": null,
+     "tookSteps": null,
+     "changedAt": 2000,
+     "extra": null
+    },
+    {
+     "profile": "p",
+     "checkinId": "c2",
+     "day": "2026-12-02",
+     "time": "08:00",
+     "status": "done",
+     "early": 1,
+     "soft": 0,
+     "rangAt": null,
+     "tookStart": null,
+     "tookSteps": null,
+     "changedAt": null,
+     "extra": null
+    },
+    {
+     "profile": "q",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "status": "done",
+     "early": 0,
+     "soft": 0,
+     "rangAt": null,
+     "tookStart": null,
+     "tookSteps": null,
+     "changedAt": null,
+     "extra": null
+    }
+   ],
+   "answersAfter": [
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "question": "both",
+     "yesNo": 1,
+     "value": "12"
+    },
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "question": "e",
+     "yesNo": null,
+     "value": ""
+    },
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "question": "n",
+     "yesNo": null,
+     "value": "Felt fine, slept 7h"
+    },
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "question": "q1",
+     "yesNo": 1,
+     "value": null
+    },
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "question": "q2",
+     "yesNo": 0,
+     "value": null
+    },
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "question": "w",
+     "yesNo": null,
+     "value": "182.4"
+    },
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "21:00",
+     "question": "q1",
+     "yesNo": 1,
+     "value": null
+    },
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "21:00",
+     "question": "w",
+     "yesNo": null,
+     "value": "80"
+    },
+    {
+     "profile": "q",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "question": "q1",
+     "yesNo": 1,
+     "value": null
+    }
+   ]
+  },
+  {
+   "about": "forgetting one time",
+   "slots": [
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "status": "answered",
+     "early": 1,
+     "soft": 0,
+     "rangAt": null,
+     "tookStart": 12,
+     "tookSteps": 95,
+     "changedAt": 1000,
+     "extra": null
+    },
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "21:00",
+     "status": "rang",
+     "early": 0,
+     "soft": 0,
+     "rangAt": 5000,
+     "tookStart": null,
+     "tookSteps": null,
+     "changedAt": null,
+     "extra": null
+    },
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-02",
+     "time": "07:00",
+     "status": "done",
+     "early": 0,
+     "soft": 1,
+     "rangAt": null,
+     "tookStart": null,
+     "tookSteps": 30,
+     "changedAt": null,
+     "extra": "{\"mood\":\"good\",\"z\":{\"x\":[1,2.5]},\"note\":\"a/b\"}"
+    },
+    {
+     "profile": "p",
+     "checkinId": "c2",
+     "day": "2026-12-01",
+     "time": "08:00",
+     "status": "skipped",
+     "early": 0,
+     "soft": 0,
+     "rangAt": null,
+     "tookStart": null,
+     "tookSteps": null,
+     "changedAt": 2000,
+     "extra": null
+    },
+    {
+     "profile": "q",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "status": "done",
+     "early": 0,
+     "soft": 0,
+     "rangAt": null,
+     "tookStart": null,
+     "tookSteps": null,
+     "changedAt": null,
+     "extra": null
+    }
+   ],
+   "answers": [
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "question": "q1",
+     "yesNo": 1,
+     "value": null
+    },
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "question": "q2",
+     "yesNo": 0,
+     "value": null
+    },
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "question": "w",
+     "yesNo": null,
+     "value": "182.4"
+    },
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "question": "n",
+     "yesNo": null,
+     "value": "Felt fine, slept 7h"
+    },
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "question": "e",
+     "yesNo": null,
+     "value": ""
+    },
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "question": "both",
+     "yesNo": 1,
+     "value": "12"
+    },
+    {
+     "profile": "q",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "question": "q1",
+     "yesNo": 1,
+     "value": null
+    }
+   ],
+   "request": {
+    "call": "results.delete",
+    "args": {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00"
+    }
+   },
+   "answer": null,
+   "slotsAfter": [
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "21:00",
+     "status": "rang",
+     "early": 0,
+     "soft": 0,
+     "rangAt": 5000,
+     "tookStart": null,
+     "tookSteps": null,
+     "changedAt": null,
+     "extra": null
+    },
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-02",
+     "time": "07:00",
+     "status": "done",
+     "early": 0,
+     "soft": 1,
+     "rangAt": null,
+     "tookStart": null,
+     "tookSteps": 30,
+     "changedAt": null,
+     "extra": "{\"mood\":\"good\",\"z\":{\"x\":[1,2.5]},\"note\":\"a/b\"}"
+    },
+    {
+     "profile": "p",
+     "checkinId": "c2",
+     "day": "2026-12-01",
+     "time": "08:00",
+     "status": "skipped",
+     "early": 0,
+     "soft": 0,
+     "rangAt": null,
+     "tookStart": null,
+     "tookSteps": null,
+     "changedAt": 2000,
+     "extra": null
+    },
+    {
+     "profile": "q",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "status": "done",
+     "early": 0,
+     "soft": 0,
+     "rangAt": null,
+     "tookStart": null,
+     "tookSteps": null,
+     "changedAt": null,
+     "extra": null
+    }
+   ],
+   "answersAfter": [
+    {
+     "profile": "q",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "question": "q1",
+     "yesNo": 1,
+     "value": null
+    }
+   ]
+  },
+  {
+   "about": "forgetting a day",
+   "slots": [
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "status": "answered",
+     "early": 1,
+     "soft": 0,
+     "rangAt": null,
+     "tookStart": 12,
+     "tookSteps": 95,
+     "changedAt": 1000,
+     "extra": null
+    },
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "21:00",
+     "status": "rang",
+     "early": 0,
+     "soft": 0,
+     "rangAt": 5000,
+     "tookStart": null,
+     "tookSteps": null,
+     "changedAt": null,
+     "extra": null
+    },
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-02",
+     "time": "07:00",
+     "status": "done",
+     "early": 0,
+     "soft": 1,
+     "rangAt": null,
+     "tookStart": null,
+     "tookSteps": 30,
+     "changedAt": null,
+     "extra": "{\"mood\":\"good\",\"z\":{\"x\":[1,2.5]},\"note\":\"a/b\"}"
+    },
+    {
+     "profile": "p",
+     "checkinId": "c2",
+     "day": "2026-12-01",
+     "time": "08:00",
+     "status": "skipped",
+     "early": 0,
+     "soft": 0,
+     "rangAt": null,
+     "tookStart": null,
+     "tookSteps": null,
+     "changedAt": 2000,
+     "extra": null
+    },
+    {
+     "profile": "q",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "status": "done",
+     "early": 0,
+     "soft": 0,
+     "rangAt": null,
+     "tookStart": null,
+     "tookSteps": null,
+     "changedAt": null,
+     "extra": null
+    }
+   ],
+   "answers": [
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "question": "q1",
+     "yesNo": 1,
+     "value": null
+    },
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "question": "q2",
+     "yesNo": 0,
+     "value": null
+    },
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "question": "w",
+     "yesNo": null,
+     "value": "182.4"
+    },
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "question": "n",
+     "yesNo": null,
+     "value": "Felt fine, slept 7h"
+    },
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "question": "e",
+     "yesNo": null,
+     "value": ""
+    },
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "question": "both",
+     "yesNo": 1,
+     "value": "12"
+    },
+    {
+     "profile": "q",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "question": "q1",
+     "yesNo": 1,
+     "value": null
+    }
+   ],
+   "request": {
+    "call": "results.delete",
+    "args": {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01"
+    }
+   },
+   "answer": null,
+   "slotsAfter": [
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-02",
+     "time": "07:00",
+     "status": "done",
+     "early": 0,
+     "soft": 1,
+     "rangAt": null,
+     "tookStart": null,
+     "tookSteps": 30,
+     "changedAt": null,
+     "extra": "{\"mood\":\"good\",\"z\":{\"x\":[1,2.5]},\"note\":\"a/b\"}"
+    },
+    {
+     "profile": "p",
+     "checkinId": "c2",
+     "day": "2026-12-01",
+     "time": "08:00",
+     "status": "skipped",
+     "early": 0,
+     "soft": 0,
+     "rangAt": null,
+     "tookStart": null,
+     "tookSteps": null,
+     "changedAt": 2000,
+     "extra": null
+    },
+    {
+     "profile": "q",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "status": "done",
+     "early": 0,
+     "soft": 0,
+     "rangAt": null,
+     "tookStart": null,
+     "tookSteps": null,
+     "changedAt": null,
+     "extra": null
+    }
+   ],
+   "answersAfter": [
+    {
+     "profile": "q",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "question": "q1",
+     "yesNo": 1,
+     "value": null
+    }
+   ]
+  },
+  {
+   "about": "forgetting a check-in's history",
+   "slots": [
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "status": "answered",
+     "early": 1,
+     "soft": 0,
+     "rangAt": null,
+     "tookStart": 12,
+     "tookSteps": 95,
+     "changedAt": 1000,
+     "extra": null
+    },
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "21:00",
+     "status": "rang",
+     "early": 0,
+     "soft": 0,
+     "rangAt": 5000,
+     "tookStart": null,
+     "tookSteps": null,
+     "changedAt": null,
+     "extra": null
+    },
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-02",
+     "time": "07:00",
+     "status": "done",
+     "early": 0,
+     "soft": 1,
+     "rangAt": null,
+     "tookStart": null,
+     "tookSteps": 30,
+     "changedAt": null,
+     "extra": "{\"mood\":\"good\",\"z\":{\"x\":[1,2.5]},\"note\":\"a/b\"}"
+    },
+    {
+     "profile": "p",
+     "checkinId": "c2",
+     "day": "2026-12-01",
+     "time": "08:00",
+     "status": "skipped",
+     "early": 0,
+     "soft": 0,
+     "rangAt": null,
+     "tookStart": null,
+     "tookSteps": null,
+     "changedAt": 2000,
+     "extra": null
+    },
+    {
+     "profile": "q",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "status": "done",
+     "early": 0,
+     "soft": 0,
+     "rangAt": null,
+     "tookStart": null,
+     "tookSteps": null,
+     "changedAt": null,
+     "extra": null
+    }
+   ],
+   "answers": [
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "question": "q1",
+     "yesNo": 1,
+     "value": null
+    },
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "question": "q2",
+     "yesNo": 0,
+     "value": null
+    },
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "question": "w",
+     "yesNo": null,
+     "value": "182.4"
+    },
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "question": "n",
+     "yesNo": null,
+     "value": "Felt fine, slept 7h"
+    },
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "question": "e",
+     "yesNo": null,
+     "value": ""
+    },
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "question": "both",
+     "yesNo": 1,
+     "value": "12"
+    },
+    {
+     "profile": "q",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "question": "q1",
+     "yesNo": 1,
+     "value": null
+    }
+   ],
+   "request": {
+    "call": "results.delete",
+    "args": {
+     "profile": "p",
+     "checkinId": "c1"
+    }
+   },
+   "answer": null,
+   "slotsAfter": [
+    {
+     "profile": "p",
+     "checkinId": "c2",
+     "day": "2026-12-01",
+     "time": "08:00",
+     "status": "skipped",
+     "early": 0,
+     "soft": 0,
+     "rangAt": null,
+     "tookStart": null,
+     "tookSteps": null,
+     "changedAt": 2000,
+     "extra": null
+    },
+    {
+     "profile": "q",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "status": "done",
+     "early": 0,
+     "soft": 0,
+     "rangAt": null,
+     "tookStart": null,
+     "tookSteps": null,
+     "changedAt": null,
+     "extra": null
+    }
+   ],
+   "answersAfter": [
+    {
+     "profile": "q",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "question": "q1",
+     "yesNo": 1,
+     "value": null
+    }
+   ]
+  },
+  {
+   "about": "forgetting needs a check-in",
+   "slots": [
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "status": "answered",
+     "early": 1,
+     "soft": 0,
+     "rangAt": null,
+     "tookStart": 12,
+     "tookSteps": 95,
+     "changedAt": 1000,
+     "extra": null
+    },
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "21:00",
+     "status": "rang",
+     "early": 0,
+     "soft": 0,
+     "rangAt": 5000,
+     "tookStart": null,
+     "tookSteps": null,
+     "changedAt": null,
+     "extra": null
+    },
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-02",
+     "time": "07:00",
+     "status": "done",
+     "early": 0,
+     "soft": 1,
+     "rangAt": null,
+     "tookStart": null,
+     "tookSteps": 30,
+     "changedAt": null,
+     "extra": "{\"mood\":\"good\",\"z\":{\"x\":[1,2.5]},\"note\":\"a/b\"}"
+    },
+    {
+     "profile": "p",
+     "checkinId": "c2",
+     "day": "2026-12-01",
+     "time": "08:00",
+     "status": "skipped",
+     "early": 0,
+     "soft": 0,
+     "rangAt": null,
+     "tookStart": null,
+     "tookSteps": null,
+     "changedAt": 2000,
+     "extra": null
+    },
+    {
+     "profile": "q",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "status": "done",
+     "early": 0,
+     "soft": 0,
+     "rangAt": null,
+     "tookStart": null,
+     "tookSteps": null,
+     "changedAt": null,
+     "extra": null
+    }
+   ],
+   "answers": [
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "question": "q1",
+     "yesNo": 1,
+     "value": null
+    },
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "question": "q2",
+     "yesNo": 0,
+     "value": null
+    },
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "question": "w",
+     "yesNo": null,
+     "value": "182.4"
+    },
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "question": "n",
+     "yesNo": null,
+     "value": "Felt fine, slept 7h"
+    },
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "question": "e",
+     "yesNo": null,
+     "value": ""
+    },
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "question": "both",
+     "yesNo": 1,
+     "value": "12"
+    },
+    {
+     "profile": "q",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "question": "q1",
+     "yesNo": 1,
+     "value": null
+    }
+   ],
+   "request": {
+    "call": "results.delete",
+    "args": {
+     "profile": "p",
+     "day": "2026-12-01"
+    }
+   },
+   "error": "invalid",
+   "slotsAfter": [
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "status": "answered",
+     "early": 1,
+     "soft": 0,
+     "rangAt": null,
+     "tookStart": 12,
+     "tookSteps": 95,
+     "changedAt": 1000,
+     "extra": null
+    },
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "21:00",
+     "status": "rang",
+     "early": 0,
+     "soft": 0,
+     "rangAt": 5000,
+     "tookStart": null,
+     "tookSteps": null,
+     "changedAt": null,
+     "extra": null
+    },
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-02",
+     "time": "07:00",
+     "status": "done",
+     "early": 0,
+     "soft": 1,
+     "rangAt": null,
+     "tookStart": null,
+     "tookSteps": 30,
+     "changedAt": null,
+     "extra": "{\"mood\":\"good\",\"z\":{\"x\":[1,2.5]},\"note\":\"a/b\"}"
+    },
+    {
+     "profile": "p",
+     "checkinId": "c2",
+     "day": "2026-12-01",
+     "time": "08:00",
+     "status": "skipped",
+     "early": 0,
+     "soft": 0,
+     "rangAt": null,
+     "tookStart": null,
+     "tookSteps": null,
+     "changedAt": 2000,
+     "extra": null
+    },
+    {
+     "profile": "q",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "status": "done",
+     "early": 0,
+     "soft": 0,
+     "rangAt": null,
+     "tookStart": null,
+     "tookSteps": null,
+     "changedAt": null,
+     "extra": null
+    }
+   ],
+   "answersAfter": [
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "question": "both",
+     "yesNo": 1,
+     "value": "12"
+    },
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "question": "e",
+     "yesNo": null,
+     "value": ""
+    },
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "question": "n",
+     "yesNo": null,
+     "value": "Felt fine, slept 7h"
+    },
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "question": "q1",
+     "yesNo": 1,
+     "value": null
+    },
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "question": "q2",
+     "yesNo": 0,
+     "value": null
+    },
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "question": "w",
+     "yesNo": null,
+     "value": "182.4"
+    },
+    {
+     "profile": "q",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "question": "q1",
+     "yesNo": 1,
+     "value": null
+    }
+   ]
+  },
+  {
+   "about": "a slot that isn't an object is refused",
+   "slots": [
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "status": "answered",
+     "early": 1,
+     "soft": 0,
+     "rangAt": null,
+     "tookStart": 12,
+     "tookSteps": 95,
+     "changedAt": 1000,
+     "extra": null
+    },
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "21:00",
+     "status": "rang",
+     "early": 0,
+     "soft": 0,
+     "rangAt": 5000,
+     "tookStart": null,
+     "tookSteps": null,
+     "changedAt": null,
+     "extra": null
+    },
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-02",
+     "time": "07:00",
+     "status": "done",
+     "early": 0,
+     "soft": 1,
+     "rangAt": null,
+     "tookStart": null,
+     "tookSteps": 30,
+     "changedAt": null,
+     "extra": "{\"mood\":\"good\",\"z\":{\"x\":[1,2.5]},\"note\":\"a/b\"}"
+    },
+    {
+     "profile": "p",
+     "checkinId": "c2",
+     "day": "2026-12-01",
+     "time": "08:00",
+     "status": "skipped",
+     "early": 0,
+     "soft": 0,
+     "rangAt": null,
+     "tookStart": null,
+     "tookSteps": null,
+     "changedAt": 2000,
+     "extra": null
+    },
+    {
+     "profile": "q",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "status": "done",
+     "early": 0,
+     "soft": 0,
+     "rangAt": null,
+     "tookStart": null,
+     "tookSteps": null,
+     "changedAt": null,
+     "extra": null
+    }
+   ],
+   "answers": [
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "question": "q1",
+     "yesNo": 1,
+     "value": null
+    },
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "question": "q2",
+     "yesNo": 0,
+     "value": null
+    },
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "question": "w",
+     "yesNo": null,
+     "value": "182.4"
+    },
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "question": "n",
+     "yesNo": null,
+     "value": "Felt fine, slept 7h"
+    },
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "question": "e",
+     "yesNo": null,
+     "value": ""
+    },
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "question": "both",
+     "yesNo": 1,
+     "value": "12"
+    },
+    {
+     "profile": "q",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "question": "q1",
+     "yesNo": 1,
+     "value": null
+    }
+   ],
+   "request": {
+    "call": "results.put",
+    "args": {
+     "profile": "p",
+     "slots": [
+      {
+       "checkinId": "c1",
+       "day": "2026-12-01",
+       "time": "07:00",
+       "slot": "done"
+      }
+     ]
+    }
+   },
+   "error": "invalid",
+   "slotsAfter": [
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "status": "answered",
+     "early": 1,
+     "soft": 0,
+     "rangAt": null,
+     "tookStart": 12,
+     "tookSteps": 95,
+     "changedAt": 1000,
+     "extra": null
+    },
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "21:00",
+     "status": "rang",
+     "early": 0,
+     "soft": 0,
+     "rangAt": 5000,
+     "tookStart": null,
+     "tookSteps": null,
+     "changedAt": null,
+     "extra": null
+    },
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-02",
+     "time": "07:00",
+     "status": "done",
+     "early": 0,
+     "soft": 1,
+     "rangAt": null,
+     "tookStart": null,
+     "tookSteps": 30,
+     "changedAt": null,
+     "extra": "{\"mood\":\"good\",\"z\":{\"x\":[1,2.5]},\"note\":\"a/b\"}"
+    },
+    {
+     "profile": "p",
+     "checkinId": "c2",
+     "day": "2026-12-01",
+     "time": "08:00",
+     "status": "skipped",
+     "early": 0,
+     "soft": 0,
+     "rangAt": null,
+     "tookStart": null,
+     "tookSteps": null,
+     "changedAt": 2000,
+     "extra": null
+    },
+    {
+     "profile": "q",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "status": "done",
+     "early": 0,
+     "soft": 0,
+     "rangAt": null,
+     "tookStart": null,
+     "tookSteps": null,
+     "changedAt": null,
+     "extra": null
+    }
+   ],
+   "answersAfter": [
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "question": "both",
+     "yesNo": 1,
+     "value": "12"
+    },
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "question": "e",
+     "yesNo": null,
+     "value": ""
+    },
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "question": "n",
+     "yesNo": null,
+     "value": "Felt fine, slept 7h"
+    },
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "question": "q1",
+     "yesNo": 1,
+     "value": null
+    },
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "question": "q2",
+     "yesNo": 0,
+     "value": null
+    },
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "question": "w",
+     "yesNo": null,
+     "value": "182.4"
+    },
+    {
+     "profile": "q",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "question": "q1",
+     "yesNo": 1,
+     "value": null
+    }
+   ]
+  }
+ ]
+}

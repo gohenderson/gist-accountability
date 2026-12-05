@@ -10,6 +10,7 @@ import (
 
 	"gist.dev/core/comments"
 	"gist.dev/core/dbx"
+	"gist.dev/core/results"
 )
 
 // ErrInvalid marks a request the core can't read (the facade answers "invalid:").
@@ -40,6 +41,36 @@ type args struct {
 	LinkID  string          `json:"linkId"`
 	Shared  []string        `json:"shared"`
 	MyName  string          `json:"myName"`
+	Checkin string          `json:"checkinId"`
+	Day     string          `json:"day"`
+	Time    string          `json:"time"`
+	Slots   []slotAt        `json:"slots"`
+	Replace string          `json:"replace"`
+}
+
+// slotAt is a slot and where it goes.
+type slotAt struct {
+	Checkin string          `json:"checkinId"`
+	Day     string          `json:"day"`
+	Time    string          `json:"time"`
+	Slot    json.RawMessage `json:"slot"`
+}
+
+// slotsAnswer is check-in → day → time → slot, each slot in its JSON form.
+type slotsAnswer map[string]map[string]map[string]results.Slot
+
+func (s slotsAnswer) MarshalJSON() ([]byte, error) {
+	out := map[string]map[string]map[string]json.RawMessage{}
+	for id, days := range s {
+		out[id] = map[string]map[string]json.RawMessage{}
+		for day, times := range days {
+			out[id][day] = map[string]json.RawMessage{}
+			for t, slot := range times {
+				out[id][day][t] = results.ToJSON(slot)
+			}
+		}
+	}
+	return json.Marshal(out)
 }
 
 func kvs(items [][2]string) []comments.KV {
@@ -59,6 +90,7 @@ type taken struct {
 var Calls = []string{
 	"comments.all", "comments.on", "comments.get", "comments.add", "comments.edit", "comments.delete",
 	"comments.restore", "comments.takeDeviceItems", "comments.linkItems", "comments.takeLinkItems",
+	"results.query", "results.put", "results.delete",
 }
 
 // Run runs one request on db and returns its answer.
@@ -105,6 +137,29 @@ func Run(db dbx.DB, req []byte) ([]byte, error) {
 	case "comments.takeLinkItems":
 		news, changed, e := comments.TakeLinkItems(db, p, a.LinkID, kvs(a.Items), a.Shared, a.Now)
 		out, err = taken{news, changed}, e
+	case "results.query":
+		q, e := results.Query(db, p, results.Scope{CheckinID: a.Checkin, Day: a.Day, Time: a.Time})
+		out, err = slotsAnswer(q), e
+	case "results.put":
+		if a.Replace != "" {
+			if err := results.Delete(db, p, results.Scope{CheckinID: a.Replace}); err != nil {
+				return nil, err
+			}
+		}
+		for _, s := range a.Slots {
+			slot, ok := results.FromJSON(s.Slot)
+			if !ok || s.Checkin == "" || s.Day == "" || s.Time == "" {
+				return nil, invalid("results.put: a slot at %s %s %s", s.Checkin, s.Day, s.Time)
+			}
+			if err := results.Put(db, p, results.Key{CheckinID: s.Checkin, Day: s.Day, Time: s.Time}, slot); err != nil {
+				return nil, err
+			}
+		}
+	case "results.delete":
+		if a.Checkin == "" {
+			return nil, invalid("results.delete: no check-in")
+		}
+		err = results.Delete(db, p, results.Scope{CheckinID: a.Checkin, Day: a.Day, Time: a.Time})
 	default:
 		return nil, invalid("unknown call %q", r.Call)
 	}

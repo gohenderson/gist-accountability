@@ -252,7 +252,13 @@ private inline fun values(block: MutableMap<String, Any?>.() -> Unit): MutableMa
  * {"s": status, "a": {question: yes/no}, "v": {question: value}, "early", "soft", "w", ...}.
  */
 object ResultRows {
-    data class Slot(val result: SlotResult, val changedAt: Long? = null, val extra: JSONObject? = null)
+    data class Slot(val result: SlotResult, val changedAt: Long? = null, val extra: JSONObject? = null) {
+        // Extras by content (JSONObject compares by identity).
+        override fun equals(other: Any?): Boolean =
+            other is Slot && result == other.result && changedAt == other.changedAt && extra?.toString() == other.extra?.toString()
+
+        override fun hashCode(): Int = 31 * (31 * result.hashCode() + (changedAt?.hashCode() ?: 0)) + (extra?.toString()?.hashCode() ?: 0)
+    }
 
     private val KNOWN = setOf("s", "a", "v", "early", "soft", "w", "rangAt", "took")
 
