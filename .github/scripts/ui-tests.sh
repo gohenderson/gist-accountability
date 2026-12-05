@@ -63,7 +63,7 @@ fi
 # Native crashes (Go, SQLite, the system) never reach Java's handler: they're in the tombstone lines.
 if grep -qE "Fatal signal|fatal error:" "$LOGS/logcat.txt"; then
   echo "::warning title=Native crash during UI tests::A native crash was logged; excerpt below."
-  grep -E "Fatal signal|fatal error:|DEBUG   :|GoLog|SIGSYS|SIGSEGV|SIGABRT" "$LOGS/logcat.txt" | head -n 120
+  grep -E "Fatal signal|fatal error:|F/DEBUG|GoLog|TestRunner: (started|failed)" "$LOGS/logcat.txt" | head -n 200
 fi
 
 exit "$status"
