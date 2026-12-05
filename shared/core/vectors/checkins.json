@@ -1,0 +1,7882 @@
+{
+ "about": "Check-ins, the waiting list and deletions on the database (CONTRACT.md, \"Calls on the database\"). Each case: check-ins per profile (written by the core under test), pending, deleted and comment rows, a request, its answer and every table after. Written by make_checkins.py; answers and tables by the Go core's golden test; checked by the Kotlin core (the reference).",
+ "cases": [
+  {
+   "about": "reading check-ins: every field, triggers, steps, questions and shares",
+   "checkins": {
+    "p": [
+     {
+      "id": "c1",
+      "name": "Morning",
+      "times": [
+       "07:00",
+       {
+        "t": "21:30",
+        "days": {
+         "kind": "monthly",
+         "days": [
+          1,
+          15,
+          -1
+         ]
+        },
+        "where": "at",
+        "place": {
+         "name": "Home",
+         "lat": 40.7128,
+         "lon": -74.006,
+         "radiusM": 200
+        }
+       }
+      ],
+      "repeat": {
+       "kind": "weekly",
+       "days": [
+        1,
+        2,
+        3,
+        4,
+        5
+       ]
+      },
+      "enabled": true,
+      "aboutYesterday": true,
+      "soundUri": "content://media/alarm/7",
+      "soundTitle": "Bells",
+      "background": {
+       "kind": "slideshow",
+       "intervalSec": 20,
+       "caption": "You've got this"
+      },
+      "steps": [
+       {
+        "id": "m1",
+        "kind": "math",
+        "mathCount": 5,
+        "mathLevel": 3
+       },
+       {
+        "id": "s1",
+        "kind": "scan",
+        "scanCode": "GIST-SINK-1",
+        "scanLabel": "Sink"
+       },
+       {
+        "id": "q1",
+        "kind": "questions",
+        "questions": [
+         {
+          "id": "water",
+          "text": "Water?",
+          "yesIsGood": true
+         },
+         {
+          "id": "weight",
+          "text": "Weight?",
+          "yesIsGood": false,
+          "type": "number"
+         }
+        ]
+       },
+       {
+        "id": "p1",
+        "kind": "pickTasks",
+        "pickCount": 4
+       }
+      ],
+      "events": [
+       {
+        "kind": "arrive",
+        "where": "anywhere",
+        "oncePerDay": true,
+        "minRunMinutes": 0,
+        "days": {
+         "kind": "weekly",
+         "days": [
+          1,
+          3,
+          5
+         ]
+        },
+        "place": {
+         "name": "Gym",
+         "lat": 40.75,
+         "lon": -73.99,
+         "radiusM": 300
+        },
+        "windowStart": "06:00",
+        "windowEnd": "09:30"
+       }
+      ],
+      "category": "Routine",
+      "commitment": "strict",
+      "voiceSource": "text",
+      "voiceText": "",
+      "voiceHeadphonesOnly": true,
+      "snoozeMinutes": 15,
+      "sharedWith": [
+       "L2",
+       "L1"
+      ],
+      "updatedAt": 1700
+     },
+     {
+      "id": "t1",
+      "name": "Call mum",
+      "times": [
+       "18:00"
+      ],
+      "repeat": {
+       "kind": "daily",
+       "days": []
+      },
+      "enabled": false,
+      "aboutYesterday": false,
+      "soundUri": "silent",
+      "soundTitle": "",
+      "background": {
+       "kind": "none",
+       "intervalSec": 10,
+       "caption": ""
+      },
+      "steps": [],
+      "events": [],
+      "category": "",
+      "commitment": "soft",
+      "voiceSource": "text",
+      "voiceText": "",
+      "voiceHeadphonesOnly": true,
+      "snoozeMinutes": 10,
+      "task": true,
+      "backlogAt": 1200,
+      "followsUp": "t0",
+      "assignee": "Jess",
+      "description": "About Sunday",
+      "timeCommitment": "minutes",
+      "doneBy": "me"
+     },
+     {
+      "id": "n1",
+      "name": "Packing list",
+      "times": [],
+      "repeat": {
+       "kind": "daily",
+       "days": []
+      },
+      "enabled": true,
+      "aboutYesterday": false,
+      "soundUri": "quiet",
+      "soundTitle": "",
+      "background": {
+       "kind": "none",
+       "intervalSec": 10,
+       "caption": ""
+      },
+      "steps": [],
+      "events": [],
+      "category": "",
+      "commitment": "strict",
+      "voiceSource": "clip",
+      "voiceText": "",
+      "voiceHeadphonesOnly": true,
+      "snoozeMinutes": 10,
+      "note": true,
+      "seeNote": "n0",
+      "linkedFrom": "L1/x",
+      "linkedAssignee": "Gary",
+      "linkedGone": true,
+      "linkedDoneAt": 1500
+     },
+     {
+      "id": "o1",
+      "name": "Dentist",
+      "times": [
+       "09:15"
+      ],
+      "repeat": {
+       "kind": "once",
+       "days": [],
+       "date": "2026-12-24"
+      },
+      "enabled": true,
+      "aboutYesterday": false,
+      "soundUri": "",
+      "soundTitle": "",
+      "background": {
+       "kind": "none",
+       "intervalSec": 10,
+       "caption": ""
+      },
+      "steps": [],
+      "events": [],
+      "category": "",
+      "commitment": "strict",
+      "voiceSource": "text",
+      "voiceText": "",
+      "voiceHeadphonesOnly": true,
+      "snoozeMinutes": 10,
+      "doneAt": 1900
+     }
+    ],
+    "q": [
+     {
+      "id": "c1",
+      "name": "Another profile's",
+      "times": [
+       "06:00"
+      ],
+      "repeat": {
+       "kind": "daily",
+       "days": []
+      },
+      "enabled": true,
+      "aboutYesterday": false,
+      "soundUri": "",
+      "soundTitle": "",
+      "background": {
+       "kind": "none",
+       "intervalSec": 10,
+       "caption": ""
+      },
+      "steps": [],
+      "events": [],
+      "category": "",
+      "commitment": "strict",
+      "voiceSource": "text",
+      "voiceText": "",
+      "voiceHeadphonesOnly": true,
+      "snoozeMinutes": 10
+     }
+    ]
+   },
+   "pending": [
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "practice": false
+    },
+    {
+     "profile": "p",
+     "checkinId": "t1",
+     "day": "2026-12-01",
+     "time": "18:00",
+     "practice": true
+    }
+   ],
+   "deleted": [
+    {
+     "profile": "p",
+     "id": "x1",
+     "at": 1000
+    }
+   ],
+   "comments": [
+    {
+     "profile": "p",
+     "id": "k1",
+     "thread": "x1"
+    },
+    {
+     "profile": "p",
+     "id": "k2",
+     "thread": "c1"
+    },
+    {
+     "profile": "q",
+     "id": "k3",
+     "thread": "x1"
+    }
+   ],
+   "request": {
+    "call": "checkins.read",
+    "args": {
+     "profile": "p"
+    }
+   },
+   "answer": [
+    {
+     "id": "c1",
+     "name": "Morning",
+     "times": [
+      "07:00",
+      {
+       "t": "21:30",
+       "days": {
+        "kind": "monthly",
+        "days": [
+         -1,
+         1,
+         15
+        ]
+       },
+       "where": "at",
+       "place": {
+        "name": "Home",
+        "lat": 40.7128,
+        "lon": -74.006,
+        "radiusM": 200
+       }
+      }
+     ],
+     "repeat": {
+      "kind": "weekly",
+      "days": [
+       1,
+       2,
+       3,
+       4,
+       5
+      ]
+     },
+     "enabled": true,
+     "aboutYesterday": true,
+     "soundUri": "content://media/alarm/7",
+     "soundTitle": "Bells",
+     "background": {
+      "kind": "slideshow",
+      "intervalSec": 20,
+      "caption": "You've got this"
+     },
+     "steps": [
+      {
+       "id": "m1",
+       "kind": "math",
+       "mathCount": 5,
+       "mathLevel": 3
+      },
+      {
+       "id": "s1",
+       "kind": "scan",
+       "scanCode": "GIST-SINK-1",
+       "scanLabel": "Sink"
+      },
+      {
+       "id": "q1",
+       "kind": "questions",
+       "questions": [
+        {
+         "id": "water",
+         "text": "Water?",
+         "yesIsGood": true
+        },
+        {
+         "id": "weight",
+         "text": "Weight?",
+         "yesIsGood": false,
+         "type": "number"
+        }
+       ]
+      },
+      {
+       "id": "p1",
+       "kind": "pickTasks",
+       "pickCount": 4
+      }
+     ],
+     "events": [
+      {
+       "kind": "arrive",
+       "where": "anywhere",
+       "oncePerDay": true,
+       "minRunMinutes": 0,
+       "days": {
+        "kind": "weekly",
+        "days": [
+         1,
+         3,
+         5
+        ]
+       },
+       "place": {
+        "name": "Gym",
+        "lat": 40.75,
+        "lon": -73.99,
+        "radiusM": 300
+       },
+       "windowStart": "06:00",
+       "windowEnd": "09:30"
+      }
+     ],
+     "category": "Routine",
+     "commitment": "strict",
+     "voiceSource": "text",
+     "voiceText": "",
+     "voiceHeadphonesOnly": true,
+     "snoozeMinutes": 15,
+     "sharedWith": [
+      "L1",
+      "L2"
+     ],
+     "updatedAt": 1700
+    },
+    {
+     "id": "t1",
+     "name": "Call mum",
+     "times": [
+      "18:00"
+     ],
+     "repeat": {
+      "kind": "daily",
+      "days": []
+     },
+     "enabled": false,
+     "aboutYesterday": false,
+     "soundUri": "silent",
+     "soundTitle": "",
+     "background": {
+      "kind": "none",
+      "intervalSec": 10,
+      "caption": ""
+     },
+     "steps": [],
+     "events": [],
+     "category": "",
+     "commitment": "soft",
+     "voiceSource": "text",
+     "voiceText": "",
+     "voiceHeadphonesOnly": true,
+     "snoozeMinutes": 10,
+     "description": "About Sunday",
+     "timeCommitment": "minutes",
+     "followsUp": "t0",
+     "assignee": "Jess",
+     "doneBy": "me",
+     "task": true,
+     "backlogAt": 1200
+    },
+    {
+     "id": "n1",
+     "name": "Packing list",
+     "times": [],
+     "repeat": {
+      "kind": "daily",
+      "days": []
+     },
+     "enabled": true,
+     "aboutYesterday": false,
+     "soundUri": "quiet",
+     "soundTitle": "",
+     "background": {
+      "kind": "none",
+      "intervalSec": 10,
+      "caption": ""
+     },
+     "steps": [],
+     "events": [],
+     "category": "",
+     "commitment": "strict",
+     "voiceSource": "clip",
+     "voiceText": "",
+     "voiceHeadphonesOnly": true,
+     "snoozeMinutes": 10,
+     "linkedFrom": "L1/x",
+     "linkedAssignee": "Gary",
+     "linkedGone": true,
+     "linkedDoneAt": 1500,
+     "note": true,
+     "seeNote": "n0"
+    },
+    {
+     "id": "o1",
+     "name": "Dentist",
+     "times": [
+      {
+       "t": "09:15",
+       "days": {
+        "kind": "once",
+        "days": [],
+        "date": "2026-12-24"
+       }
+      }
+     ],
+     "repeat": {
+      "kind": "daily",
+      "days": []
+     },
+     "enabled": true,
+     "aboutYesterday": false,
+     "soundUri": "",
+     "soundTitle": "",
+     "background": {
+      "kind": "none",
+      "intervalSec": 10,
+      "caption": ""
+     },
+     "steps": [],
+     "events": [],
+     "category": "",
+     "commitment": "strict",
+     "voiceSource": "text",
+     "voiceText": "",
+     "voiceHeadphonesOnly": true,
+     "snoozeMinutes": 10,
+     "task": true,
+     "doneAt": 1900
+    }
+   ],
+   "tablesAfter": {
+    "checkin": [
+     {
+      "about_yesterday": 1,
+      "alert": "sound",
+      "assignee": "",
+      "background_caption": "You've got this",
+      "background_interval_sec": 20,
+      "background_kind": "slideshow",
+      "backlog_at": null,
+      "category": "Routine",
+      "commitment": "strict",
+      "description": "",
+      "done_at": null,
+      "done_by": null,
+      "enabled": 1,
+      "follows_up_id": null,
+      "id": "c1",
+      "is_note": 0,
+      "kind": "checkin",
+      "linked_assignee": "",
+      "linked_done_at": null,
+      "linked_from": null,
+      "linked_gone": 0,
+      "name": "Morning",
+      "note_id": null,
+      "position": 0,
+      "profile_id": "p",
+      "repeat_date": null,
+      "repeat_days": 62,
+      "repeat_kind": "weekly",
+      "snooze_minutes": 15,
+      "sound_title": "Bells",
+      "sound_uri": "content://media/alarm/7",
+      "time_commitment": "",
+      "updated_at": 1700,
+      "voice_headphones_only": 1,
+      "voice_source": "text",
+      "voice_text": ""
+     },
+     {
+      "about_yesterday": 0,
+      "alert": "quiet",
+      "assignee": "",
+      "background_caption": "",
+      "background_interval_sec": 10,
+      "background_kind": "none",
+      "backlog_at": null,
+      "category": "",
+      "commitment": "strict",
+      "description": "",
+      "done_at": null,
+      "done_by": null,
+      "enabled": 1,
+      "follows_up_id": null,
+      "id": "n1",
+      "is_note": 1,
+      "kind": "checkin",
+      "linked_assignee": "Gary",
+      "linked_done_at": 1500,
+      "linked_from": "L1/x",
+      "linked_gone": 1,
+      "name": "Packing list",
+      "note_id": "n0",
+      "position": 2,
+      "profile_id": "p",
+      "repeat_date": null,
+      "repeat_days": 0,
+      "repeat_kind": "daily",
+      "snooze_minutes": 10,
+      "sound_title": "",
+      "sound_uri": null,
+      "time_commitment": "",
+      "updated_at": null,
+      "voice_headphones_only": 1,
+      "voice_source": "clip",
+      "voice_text": ""
+     },
+     {
+      "about_yesterday": 0,
+      "alert": "sound",
+      "assignee": "",
+      "background_caption": "",
+      "background_interval_sec": 10,
+      "background_kind": "none",
+      "backlog_at": null,
+      "category": "",
+      "commitment": "strict",
+      "description": "",
+      "done_at": 1900,
+      "done_by": null,
+      "enabled": 1,
+      "follows_up_id": null,
+      "id": "o1",
+      "is_note": 0,
+      "kind": "task",
+      "linked_assignee": "",
+      "linked_done_at": null,
+      "linked_from": null,
+      "linked_gone": 0,
+      "name": "Dentist",
+      "note_id": null,
+      "position": 3,
+      "profile_id": "p",
+      "repeat_date": null,
+      "repeat_days": 0,
+      "repeat_kind": "daily",
+      "snooze_minutes": 10,
+      "sound_title": "",
+      "sound_uri": null,
+      "time_commitment": "",
+      "updated_at": null,
+      "voice_headphones_only": 1,
+      "voice_source": "text",
+      "voice_text": ""
+     },
+     {
+      "about_yesterday": 0,
+      "alert": "vibrate",
+      "assignee": "Jess",
+      "background_caption": "",
+      "background_interval_sec": 10,
+      "background_kind": "none",
+      "backlog_at": 1200,
+      "category": "",
+      "commitment": "soft",
+      "description": "About Sunday",
+      "done_at": null,
+      "done_by": "me",
+      "enabled": 0,
+      "follows_up_id": "t0",
+      "id": "t1",
+      "is_note": 0,
+      "kind": "task",
+      "linked_assignee": "",
+      "linked_done_at": null,
+      "linked_from": null,
+      "linked_gone": 0,
+      "name": "Call mum",
+      "note_id": null,
+      "position": 1,
+      "profile_id": "p",
+      "repeat_date": null,
+      "repeat_days": 0,
+      "repeat_kind": "daily",
+      "snooze_minutes": 10,
+      "sound_title": "",
+      "sound_uri": null,
+      "time_commitment": "minutes",
+      "updated_at": null,
+      "voice_headphones_only": 1,
+      "voice_source": "text",
+      "voice_text": ""
+     },
+     {
+      "about_yesterday": 0,
+      "alert": "sound",
+      "assignee": "",
+      "background_caption": "",
+      "background_interval_sec": 10,
+      "background_kind": "none",
+      "backlog_at": null,
+      "category": "",
+      "commitment": "strict",
+      "description": "",
+      "done_at": null,
+      "done_by": null,
+      "enabled": 1,
+      "follows_up_id": null,
+      "id": "c1",
+      "is_note": 0,
+      "kind": "checkin",
+      "linked_assignee": "",
+      "linked_done_at": null,
+      "linked_from": null,
+      "linked_gone": 0,
+      "name": "Another profile's",
+      "note_id": null,
+      "position": 0,
+      "profile_id": "q",
+      "repeat_date": null,
+      "repeat_days": 0,
+      "repeat_kind": "daily",
+      "snooze_minutes": 10,
+      "sound_title": "",
+      "sound_uri": null,
+      "time_commitment": "",
+      "updated_at": null,
+      "voice_headphones_only": 1,
+      "voice_source": "text",
+      "voice_text": ""
+     }
+    ],
+    "checkin_share": [
+     {
+      "checkin_id": "c1",
+      "connection_id": "L1",
+      "profile_id": "p"
+     },
+     {
+      "checkin_id": "c1",
+      "connection_id": "L2",
+      "profile_id": "p"
+     }
+    ],
+    "checkin_trigger": [
+     {
+      "checkin_id": "c1",
+      "hour": 7,
+      "kind": "time",
+      "min_run_minutes": 0,
+      "minute": 0,
+      "once_per_day": 1,
+      "place_lat": null,
+      "place_lon": null,
+      "place_name": null,
+      "place_radius_m": null,
+      "position": 0,
+      "profile_id": "p",
+      "repeat_date": null,
+      "repeat_days": null,
+      "repeat_kind": null,
+      "where_mode": "anywhere",
+      "window_end_min": null,
+      "window_start_min": null
+     },
+     {
+      "checkin_id": "c1",
+      "hour": 21,
+      "kind": "time",
+      "min_run_minutes": 0,
+      "minute": 30,
+      "once_per_day": 1,
+      "place_lat": 40.7128,
+      "place_lon": -74.006,
+      "place_name": "Home",
+      "place_radius_m": 200,
+      "position": 1,
+      "profile_id": "p",
+      "repeat_date": null,
+      "repeat_days": 32771,
+      "repeat_kind": "monthly",
+      "where_mode": "at",
+      "window_end_min": null,
+      "window_start_min": null
+     },
+     {
+      "checkin_id": "c1",
+      "hour": null,
+      "kind": "arrive",
+      "min_run_minutes": 0,
+      "minute": null,
+      "once_per_day": 1,
+      "place_lat": 40.75,
+      "place_lon": -73.99,
+      "place_name": "Gym",
+      "place_radius_m": 300,
+      "position": 2,
+      "profile_id": "p",
+      "repeat_date": null,
+      "repeat_days": 42,
+      "repeat_kind": "weekly",
+      "where_mode": "anywhere",
+      "window_end_min": 570,
+      "window_start_min": 360
+     },
+     {
+      "checkin_id": "o1",
+      "hour": 9,
+      "kind": "time",
+      "min_run_minutes": 0,
+      "minute": 15,
+      "once_per_day": 1,
+      "place_lat": null,
+      "place_lon": null,
+      "place_name": null,
+      "place_radius_m": null,
+      "position": 0,
+      "profile_id": "p",
+      "repeat_date": "2026-12-24",
+      "repeat_days": 0,
+      "repeat_kind": "once",
+      "where_mode": "anywhere",
+      "window_end_min": null,
+      "window_start_min": null
+     },
+     {
+      "checkin_id": "t1",
+      "hour": 18,
+      "kind": "time",
+      "min_run_minutes": 0,
+      "minute": 0,
+      "once_per_day": 1,
+      "place_lat": null,
+      "place_lon": null,
+      "place_name": null,
+      "place_radius_m": null,
+      "position": 0,
+      "profile_id": "p",
+      "repeat_date": null,
+      "repeat_days": null,
+      "repeat_kind": null,
+      "where_mode": "anywhere",
+      "window_end_min": null,
+      "window_start_min": null
+     },
+     {
+      "checkin_id": "c1",
+      "hour": 6,
+      "kind": "time",
+      "min_run_minutes": 0,
+      "minute": 0,
+      "once_per_day": 1,
+      "place_lat": null,
+      "place_lon": null,
+      "place_name": null,
+      "place_radius_m": null,
+      "position": 0,
+      "profile_id": "q",
+      "repeat_date": null,
+      "repeat_days": null,
+      "repeat_kind": null,
+      "where_mode": "anywhere",
+      "window_end_min": null,
+      "window_start_min": null
+     }
+    ],
+    "comment": [
+     {
+      "id": "k1",
+      "profile_id": "p",
+      "thread": "x1"
+     },
+     {
+      "id": "k2",
+      "profile_id": "p",
+      "thread": "c1"
+     },
+     {
+      "id": "k3",
+      "profile_id": "q",
+      "thread": "x1"
+     }
+    ],
+    "deleted_item": [
+     {
+      "deleted_at": 1000,
+      "item_id": "x1",
+      "profile_id": "p"
+     }
+    ],
+    "pending": [
+     {
+      "checkin_id": "c1",
+      "day": "2026-12-01",
+      "practice": 0,
+      "profile_id": "p",
+      "seq": 0,
+      "time": "07:00"
+     },
+     {
+      "checkin_id": "t1",
+      "day": "2026-12-01",
+      "practice": 1,
+      "profile_id": "p",
+      "seq": 1,
+      "time": "18:00"
+     }
+    ],
+    "question": [
+     {
+      "checkin_id": "c1",
+      "id": "water",
+      "position": 0,
+      "profile_id": "p",
+      "step_position": 2,
+      "text": "Water?",
+      "type": "yesNo",
+      "yes_is_good": 1
+     },
+     {
+      "checkin_id": "c1",
+      "id": "weight",
+      "position": 1,
+      "profile_id": "p",
+      "step_position": 2,
+      "text": "Weight?",
+      "type": "number",
+      "yes_is_good": 0
+     }
+    ],
+    "step": [
+     {
+      "checkin_id": "c1",
+      "id": "m1",
+      "kind": "math",
+      "math_count": 5,
+      "math_level": 3,
+      "pick_count": 3,
+      "position": 0,
+      "profile_id": "p",
+      "scan_code": null,
+      "scan_label": ""
+     },
+     {
+      "checkin_id": "c1",
+      "id": "s1",
+      "kind": "scan",
+      "math_count": 3,
+      "math_level": 2,
+      "pick_count": 3,
+      "position": 1,
+      "profile_id": "p",
+      "scan_code": "GIST-SINK-1",
+      "scan_label": "Sink"
+     },
+     {
+      "checkin_id": "c1",
+      "id": "q1",
+      "kind": "questions",
+      "math_count": 3,
+      "math_level": 2,
+      "pick_count": 3,
+      "position": 2,
+      "profile_id": "p",
+      "scan_code": null,
+      "scan_label": ""
+     },
+     {
+      "checkin_id": "c1",
+      "id": "p1",
+      "kind": "pickTasks",
+      "math_count": 3,
+      "math_level": 2,
+      "pick_count": 4,
+      "position": 3,
+      "profile_id": "p",
+      "scan_code": null,
+      "scan_label": ""
+     }
+    ]
+   }
+  },
+  {
+   "about": "another profile's are its own",
+   "checkins": {
+    "p": [
+     {
+      "id": "c1",
+      "name": "Morning",
+      "times": [
+       "07:00",
+       {
+        "t": "21:30",
+        "days": {
+         "kind": "monthly",
+         "days": [
+          1,
+          15,
+          -1
+         ]
+        },
+        "where": "at",
+        "place": {
+         "name": "Home",
+         "lat": 40.7128,
+         "lon": -74.006,
+         "radiusM": 200
+        }
+       }
+      ],
+      "repeat": {
+       "kind": "weekly",
+       "days": [
+        1,
+        2,
+        3,
+        4,
+        5
+       ]
+      },
+      "enabled": true,
+      "aboutYesterday": true,
+      "soundUri": "content://media/alarm/7",
+      "soundTitle": "Bells",
+      "background": {
+       "kind": "slideshow",
+       "intervalSec": 20,
+       "caption": "You've got this"
+      },
+      "steps": [
+       {
+        "id": "m1",
+        "kind": "math",
+        "mathCount": 5,
+        "mathLevel": 3
+       },
+       {
+        "id": "s1",
+        "kind": "scan",
+        "scanCode": "GIST-SINK-1",
+        "scanLabel": "Sink"
+       },
+       {
+        "id": "q1",
+        "kind": "questions",
+        "questions": [
+         {
+          "id": "water",
+          "text": "Water?",
+          "yesIsGood": true
+         },
+         {
+          "id": "weight",
+          "text": "Weight?",
+          "yesIsGood": false,
+          "type": "number"
+         }
+        ]
+       },
+       {
+        "id": "p1",
+        "kind": "pickTasks",
+        "pickCount": 4
+       }
+      ],
+      "events": [
+       {
+        "kind": "arrive",
+        "where": "anywhere",
+        "oncePerDay": true,
+        "minRunMinutes": 0,
+        "days": {
+         "kind": "weekly",
+         "days": [
+          1,
+          3,
+          5
+         ]
+        },
+        "place": {
+         "name": "Gym",
+         "lat": 40.75,
+         "lon": -73.99,
+         "radiusM": 300
+        },
+        "windowStart": "06:00",
+        "windowEnd": "09:30"
+       }
+      ],
+      "category": "Routine",
+      "commitment": "strict",
+      "voiceSource": "text",
+      "voiceText": "",
+      "voiceHeadphonesOnly": true,
+      "snoozeMinutes": 15,
+      "sharedWith": [
+       "L2",
+       "L1"
+      ],
+      "updatedAt": 1700
+     },
+     {
+      "id": "t1",
+      "name": "Call mum",
+      "times": [
+       "18:00"
+      ],
+      "repeat": {
+       "kind": "daily",
+       "days": []
+      },
+      "enabled": false,
+      "aboutYesterday": false,
+      "soundUri": "silent",
+      "soundTitle": "",
+      "background": {
+       "kind": "none",
+       "intervalSec": 10,
+       "caption": ""
+      },
+      "steps": [],
+      "events": [],
+      "category": "",
+      "commitment": "soft",
+      "voiceSource": "text",
+      "voiceText": "",
+      "voiceHeadphonesOnly": true,
+      "snoozeMinutes": 10,
+      "task": true,
+      "backlogAt": 1200,
+      "followsUp": "t0",
+      "assignee": "Jess",
+      "description": "About Sunday",
+      "timeCommitment": "minutes",
+      "doneBy": "me"
+     },
+     {
+      "id": "n1",
+      "name": "Packing list",
+      "times": [],
+      "repeat": {
+       "kind": "daily",
+       "days": []
+      },
+      "enabled": true,
+      "aboutYesterday": false,
+      "soundUri": "quiet",
+      "soundTitle": "",
+      "background": {
+       "kind": "none",
+       "intervalSec": 10,
+       "caption": ""
+      },
+      "steps": [],
+      "events": [],
+      "category": "",
+      "commitment": "strict",
+      "voiceSource": "clip",
+      "voiceText": "",
+      "voiceHeadphonesOnly": true,
+      "snoozeMinutes": 10,
+      "note": true,
+      "seeNote": "n0",
+      "linkedFrom": "L1/x",
+      "linkedAssignee": "Gary",
+      "linkedGone": true,
+      "linkedDoneAt": 1500
+     },
+     {
+      "id": "o1",
+      "name": "Dentist",
+      "times": [
+       "09:15"
+      ],
+      "repeat": {
+       "kind": "once",
+       "days": [],
+       "date": "2026-12-24"
+      },
+      "enabled": true,
+      "aboutYesterday": false,
+      "soundUri": "",
+      "soundTitle": "",
+      "background": {
+       "kind": "none",
+       "intervalSec": 10,
+       "caption": ""
+      },
+      "steps": [],
+      "events": [],
+      "category": "",
+      "commitment": "strict",
+      "voiceSource": "text",
+      "voiceText": "",
+      "voiceHeadphonesOnly": true,
+      "snoozeMinutes": 10,
+      "doneAt": 1900
+     }
+    ],
+    "q": [
+     {
+      "id": "c1",
+      "name": "Another profile's",
+      "times": [
+       "06:00"
+      ],
+      "repeat": {
+       "kind": "daily",
+       "days": []
+      },
+      "enabled": true,
+      "aboutYesterday": false,
+      "soundUri": "",
+      "soundTitle": "",
+      "background": {
+       "kind": "none",
+       "intervalSec": 10,
+       "caption": ""
+      },
+      "steps": [],
+      "events": [],
+      "category": "",
+      "commitment": "strict",
+      "voiceSource": "text",
+      "voiceText": "",
+      "voiceHeadphonesOnly": true,
+      "snoozeMinutes": 10
+     }
+    ]
+   },
+   "pending": [
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "practice": false
+    },
+    {
+     "profile": "p",
+     "checkinId": "t1",
+     "day": "2026-12-01",
+     "time": "18:00",
+     "practice": true
+    }
+   ],
+   "deleted": [
+    {
+     "profile": "p",
+     "id": "x1",
+     "at": 1000
+    }
+   ],
+   "comments": [
+    {
+     "profile": "p",
+     "id": "k1",
+     "thread": "x1"
+    },
+    {
+     "profile": "p",
+     "id": "k2",
+     "thread": "c1"
+    },
+    {
+     "profile": "q",
+     "id": "k3",
+     "thread": "x1"
+    }
+   ],
+   "request": {
+    "call": "checkins.read",
+    "args": {
+     "profile": "q"
+    }
+   },
+   "answer": [
+    {
+     "id": "c1",
+     "name": "Another profile's",
+     "times": [
+      "06:00"
+     ],
+     "repeat": {
+      "kind": "daily",
+      "days": []
+     },
+     "enabled": true,
+     "aboutYesterday": false,
+     "soundUri": "",
+     "soundTitle": "",
+     "background": {
+      "kind": "none",
+      "intervalSec": 10,
+      "caption": ""
+     },
+     "steps": [],
+     "events": [],
+     "category": "",
+     "commitment": "strict",
+     "voiceSource": "text",
+     "voiceText": "",
+     "voiceHeadphonesOnly": true,
+     "snoozeMinutes": 10
+    }
+   ],
+   "tablesAfter": {
+    "checkin": [
+     {
+      "about_yesterday": 1,
+      "alert": "sound",
+      "assignee": "",
+      "background_caption": "You've got this",
+      "background_interval_sec": 20,
+      "background_kind": "slideshow",
+      "backlog_at": null,
+      "category": "Routine",
+      "commitment": "strict",
+      "description": "",
+      "done_at": null,
+      "done_by": null,
+      "enabled": 1,
+      "follows_up_id": null,
+      "id": "c1",
+      "is_note": 0,
+      "kind": "checkin",
+      "linked_assignee": "",
+      "linked_done_at": null,
+      "linked_from": null,
+      "linked_gone": 0,
+      "name": "Morning",
+      "note_id": null,
+      "position": 0,
+      "profile_id": "p",
+      "repeat_date": null,
+      "repeat_days": 62,
+      "repeat_kind": "weekly",
+      "snooze_minutes": 15,
+      "sound_title": "Bells",
+      "sound_uri": "content://media/alarm/7",
+      "time_commitment": "",
+      "updated_at": 1700,
+      "voice_headphones_only": 1,
+      "voice_source": "text",
+      "voice_text": ""
+     },
+     {
+      "about_yesterday": 0,
+      "alert": "quiet",
+      "assignee": "",
+      "background_caption": "",
+      "background_interval_sec": 10,
+      "background_kind": "none",
+      "backlog_at": null,
+      "category": "",
+      "commitment": "strict",
+      "description": "",
+      "done_at": null,
+      "done_by": null,
+      "enabled": 1,
+      "follows_up_id": null,
+      "id": "n1",
+      "is_note": 1,
+      "kind": "checkin",
+      "linked_assignee": "Gary",
+      "linked_done_at": 1500,
+      "linked_from": "L1/x",
+      "linked_gone": 1,
+      "name": "Packing list",
+      "note_id": "n0",
+      "position": 2,
+      "profile_id": "p",
+      "repeat_date": null,
+      "repeat_days": 0,
+      "repeat_kind": "daily",
+      "snooze_minutes": 10,
+      "sound_title": "",
+      "sound_uri": null,
+      "time_commitment": "",
+      "updated_at": null,
+      "voice_headphones_only": 1,
+      "voice_source": "clip",
+      "voice_text": ""
+     },
+     {
+      "about_yesterday": 0,
+      "alert": "sound",
+      "assignee": "",
+      "background_caption": "",
+      "background_interval_sec": 10,
+      "background_kind": "none",
+      "backlog_at": null,
+      "category": "",
+      "commitment": "strict",
+      "description": "",
+      "done_at": 1900,
+      "done_by": null,
+      "enabled": 1,
+      "follows_up_id": null,
+      "id": "o1",
+      "is_note": 0,
+      "kind": "task",
+      "linked_assignee": "",
+      "linked_done_at": null,
+      "linked_from": null,
+      "linked_gone": 0,
+      "name": "Dentist",
+      "note_id": null,
+      "position": 3,
+      "profile_id": "p",
+      "repeat_date": null,
+      "repeat_days": 0,
+      "repeat_kind": "daily",
+      "snooze_minutes": 10,
+      "sound_title": "",
+      "sound_uri": null,
+      "time_commitment": "",
+      "updated_at": null,
+      "voice_headphones_only": 1,
+      "voice_source": "text",
+      "voice_text": ""
+     },
+     {
+      "about_yesterday": 0,
+      "alert": "vibrate",
+      "assignee": "Jess",
+      "background_caption": "",
+      "background_interval_sec": 10,
+      "background_kind": "none",
+      "backlog_at": 1200,
+      "category": "",
+      "commitment": "soft",
+      "description": "About Sunday",
+      "done_at": null,
+      "done_by": "me",
+      "enabled": 0,
+      "follows_up_id": "t0",
+      "id": "t1",
+      "is_note": 0,
+      "kind": "task",
+      "linked_assignee": "",
+      "linked_done_at": null,
+      "linked_from": null,
+      "linked_gone": 0,
+      "name": "Call mum",
+      "note_id": null,
+      "position": 1,
+      "profile_id": "p",
+      "repeat_date": null,
+      "repeat_days": 0,
+      "repeat_kind": "daily",
+      "snooze_minutes": 10,
+      "sound_title": "",
+      "sound_uri": null,
+      "time_commitment": "minutes",
+      "updated_at": null,
+      "voice_headphones_only": 1,
+      "voice_source": "text",
+      "voice_text": ""
+     },
+     {
+      "about_yesterday": 0,
+      "alert": "sound",
+      "assignee": "",
+      "background_caption": "",
+      "background_interval_sec": 10,
+      "background_kind": "none",
+      "backlog_at": null,
+      "category": "",
+      "commitment": "strict",
+      "description": "",
+      "done_at": null,
+      "done_by": null,
+      "enabled": 1,
+      "follows_up_id": null,
+      "id": "c1",
+      "is_note": 0,
+      "kind": "checkin",
+      "linked_assignee": "",
+      "linked_done_at": null,
+      "linked_from": null,
+      "linked_gone": 0,
+      "name": "Another profile's",
+      "note_id": null,
+      "position": 0,
+      "profile_id": "q",
+      "repeat_date": null,
+      "repeat_days": 0,
+      "repeat_kind": "daily",
+      "snooze_minutes": 10,
+      "sound_title": "",
+      "sound_uri": null,
+      "time_commitment": "",
+      "updated_at": null,
+      "voice_headphones_only": 1,
+      "voice_source": "text",
+      "voice_text": ""
+     }
+    ],
+    "checkin_share": [
+     {
+      "checkin_id": "c1",
+      "connection_id": "L1",
+      "profile_id": "p"
+     },
+     {
+      "checkin_id": "c1",
+      "connection_id": "L2",
+      "profile_id": "p"
+     }
+    ],
+    "checkin_trigger": [
+     {
+      "checkin_id": "c1",
+      "hour": 7,
+      "kind": "time",
+      "min_run_minutes": 0,
+      "minute": 0,
+      "once_per_day": 1,
+      "place_lat": null,
+      "place_lon": null,
+      "place_name": null,
+      "place_radius_m": null,
+      "position": 0,
+      "profile_id": "p",
+      "repeat_date": null,
+      "repeat_days": null,
+      "repeat_kind": null,
+      "where_mode": "anywhere",
+      "window_end_min": null,
+      "window_start_min": null
+     },
+     {
+      "checkin_id": "c1",
+      "hour": 21,
+      "kind": "time",
+      "min_run_minutes": 0,
+      "minute": 30,
+      "once_per_day": 1,
+      "place_lat": 40.7128,
+      "place_lon": -74.006,
+      "place_name": "Home",
+      "place_radius_m": 200,
+      "position": 1,
+      "profile_id": "p",
+      "repeat_date": null,
+      "repeat_days": 32771,
+      "repeat_kind": "monthly",
+      "where_mode": "at",
+      "window_end_min": null,
+      "window_start_min": null
+     },
+     {
+      "checkin_id": "c1",
+      "hour": null,
+      "kind": "arrive",
+      "min_run_minutes": 0,
+      "minute": null,
+      "once_per_day": 1,
+      "place_lat": 40.75,
+      "place_lon": -73.99,
+      "place_name": "Gym",
+      "place_radius_m": 300,
+      "position": 2,
+      "profile_id": "p",
+      "repeat_date": null,
+      "repeat_days": 42,
+      "repeat_kind": "weekly",
+      "where_mode": "anywhere",
+      "window_end_min": 570,
+      "window_start_min": 360
+     },
+     {
+      "checkin_id": "o1",
+      "hour": 9,
+      "kind": "time",
+      "min_run_minutes": 0,
+      "minute": 15,
+      "once_per_day": 1,
+      "place_lat": null,
+      "place_lon": null,
+      "place_name": null,
+      "place_radius_m": null,
+      "position": 0,
+      "profile_id": "p",
+      "repeat_date": "2026-12-24",
+      "repeat_days": 0,
+      "repeat_kind": "once",
+      "where_mode": "anywhere",
+      "window_end_min": null,
+      "window_start_min": null
+     },
+     {
+      "checkin_id": "t1",
+      "hour": 18,
+      "kind": "time",
+      "min_run_minutes": 0,
+      "minute": 0,
+      "once_per_day": 1,
+      "place_lat": null,
+      "place_lon": null,
+      "place_name": null,
+      "place_radius_m": null,
+      "position": 0,
+      "profile_id": "p",
+      "repeat_date": null,
+      "repeat_days": null,
+      "repeat_kind": null,
+      "where_mode": "anywhere",
+      "window_end_min": null,
+      "window_start_min": null
+     },
+     {
+      "checkin_id": "c1",
+      "hour": 6,
+      "kind": "time",
+      "min_run_minutes": 0,
+      "minute": 0,
+      "once_per_day": 1,
+      "place_lat": null,
+      "place_lon": null,
+      "place_name": null,
+      "place_radius_m": null,
+      "position": 0,
+      "profile_id": "q",
+      "repeat_date": null,
+      "repeat_days": null,
+      "repeat_kind": null,
+      "where_mode": "anywhere",
+      "window_end_min": null,
+      "window_start_min": null
+     }
+    ],
+    "comment": [
+     {
+      "id": "k1",
+      "profile_id": "p",
+      "thread": "x1"
+     },
+     {
+      "id": "k2",
+      "profile_id": "p",
+      "thread": "c1"
+     },
+     {
+      "id": "k3",
+      "profile_id": "q",
+      "thread": "x1"
+     }
+    ],
+    "deleted_item": [
+     {
+      "deleted_at": 1000,
+      "item_id": "x1",
+      "profile_id": "p"
+     }
+    ],
+    "pending": [
+     {
+      "checkin_id": "c1",
+      "day": "2026-12-01",
+      "practice": 0,
+      "profile_id": "p",
+      "seq": 0,
+      "time": "07:00"
+     },
+     {
+      "checkin_id": "t1",
+      "day": "2026-12-01",
+      "practice": 1,
+      "profile_id": "p",
+      "seq": 1,
+      "time": "18:00"
+     }
+    ],
+    "question": [
+     {
+      "checkin_id": "c1",
+      "id": "water",
+      "position": 0,
+      "profile_id": "p",
+      "step_position": 2,
+      "text": "Water?",
+      "type": "yesNo",
+      "yes_is_good": 1
+     },
+     {
+      "checkin_id": "c1",
+      "id": "weight",
+      "position": 1,
+      "profile_id": "p",
+      "step_position": 2,
+      "text": "Weight?",
+      "type": "number",
+      "yes_is_good": 0
+     }
+    ],
+    "step": [
+     {
+      "checkin_id": "c1",
+      "id": "m1",
+      "kind": "math",
+      "math_count": 5,
+      "math_level": 3,
+      "pick_count": 3,
+      "position": 0,
+      "profile_id": "p",
+      "scan_code": null,
+      "scan_label": ""
+     },
+     {
+      "checkin_id": "c1",
+      "id": "s1",
+      "kind": "scan",
+      "math_count": 3,
+      "math_level": 2,
+      "pick_count": 3,
+      "position": 1,
+      "profile_id": "p",
+      "scan_code": "GIST-SINK-1",
+      "scan_label": "Sink"
+     },
+     {
+      "checkin_id": "c1",
+      "id": "q1",
+      "kind": "questions",
+      "math_count": 3,
+      "math_level": 2,
+      "pick_count": 3,
+      "position": 2,
+      "profile_id": "p",
+      "scan_code": null,
+      "scan_label": ""
+     },
+     {
+      "checkin_id": "c1",
+      "id": "p1",
+      "kind": "pickTasks",
+      "math_count": 3,
+      "math_level": 2,
+      "pick_count": 4,
+      "position": 3,
+      "profile_id": "p",
+      "scan_code": null,
+      "scan_label": ""
+     }
+    ]
+   }
+  },
+  {
+   "about": "none yet",
+   "checkins": {
+    "p": [
+     {
+      "id": "c1",
+      "name": "Morning",
+      "times": [
+       "07:00",
+       {
+        "t": "21:30",
+        "days": {
+         "kind": "monthly",
+         "days": [
+          1,
+          15,
+          -1
+         ]
+        },
+        "where": "at",
+        "place": {
+         "name": "Home",
+         "lat": 40.7128,
+         "lon": -74.006,
+         "radiusM": 200
+        }
+       }
+      ],
+      "repeat": {
+       "kind": "weekly",
+       "days": [
+        1,
+        2,
+        3,
+        4,
+        5
+       ]
+      },
+      "enabled": true,
+      "aboutYesterday": true,
+      "soundUri": "content://media/alarm/7",
+      "soundTitle": "Bells",
+      "background": {
+       "kind": "slideshow",
+       "intervalSec": 20,
+       "caption": "You've got this"
+      },
+      "steps": [
+       {
+        "id": "m1",
+        "kind": "math",
+        "mathCount": 5,
+        "mathLevel": 3
+       },
+       {
+        "id": "s1",
+        "kind": "scan",
+        "scanCode": "GIST-SINK-1",
+        "scanLabel": "Sink"
+       },
+       {
+        "id": "q1",
+        "kind": "questions",
+        "questions": [
+         {
+          "id": "water",
+          "text": "Water?",
+          "yesIsGood": true
+         },
+         {
+          "id": "weight",
+          "text": "Weight?",
+          "yesIsGood": false,
+          "type": "number"
+         }
+        ]
+       },
+       {
+        "id": "p1",
+        "kind": "pickTasks",
+        "pickCount": 4
+       }
+      ],
+      "events": [
+       {
+        "kind": "arrive",
+        "where": "anywhere",
+        "oncePerDay": true,
+        "minRunMinutes": 0,
+        "days": {
+         "kind": "weekly",
+         "days": [
+          1,
+          3,
+          5
+         ]
+        },
+        "place": {
+         "name": "Gym",
+         "lat": 40.75,
+         "lon": -73.99,
+         "radiusM": 300
+        },
+        "windowStart": "06:00",
+        "windowEnd": "09:30"
+       }
+      ],
+      "category": "Routine",
+      "commitment": "strict",
+      "voiceSource": "text",
+      "voiceText": "",
+      "voiceHeadphonesOnly": true,
+      "snoozeMinutes": 15,
+      "sharedWith": [
+       "L2",
+       "L1"
+      ],
+      "updatedAt": 1700
+     },
+     {
+      "id": "t1",
+      "name": "Call mum",
+      "times": [
+       "18:00"
+      ],
+      "repeat": {
+       "kind": "daily",
+       "days": []
+      },
+      "enabled": false,
+      "aboutYesterday": false,
+      "soundUri": "silent",
+      "soundTitle": "",
+      "background": {
+       "kind": "none",
+       "intervalSec": 10,
+       "caption": ""
+      },
+      "steps": [],
+      "events": [],
+      "category": "",
+      "commitment": "soft",
+      "voiceSource": "text",
+      "voiceText": "",
+      "voiceHeadphonesOnly": true,
+      "snoozeMinutes": 10,
+      "task": true,
+      "backlogAt": 1200,
+      "followsUp": "t0",
+      "assignee": "Jess",
+      "description": "About Sunday",
+      "timeCommitment": "minutes",
+      "doneBy": "me"
+     },
+     {
+      "id": "n1",
+      "name": "Packing list",
+      "times": [],
+      "repeat": {
+       "kind": "daily",
+       "days": []
+      },
+      "enabled": true,
+      "aboutYesterday": false,
+      "soundUri": "quiet",
+      "soundTitle": "",
+      "background": {
+       "kind": "none",
+       "intervalSec": 10,
+       "caption": ""
+      },
+      "steps": [],
+      "events": [],
+      "category": "",
+      "commitment": "strict",
+      "voiceSource": "clip",
+      "voiceText": "",
+      "voiceHeadphonesOnly": true,
+      "snoozeMinutes": 10,
+      "note": true,
+      "seeNote": "n0",
+      "linkedFrom": "L1/x",
+      "linkedAssignee": "Gary",
+      "linkedGone": true,
+      "linkedDoneAt": 1500
+     },
+     {
+      "id": "o1",
+      "name": "Dentist",
+      "times": [
+       "09:15"
+      ],
+      "repeat": {
+       "kind": "once",
+       "days": [],
+       "date": "2026-12-24"
+      },
+      "enabled": true,
+      "aboutYesterday": false,
+      "soundUri": "",
+      "soundTitle": "",
+      "background": {
+       "kind": "none",
+       "intervalSec": 10,
+       "caption": ""
+      },
+      "steps": [],
+      "events": [],
+      "category": "",
+      "commitment": "strict",
+      "voiceSource": "text",
+      "voiceText": "",
+      "voiceHeadphonesOnly": true,
+      "snoozeMinutes": 10,
+      "doneAt": 1900
+     }
+    ],
+    "q": [
+     {
+      "id": "c1",
+      "name": "Another profile's",
+      "times": [
+       "06:00"
+      ],
+      "repeat": {
+       "kind": "daily",
+       "days": []
+      },
+      "enabled": true,
+      "aboutYesterday": false,
+      "soundUri": "",
+      "soundTitle": "",
+      "background": {
+       "kind": "none",
+       "intervalSec": 10,
+       "caption": ""
+      },
+      "steps": [],
+      "events": [],
+      "category": "",
+      "commitment": "strict",
+      "voiceSource": "text",
+      "voiceText": "",
+      "voiceHeadphonesOnly": true,
+      "snoozeMinutes": 10
+     }
+    ]
+   },
+   "pending": [
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "practice": false
+    },
+    {
+     "profile": "p",
+     "checkinId": "t1",
+     "day": "2026-12-01",
+     "time": "18:00",
+     "practice": true
+    }
+   ],
+   "deleted": [
+    {
+     "profile": "p",
+     "id": "x1",
+     "at": 1000
+    }
+   ],
+   "comments": [
+    {
+     "profile": "p",
+     "id": "k1",
+     "thread": "x1"
+    },
+    {
+     "profile": "p",
+     "id": "k2",
+     "thread": "c1"
+    },
+    {
+     "profile": "q",
+     "id": "k3",
+     "thread": "x1"
+    }
+   ],
+   "request": {
+    "call": "checkins.read",
+    "args": {
+     "profile": "nobody"
+    }
+   },
+   "answer": [],
+   "tablesAfter": {
+    "checkin": [
+     {
+      "about_yesterday": 1,
+      "alert": "sound",
+      "assignee": "",
+      "background_caption": "You've got this",
+      "background_interval_sec": 20,
+      "background_kind": "slideshow",
+      "backlog_at": null,
+      "category": "Routine",
+      "commitment": "strict",
+      "description": "",
+      "done_at": null,
+      "done_by": null,
+      "enabled": 1,
+      "follows_up_id": null,
+      "id": "c1",
+      "is_note": 0,
+      "kind": "checkin",
+      "linked_assignee": "",
+      "linked_done_at": null,
+      "linked_from": null,
+      "linked_gone": 0,
+      "name": "Morning",
+      "note_id": null,
+      "position": 0,
+      "profile_id": "p",
+      "repeat_date": null,
+      "repeat_days": 62,
+      "repeat_kind": "weekly",
+      "snooze_minutes": 15,
+      "sound_title": "Bells",
+      "sound_uri": "content://media/alarm/7",
+      "time_commitment": "",
+      "updated_at": 1700,
+      "voice_headphones_only": 1,
+      "voice_source": "text",
+      "voice_text": ""
+     },
+     {
+      "about_yesterday": 0,
+      "alert": "quiet",
+      "assignee": "",
+      "background_caption": "",
+      "background_interval_sec": 10,
+      "background_kind": "none",
+      "backlog_at": null,
+      "category": "",
+      "commitment": "strict",
+      "description": "",
+      "done_at": null,
+      "done_by": null,
+      "enabled": 1,
+      "follows_up_id": null,
+      "id": "n1",
+      "is_note": 1,
+      "kind": "checkin",
+      "linked_assignee": "Gary",
+      "linked_done_at": 1500,
+      "linked_from": "L1/x",
+      "linked_gone": 1,
+      "name": "Packing list",
+      "note_id": "n0",
+      "position": 2,
+      "profile_id": "p",
+      "repeat_date": null,
+      "repeat_days": 0,
+      "repeat_kind": "daily",
+      "snooze_minutes": 10,
+      "sound_title": "",
+      "sound_uri": null,
+      "time_commitment": "",
+      "updated_at": null,
+      "voice_headphones_only": 1,
+      "voice_source": "clip",
+      "voice_text": ""
+     },
+     {
+      "about_yesterday": 0,
+      "alert": "sound",
+      "assignee": "",
+      "background_caption": "",
+      "background_interval_sec": 10,
+      "background_kind": "none",
+      "backlog_at": null,
+      "category": "",
+      "commitment": "strict",
+      "description": "",
+      "done_at": 1900,
+      "done_by": null,
+      "enabled": 1,
+      "follows_up_id": null,
+      "id": "o1",
+      "is_note": 0,
+      "kind": "task",
+      "linked_assignee": "",
+      "linked_done_at": null,
+      "linked_from": null,
+      "linked_gone": 0,
+      "name": "Dentist",
+      "note_id": null,
+      "position": 3,
+      "profile_id": "p",
+      "repeat_date": null,
+      "repeat_days": 0,
+      "repeat_kind": "daily",
+      "snooze_minutes": 10,
+      "sound_title": "",
+      "sound_uri": null,
+      "time_commitment": "",
+      "updated_at": null,
+      "voice_headphones_only": 1,
+      "voice_source": "text",
+      "voice_text": ""
+     },
+     {
+      "about_yesterday": 0,
+      "alert": "vibrate",
+      "assignee": "Jess",
+      "background_caption": "",
+      "background_interval_sec": 10,
+      "background_kind": "none",
+      "backlog_at": 1200,
+      "category": "",
+      "commitment": "soft",
+      "description": "About Sunday",
+      "done_at": null,
+      "done_by": "me",
+      "enabled": 0,
+      "follows_up_id": "t0",
+      "id": "t1",
+      "is_note": 0,
+      "kind": "task",
+      "linked_assignee": "",
+      "linked_done_at": null,
+      "linked_from": null,
+      "linked_gone": 0,
+      "name": "Call mum",
+      "note_id": null,
+      "position": 1,
+      "profile_id": "p",
+      "repeat_date": null,
+      "repeat_days": 0,
+      "repeat_kind": "daily",
+      "snooze_minutes": 10,
+      "sound_title": "",
+      "sound_uri": null,
+      "time_commitment": "minutes",
+      "updated_at": null,
+      "voice_headphones_only": 1,
+      "voice_source": "text",
+      "voice_text": ""
+     },
+     {
+      "about_yesterday": 0,
+      "alert": "sound",
+      "assignee": "",
+      "background_caption": "",
+      "background_interval_sec": 10,
+      "background_kind": "none",
+      "backlog_at": null,
+      "category": "",
+      "commitment": "strict",
+      "description": "",
+      "done_at": null,
+      "done_by": null,
+      "enabled": 1,
+      "follows_up_id": null,
+      "id": "c1",
+      "is_note": 0,
+      "kind": "checkin",
+      "linked_assignee": "",
+      "linked_done_at": null,
+      "linked_from": null,
+      "linked_gone": 0,
+      "name": "Another profile's",
+      "note_id": null,
+      "position": 0,
+      "profile_id": "q",
+      "repeat_date": null,
+      "repeat_days": 0,
+      "repeat_kind": "daily",
+      "snooze_minutes": 10,
+      "sound_title": "",
+      "sound_uri": null,
+      "time_commitment": "",
+      "updated_at": null,
+      "voice_headphones_only": 1,
+      "voice_source": "text",
+      "voice_text": ""
+     }
+    ],
+    "checkin_share": [
+     {
+      "checkin_id": "c1",
+      "connection_id": "L1",
+      "profile_id": "p"
+     },
+     {
+      "checkin_id": "c1",
+      "connection_id": "L2",
+      "profile_id": "p"
+     }
+    ],
+    "checkin_trigger": [
+     {
+      "checkin_id": "c1",
+      "hour": 7,
+      "kind": "time",
+      "min_run_minutes": 0,
+      "minute": 0,
+      "once_per_day": 1,
+      "place_lat": null,
+      "place_lon": null,
+      "place_name": null,
+      "place_radius_m": null,
+      "position": 0,
+      "profile_id": "p",
+      "repeat_date": null,
+      "repeat_days": null,
+      "repeat_kind": null,
+      "where_mode": "anywhere",
+      "window_end_min": null,
+      "window_start_min": null
+     },
+     {
+      "checkin_id": "c1",
+      "hour": 21,
+      "kind": "time",
+      "min_run_minutes": 0,
+      "minute": 30,
+      "once_per_day": 1,
+      "place_lat": 40.7128,
+      "place_lon": -74.006,
+      "place_name": "Home",
+      "place_radius_m": 200,
+      "position": 1,
+      "profile_id": "p",
+      "repeat_date": null,
+      "repeat_days": 32771,
+      "repeat_kind": "monthly",
+      "where_mode": "at",
+      "window_end_min": null,
+      "window_start_min": null
+     },
+     {
+      "checkin_id": "c1",
+      "hour": null,
+      "kind": "arrive",
+      "min_run_minutes": 0,
+      "minute": null,
+      "once_per_day": 1,
+      "place_lat": 40.75,
+      "place_lon": -73.99,
+      "place_name": "Gym",
+      "place_radius_m": 300,
+      "position": 2,
+      "profile_id": "p",
+      "repeat_date": null,
+      "repeat_days": 42,
+      "repeat_kind": "weekly",
+      "where_mode": "anywhere",
+      "window_end_min": 570,
+      "window_start_min": 360
+     },
+     {
+      "checkin_id": "o1",
+      "hour": 9,
+      "kind": "time",
+      "min_run_minutes": 0,
+      "minute": 15,
+      "once_per_day": 1,
+      "place_lat": null,
+      "place_lon": null,
+      "place_name": null,
+      "place_radius_m": null,
+      "position": 0,
+      "profile_id": "p",
+      "repeat_date": "2026-12-24",
+      "repeat_days": 0,
+      "repeat_kind": "once",
+      "where_mode": "anywhere",
+      "window_end_min": null,
+      "window_start_min": null
+     },
+     {
+      "checkin_id": "t1",
+      "hour": 18,
+      "kind": "time",
+      "min_run_minutes": 0,
+      "minute": 0,
+      "once_per_day": 1,
+      "place_lat": null,
+      "place_lon": null,
+      "place_name": null,
+      "place_radius_m": null,
+      "position": 0,
+      "profile_id": "p",
+      "repeat_date": null,
+      "repeat_days": null,
+      "repeat_kind": null,
+      "where_mode": "anywhere",
+      "window_end_min": null,
+      "window_start_min": null
+     },
+     {
+      "checkin_id": "c1",
+      "hour": 6,
+      "kind": "time",
+      "min_run_minutes": 0,
+      "minute": 0,
+      "once_per_day": 1,
+      "place_lat": null,
+      "place_lon": null,
+      "place_name": null,
+      "place_radius_m": null,
+      "position": 0,
+      "profile_id": "q",
+      "repeat_date": null,
+      "repeat_days": null,
+      "repeat_kind": null,
+      "where_mode": "anywhere",
+      "window_end_min": null,
+      "window_start_min": null
+     }
+    ],
+    "comment": [
+     {
+      "id": "k1",
+      "profile_id": "p",
+      "thread": "x1"
+     },
+     {
+      "id": "k2",
+      "profile_id": "p",
+      "thread": "c1"
+     },
+     {
+      "id": "k3",
+      "profile_id": "q",
+      "thread": "x1"
+     }
+    ],
+    "deleted_item": [
+     {
+      "deleted_at": 1000,
+      "item_id": "x1",
+      "profile_id": "p"
+     }
+    ],
+    "pending": [
+     {
+      "checkin_id": "c1",
+      "day": "2026-12-01",
+      "practice": 0,
+      "profile_id": "p",
+      "seq": 0,
+      "time": "07:00"
+     },
+     {
+      "checkin_id": "t1",
+      "day": "2026-12-01",
+      "practice": 1,
+      "profile_id": "p",
+      "seq": 1,
+      "time": "18:00"
+     }
+    ],
+    "question": [
+     {
+      "checkin_id": "c1",
+      "id": "water",
+      "position": 0,
+      "profile_id": "p",
+      "step_position": 2,
+      "text": "Water?",
+      "type": "yesNo",
+      "yes_is_good": 1
+     },
+     {
+      "checkin_id": "c1",
+      "id": "weight",
+      "position": 1,
+      "profile_id": "p",
+      "step_position": 2,
+      "text": "Weight?",
+      "type": "number",
+      "yes_is_good": 0
+     }
+    ],
+    "step": [
+     {
+      "checkin_id": "c1",
+      "id": "m1",
+      "kind": "math",
+      "math_count": 5,
+      "math_level": 3,
+      "pick_count": 3,
+      "position": 0,
+      "profile_id": "p",
+      "scan_code": null,
+      "scan_label": ""
+     },
+     {
+      "checkin_id": "c1",
+      "id": "s1",
+      "kind": "scan",
+      "math_count": 3,
+      "math_level": 2,
+      "pick_count": 3,
+      "position": 1,
+      "profile_id": "p",
+      "scan_code": "GIST-SINK-1",
+      "scan_label": "Sink"
+     },
+     {
+      "checkin_id": "c1",
+      "id": "q1",
+      "kind": "questions",
+      "math_count": 3,
+      "math_level": 2,
+      "pick_count": 3,
+      "position": 2,
+      "profile_id": "p",
+      "scan_code": null,
+      "scan_label": ""
+     },
+     {
+      "checkin_id": "c1",
+      "id": "p1",
+      "kind": "pickTasks",
+      "math_count": 3,
+      "math_level": 2,
+      "pick_count": 4,
+      "position": 3,
+      "profile_id": "p",
+      "scan_code": null,
+      "scan_label": ""
+     }
+    ]
+   }
+  },
+  {
+   "about": "writing replaces the list in its new order; a deleted one's comments go",
+   "checkins": {
+    "p": [
+     {
+      "id": "c1",
+      "name": "Morning",
+      "times": [
+       "07:00",
+       {
+        "t": "21:30",
+        "days": {
+         "kind": "monthly",
+         "days": [
+          1,
+          15,
+          -1
+         ]
+        },
+        "where": "at",
+        "place": {
+         "name": "Home",
+         "lat": 40.7128,
+         "lon": -74.006,
+         "radiusM": 200
+        }
+       }
+      ],
+      "repeat": {
+       "kind": "weekly",
+       "days": [
+        1,
+        2,
+        3,
+        4,
+        5
+       ]
+      },
+      "enabled": true,
+      "aboutYesterday": true,
+      "soundUri": "content://media/alarm/7",
+      "soundTitle": "Bells",
+      "background": {
+       "kind": "slideshow",
+       "intervalSec": 20,
+       "caption": "You've got this"
+      },
+      "steps": [
+       {
+        "id": "m1",
+        "kind": "math",
+        "mathCount": 5,
+        "mathLevel": 3
+       },
+       {
+        "id": "s1",
+        "kind": "scan",
+        "scanCode": "GIST-SINK-1",
+        "scanLabel": "Sink"
+       },
+       {
+        "id": "q1",
+        "kind": "questions",
+        "questions": [
+         {
+          "id": "water",
+          "text": "Water?",
+          "yesIsGood": true
+         },
+         {
+          "id": "weight",
+          "text": "Weight?",
+          "yesIsGood": false,
+          "type": "number"
+         }
+        ]
+       },
+       {
+        "id": "p1",
+        "kind": "pickTasks",
+        "pickCount": 4
+       }
+      ],
+      "events": [
+       {
+        "kind": "arrive",
+        "where": "anywhere",
+        "oncePerDay": true,
+        "minRunMinutes": 0,
+        "days": {
+         "kind": "weekly",
+         "days": [
+          1,
+          3,
+          5
+         ]
+        },
+        "place": {
+         "name": "Gym",
+         "lat": 40.75,
+         "lon": -73.99,
+         "radiusM": 300
+        },
+        "windowStart": "06:00",
+        "windowEnd": "09:30"
+       }
+      ],
+      "category": "Routine",
+      "commitment": "strict",
+      "voiceSource": "text",
+      "voiceText": "",
+      "voiceHeadphonesOnly": true,
+      "snoozeMinutes": 15,
+      "sharedWith": [
+       "L2",
+       "L1"
+      ],
+      "updatedAt": 1700
+     },
+     {
+      "id": "t1",
+      "name": "Call mum",
+      "times": [
+       "18:00"
+      ],
+      "repeat": {
+       "kind": "daily",
+       "days": []
+      },
+      "enabled": false,
+      "aboutYesterday": false,
+      "soundUri": "silent",
+      "soundTitle": "",
+      "background": {
+       "kind": "none",
+       "intervalSec": 10,
+       "caption": ""
+      },
+      "steps": [],
+      "events": [],
+      "category": "",
+      "commitment": "soft",
+      "voiceSource": "text",
+      "voiceText": "",
+      "voiceHeadphonesOnly": true,
+      "snoozeMinutes": 10,
+      "task": true,
+      "backlogAt": 1200,
+      "followsUp": "t0",
+      "assignee": "Jess",
+      "description": "About Sunday",
+      "timeCommitment": "minutes",
+      "doneBy": "me"
+     },
+     {
+      "id": "n1",
+      "name": "Packing list",
+      "times": [],
+      "repeat": {
+       "kind": "daily",
+       "days": []
+      },
+      "enabled": true,
+      "aboutYesterday": false,
+      "soundUri": "quiet",
+      "soundTitle": "",
+      "background": {
+       "kind": "none",
+       "intervalSec": 10,
+       "caption": ""
+      },
+      "steps": [],
+      "events": [],
+      "category": "",
+      "commitment": "strict",
+      "voiceSource": "clip",
+      "voiceText": "",
+      "voiceHeadphonesOnly": true,
+      "snoozeMinutes": 10,
+      "note": true,
+      "seeNote": "n0",
+      "linkedFrom": "L1/x",
+      "linkedAssignee": "Gary",
+      "linkedGone": true,
+      "linkedDoneAt": 1500
+     },
+     {
+      "id": "o1",
+      "name": "Dentist",
+      "times": [
+       "09:15"
+      ],
+      "repeat": {
+       "kind": "once",
+       "days": [],
+       "date": "2026-12-24"
+      },
+      "enabled": true,
+      "aboutYesterday": false,
+      "soundUri": "",
+      "soundTitle": "",
+      "background": {
+       "kind": "none",
+       "intervalSec": 10,
+       "caption": ""
+      },
+      "steps": [],
+      "events": [],
+      "category": "",
+      "commitment": "strict",
+      "voiceSource": "text",
+      "voiceText": "",
+      "voiceHeadphonesOnly": true,
+      "snoozeMinutes": 10,
+      "doneAt": 1900
+     }
+    ],
+    "q": [
+     {
+      "id": "c1",
+      "name": "Another profile's",
+      "times": [
+       "06:00"
+      ],
+      "repeat": {
+       "kind": "daily",
+       "days": []
+      },
+      "enabled": true,
+      "aboutYesterday": false,
+      "soundUri": "",
+      "soundTitle": "",
+      "background": {
+       "kind": "none",
+       "intervalSec": 10,
+       "caption": ""
+      },
+      "steps": [],
+      "events": [],
+      "category": "",
+      "commitment": "strict",
+      "voiceSource": "text",
+      "voiceText": "",
+      "voiceHeadphonesOnly": true,
+      "snoozeMinutes": 10
+     }
+    ]
+   },
+   "pending": [
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "practice": false
+    },
+    {
+     "profile": "p",
+     "checkinId": "t1",
+     "day": "2026-12-01",
+     "time": "18:00",
+     "practice": true
+    }
+   ],
+   "deleted": [
+    {
+     "profile": "p",
+     "id": "x1",
+     "at": 1000
+    }
+   ],
+   "comments": [
+    {
+     "profile": "p",
+     "id": "k1",
+     "thread": "x1"
+    },
+    {
+     "profile": "p",
+     "id": "k2",
+     "thread": "c1"
+    },
+    {
+     "profile": "q",
+     "id": "k3",
+     "thread": "x1"
+    }
+   ],
+   "request": {
+    "call": "checkins.write",
+    "args": {
+     "profile": "p",
+     "checkins": [
+      {
+       "id": "t1",
+       "name": "Call mum",
+       "times": [
+        "18:00"
+       ],
+       "repeat": {
+        "kind": "daily",
+        "days": []
+       },
+       "enabled": false,
+       "aboutYesterday": false,
+       "soundUri": "silent",
+       "soundTitle": "",
+       "background": {
+        "kind": "none",
+        "intervalSec": 10,
+        "caption": ""
+       },
+       "steps": [],
+       "events": [],
+       "category": "",
+       "commitment": "soft",
+       "voiceSource": "text",
+       "voiceText": "",
+       "voiceHeadphonesOnly": true,
+       "snoozeMinutes": 10,
+       "task": true,
+       "backlogAt": 1200,
+       "followsUp": "t0",
+       "assignee": "Jess",
+       "description": "About Sunday",
+       "timeCommitment": "minutes",
+       "doneBy": "me"
+      },
+      {
+       "id": "c1",
+       "name": "Morning, earlier",
+       "times": [
+        "06:30"
+       ],
+       "repeat": {
+        "kind": "weekly",
+        "days": [
+         1,
+         2,
+         3,
+         4,
+         5
+        ]
+       },
+       "enabled": true,
+       "aboutYesterday": true,
+       "soundUri": "quiet",
+       "soundTitle": "Bells",
+       "background": {
+        "kind": "slideshow",
+        "intervalSec": 20,
+        "caption": "You've got this"
+       },
+       "steps": [
+        {
+         "id": "q1",
+         "kind": "questions",
+         "questions": [
+          {
+           "id": "water",
+           "text": "Water?",
+           "yesIsGood": true
+          },
+          {
+           "id": "weight",
+           "text": "Weight?",
+           "yesIsGood": false,
+           "type": "number"
+          }
+         ]
+        }
+       ],
+       "events": [
+        {
+         "kind": "arrive",
+         "where": "anywhere",
+         "oncePerDay": true,
+         "minRunMinutes": 0,
+         "days": {
+          "kind": "weekly",
+          "days": [
+           1,
+           3,
+           5
+          ]
+         },
+         "place": {
+          "name": "Gym",
+          "lat": 40.75,
+          "lon": -73.99,
+          "radiusM": 300
+         },
+         "windowStart": "06:00",
+         "windowEnd": "09:30"
+        }
+       ],
+       "category": "Routine",
+       "commitment": "strict",
+       "voiceSource": "text",
+       "voiceText": "",
+       "voiceHeadphonesOnly": true,
+       "snoozeMinutes": 15,
+       "sharedWith": [],
+       "updatedAt": 1700
+      },
+      {
+       "id": "o1",
+       "name": "Dentist",
+       "times": [
+        "09:15"
+       ],
+       "repeat": {
+        "kind": "once",
+        "days": [],
+        "date": "2026-12-24"
+       },
+       "enabled": true,
+       "aboutYesterday": false,
+       "soundUri": "",
+       "soundTitle": "",
+       "background": {
+        "kind": "none",
+        "intervalSec": 10,
+        "caption": ""
+       },
+       "steps": [],
+       "events": [],
+       "category": "",
+       "commitment": "strict",
+       "voiceSource": "text",
+       "voiceText": "",
+       "voiceHeadphonesOnly": true,
+       "snoozeMinutes": 10,
+       "doneAt": 1900
+      }
+     ],
+     "gone": [
+      "n1",
+      "x1"
+     ]
+    }
+   },
+   "answer": null,
+   "tablesAfter": {
+    "checkin": [
+     {
+      "about_yesterday": 1,
+      "alert": "quiet",
+      "assignee": "",
+      "background_caption": "You've got this",
+      "background_interval_sec": 20,
+      "background_kind": "slideshow",
+      "backlog_at": null,
+      "category": "Routine",
+      "commitment": "strict",
+      "description": "",
+      "done_at": null,
+      "done_by": null,
+      "enabled": 1,
+      "follows_up_id": null,
+      "id": "c1",
+      "is_note": 0,
+      "kind": "checkin",
+      "linked_assignee": "",
+      "linked_done_at": null,
+      "linked_from": null,
+      "linked_gone": 0,
+      "name": "Morning, earlier",
+      "note_id": null,
+      "position": 1,
+      "profile_id": "p",
+      "repeat_date": null,
+      "repeat_days": 62,
+      "repeat_kind": "weekly",
+      "snooze_minutes": 15,
+      "sound_title": "Bells",
+      "sound_uri": null,
+      "time_commitment": "",
+      "updated_at": 1700,
+      "voice_headphones_only": 1,
+      "voice_source": "text",
+      "voice_text": ""
+     },
+     {
+      "about_yesterday": 0,
+      "alert": "sound",
+      "assignee": "",
+      "background_caption": "",
+      "background_interval_sec": 10,
+      "background_kind": "none",
+      "backlog_at": null,
+      "category": "",
+      "commitment": "strict",
+      "description": "",
+      "done_at": 1900,
+      "done_by": null,
+      "enabled": 1,
+      "follows_up_id": null,
+      "id": "o1",
+      "is_note": 0,
+      "kind": "task",
+      "linked_assignee": "",
+      "linked_done_at": null,
+      "linked_from": null,
+      "linked_gone": 0,
+      "name": "Dentist",
+      "note_id": null,
+      "position": 2,
+      "profile_id": "p",
+      "repeat_date": null,
+      "repeat_days": 0,
+      "repeat_kind": "daily",
+      "snooze_minutes": 10,
+      "sound_title": "",
+      "sound_uri": null,
+      "time_commitment": "",
+      "updated_at": null,
+      "voice_headphones_only": 1,
+      "voice_source": "text",
+      "voice_text": ""
+     },
+     {
+      "about_yesterday": 0,
+      "alert": "vibrate",
+      "assignee": "Jess",
+      "background_caption": "",
+      "background_interval_sec": 10,
+      "background_kind": "none",
+      "backlog_at": 1200,
+      "category": "",
+      "commitment": "soft",
+      "description": "About Sunday",
+      "done_at": null,
+      "done_by": "me",
+      "enabled": 0,
+      "follows_up_id": "t0",
+      "id": "t1",
+      "is_note": 0,
+      "kind": "task",
+      "linked_assignee": "",
+      "linked_done_at": null,
+      "linked_from": null,
+      "linked_gone": 0,
+      "name": "Call mum",
+      "note_id": null,
+      "position": 0,
+      "profile_id": "p",
+      "repeat_date": null,
+      "repeat_days": 0,
+      "repeat_kind": "daily",
+      "snooze_minutes": 10,
+      "sound_title": "",
+      "sound_uri": null,
+      "time_commitment": "minutes",
+      "updated_at": null,
+      "voice_headphones_only": 1,
+      "voice_source": "text",
+      "voice_text": ""
+     },
+     {
+      "about_yesterday": 0,
+      "alert": "sound",
+      "assignee": "",
+      "background_caption": "",
+      "background_interval_sec": 10,
+      "background_kind": "none",
+      "backlog_at": null,
+      "category": "",
+      "commitment": "strict",
+      "description": "",
+      "done_at": null,
+      "done_by": null,
+      "enabled": 1,
+      "follows_up_id": null,
+      "id": "c1",
+      "is_note": 0,
+      "kind": "checkin",
+      "linked_assignee": "",
+      "linked_done_at": null,
+      "linked_from": null,
+      "linked_gone": 0,
+      "name": "Another profile's",
+      "note_id": null,
+      "position": 0,
+      "profile_id": "q",
+      "repeat_date": null,
+      "repeat_days": 0,
+      "repeat_kind": "daily",
+      "snooze_minutes": 10,
+      "sound_title": "",
+      "sound_uri": null,
+      "time_commitment": "",
+      "updated_at": null,
+      "voice_headphones_only": 1,
+      "voice_source": "text",
+      "voice_text": ""
+     }
+    ],
+    "checkin_share": [],
+    "checkin_trigger": [
+     {
+      "checkin_id": "c1",
+      "hour": 6,
+      "kind": "time",
+      "min_run_minutes": 0,
+      "minute": 30,
+      "once_per_day": 1,
+      "place_lat": null,
+      "place_lon": null,
+      "place_name": null,
+      "place_radius_m": null,
+      "position": 0,
+      "profile_id": "p",
+      "repeat_date": null,
+      "repeat_days": null,
+      "repeat_kind": null,
+      "where_mode": "anywhere",
+      "window_end_min": null,
+      "window_start_min": null
+     },
+     {
+      "checkin_id": "c1",
+      "hour": null,
+      "kind": "arrive",
+      "min_run_minutes": 0,
+      "minute": null,
+      "once_per_day": 1,
+      "place_lat": 40.75,
+      "place_lon": -73.99,
+      "place_name": "Gym",
+      "place_radius_m": 300,
+      "position": 1,
+      "profile_id": "p",
+      "repeat_date": null,
+      "repeat_days": 42,
+      "repeat_kind": "weekly",
+      "where_mode": "anywhere",
+      "window_end_min": 570,
+      "window_start_min": 360
+     },
+     {
+      "checkin_id": "o1",
+      "hour": 9,
+      "kind": "time",
+      "min_run_minutes": 0,
+      "minute": 15,
+      "once_per_day": 1,
+      "place_lat": null,
+      "place_lon": null,
+      "place_name": null,
+      "place_radius_m": null,
+      "position": 0,
+      "profile_id": "p",
+      "repeat_date": "2026-12-24",
+      "repeat_days": 0,
+      "repeat_kind": "once",
+      "where_mode": "anywhere",
+      "window_end_min": null,
+      "window_start_min": null
+     },
+     {
+      "checkin_id": "t1",
+      "hour": 18,
+      "kind": "time",
+      "min_run_minutes": 0,
+      "minute": 0,
+      "once_per_day": 1,
+      "place_lat": null,
+      "place_lon": null,
+      "place_name": null,
+      "place_radius_m": null,
+      "position": 0,
+      "profile_id": "p",
+      "repeat_date": null,
+      "repeat_days": null,
+      "repeat_kind": null,
+      "where_mode": "anywhere",
+      "window_end_min": null,
+      "window_start_min": null
+     },
+     {
+      "checkin_id": "c1",
+      "hour": 6,
+      "kind": "time",
+      "min_run_minutes": 0,
+      "minute": 0,
+      "once_per_day": 1,
+      "place_lat": null,
+      "place_lon": null,
+      "place_name": null,
+      "place_radius_m": null,
+      "position": 0,
+      "profile_id": "q",
+      "repeat_date": null,
+      "repeat_days": null,
+      "repeat_kind": null,
+      "where_mode": "anywhere",
+      "window_end_min": null,
+      "window_start_min": null
+     }
+    ],
+    "comment": [
+     {
+      "id": "k2",
+      "profile_id": "p",
+      "thread": "c1"
+     },
+     {
+      "id": "k3",
+      "profile_id": "q",
+      "thread": "x1"
+     }
+    ],
+    "deleted_item": [
+     {
+      "deleted_at": 1000,
+      "item_id": "x1",
+      "profile_id": "p"
+     }
+    ],
+    "pending": [
+     {
+      "checkin_id": "c1",
+      "day": "2026-12-01",
+      "practice": 0,
+      "profile_id": "p",
+      "seq": 0,
+      "time": "07:00"
+     },
+     {
+      "checkin_id": "t1",
+      "day": "2026-12-01",
+      "practice": 1,
+      "profile_id": "p",
+      "seq": 1,
+      "time": "18:00"
+     }
+    ],
+    "question": [
+     {
+      "checkin_id": "c1",
+      "id": "water",
+      "position": 0,
+      "profile_id": "p",
+      "step_position": 0,
+      "text": "Water?",
+      "type": "yesNo",
+      "yes_is_good": 1
+     },
+     {
+      "checkin_id": "c1",
+      "id": "weight",
+      "position": 1,
+      "profile_id": "p",
+      "step_position": 0,
+      "text": "Weight?",
+      "type": "number",
+      "yes_is_good": 0
+     }
+    ],
+    "step": [
+     {
+      "checkin_id": "c1",
+      "id": "q1",
+      "kind": "questions",
+      "math_count": 3,
+      "math_level": 2,
+      "pick_count": 3,
+      "position": 0,
+      "profile_id": "p",
+      "scan_code": null,
+      "scan_label": ""
+     }
+    ]
+   }
+  },
+  {
+   "about": "a check-in that isn't a task keeps when it went to the backlog; vibrate only",
+   "checkins": {
+    "p": [
+     {
+      "id": "c1",
+      "name": "Morning",
+      "times": [
+       "07:00",
+       {
+        "t": "21:30",
+        "days": {
+         "kind": "monthly",
+         "days": [
+          1,
+          15,
+          -1
+         ]
+        },
+        "where": "at",
+        "place": {
+         "name": "Home",
+         "lat": 40.7128,
+         "lon": -74.006,
+         "radiusM": 200
+        }
+       }
+      ],
+      "repeat": {
+       "kind": "weekly",
+       "days": [
+        1,
+        2,
+        3,
+        4,
+        5
+       ]
+      },
+      "enabled": true,
+      "aboutYesterday": true,
+      "soundUri": "content://media/alarm/7",
+      "soundTitle": "Bells",
+      "background": {
+       "kind": "slideshow",
+       "intervalSec": 20,
+       "caption": "You've got this"
+      },
+      "steps": [
+       {
+        "id": "m1",
+        "kind": "math",
+        "mathCount": 5,
+        "mathLevel": 3
+       },
+       {
+        "id": "s1",
+        "kind": "scan",
+        "scanCode": "GIST-SINK-1",
+        "scanLabel": "Sink"
+       },
+       {
+        "id": "q1",
+        "kind": "questions",
+        "questions": [
+         {
+          "id": "water",
+          "text": "Water?",
+          "yesIsGood": true
+         },
+         {
+          "id": "weight",
+          "text": "Weight?",
+          "yesIsGood": false,
+          "type": "number"
+         }
+        ]
+       },
+       {
+        "id": "p1",
+        "kind": "pickTasks",
+        "pickCount": 4
+       }
+      ],
+      "events": [
+       {
+        "kind": "arrive",
+        "where": "anywhere",
+        "oncePerDay": true,
+        "minRunMinutes": 0,
+        "days": {
+         "kind": "weekly",
+         "days": [
+          1,
+          3,
+          5
+         ]
+        },
+        "place": {
+         "name": "Gym",
+         "lat": 40.75,
+         "lon": -73.99,
+         "radiusM": 300
+        },
+        "windowStart": "06:00",
+        "windowEnd": "09:30"
+       }
+      ],
+      "category": "Routine",
+      "commitment": "strict",
+      "voiceSource": "text",
+      "voiceText": "",
+      "voiceHeadphonesOnly": true,
+      "snoozeMinutes": 15,
+      "sharedWith": [
+       "L2",
+       "L1"
+      ],
+      "updatedAt": 1700
+     },
+     {
+      "id": "t1",
+      "name": "Call mum",
+      "times": [
+       "18:00"
+      ],
+      "repeat": {
+       "kind": "daily",
+       "days": []
+      },
+      "enabled": false,
+      "aboutYesterday": false,
+      "soundUri": "silent",
+      "soundTitle": "",
+      "background": {
+       "kind": "none",
+       "intervalSec": 10,
+       "caption": ""
+      },
+      "steps": [],
+      "events": [],
+      "category": "",
+      "commitment": "soft",
+      "voiceSource": "text",
+      "voiceText": "",
+      "voiceHeadphonesOnly": true,
+      "snoozeMinutes": 10,
+      "task": true,
+      "backlogAt": 1200,
+      "followsUp": "t0",
+      "assignee": "Jess",
+      "description": "About Sunday",
+      "timeCommitment": "minutes",
+      "doneBy": "me"
+     },
+     {
+      "id": "n1",
+      "name": "Packing list",
+      "times": [],
+      "repeat": {
+       "kind": "daily",
+       "days": []
+      },
+      "enabled": true,
+      "aboutYesterday": false,
+      "soundUri": "quiet",
+      "soundTitle": "",
+      "background": {
+       "kind": "none",
+       "intervalSec": 10,
+       "caption": ""
+      },
+      "steps": [],
+      "events": [],
+      "category": "",
+      "commitment": "strict",
+      "voiceSource": "clip",
+      "voiceText": "",
+      "voiceHeadphonesOnly": true,
+      "snoozeMinutes": 10,
+      "note": true,
+      "seeNote": "n0",
+      "linkedFrom": "L1/x",
+      "linkedAssignee": "Gary",
+      "linkedGone": true,
+      "linkedDoneAt": 1500
+     },
+     {
+      "id": "o1",
+      "name": "Dentist",
+      "times": [
+       "09:15"
+      ],
+      "repeat": {
+       "kind": "once",
+       "days": [],
+       "date": "2026-12-24"
+      },
+      "enabled": true,
+      "aboutYesterday": false,
+      "soundUri": "",
+      "soundTitle": "",
+      "background": {
+       "kind": "none",
+       "intervalSec": 10,
+       "caption": ""
+      },
+      "steps": [],
+      "events": [],
+      "category": "",
+      "commitment": "strict",
+      "voiceSource": "text",
+      "voiceText": "",
+      "voiceHeadphonesOnly": true,
+      "snoozeMinutes": 10,
+      "doneAt": 1900
+     }
+    ],
+    "q": [
+     {
+      "id": "c1",
+      "name": "Another profile's",
+      "times": [
+       "06:00"
+      ],
+      "repeat": {
+       "kind": "daily",
+       "days": []
+      },
+      "enabled": true,
+      "aboutYesterday": false,
+      "soundUri": "",
+      "soundTitle": "",
+      "background": {
+       "kind": "none",
+       "intervalSec": 10,
+       "caption": ""
+      },
+      "steps": [],
+      "events": [],
+      "category": "",
+      "commitment": "strict",
+      "voiceSource": "text",
+      "voiceText": "",
+      "voiceHeadphonesOnly": true,
+      "snoozeMinutes": 10
+     }
+    ]
+   },
+   "pending": [
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "practice": false
+    },
+    {
+     "profile": "p",
+     "checkinId": "t1",
+     "day": "2026-12-01",
+     "time": "18:00",
+     "practice": true
+    }
+   ],
+   "deleted": [
+    {
+     "profile": "p",
+     "id": "x1",
+     "at": 1000
+    }
+   ],
+   "comments": [
+    {
+     "profile": "p",
+     "id": "k1",
+     "thread": "x1"
+    },
+    {
+     "profile": "p",
+     "id": "k2",
+     "thread": "c1"
+    },
+    {
+     "profile": "q",
+     "id": "k3",
+     "thread": "x1"
+    }
+   ],
+   "request": {
+    "call": "checkins.write",
+    "args": {
+     "profile": "p",
+     "checkins": [
+      {
+       "id": "c9",
+       "name": "Old task",
+       "times": [],
+       "repeat": {
+        "kind": "daily",
+        "days": []
+       },
+       "enabled": true,
+       "aboutYesterday": false,
+       "soundUri": "silent",
+       "soundTitle": "",
+       "background": {
+        "kind": "none",
+        "intervalSec": 10,
+        "caption": ""
+       },
+       "steps": [],
+       "events": [],
+       "category": "",
+       "commitment": "strict",
+       "voiceSource": "text",
+       "voiceText": "",
+       "voiceHeadphonesOnly": true,
+       "snoozeMinutes": 10,
+       "backlogAt": 55
+      }
+     ],
+     "gone": []
+    }
+   },
+   "answer": null,
+   "tablesAfter": {
+    "checkin": [
+     {
+      "about_yesterday": 0,
+      "alert": "vibrate",
+      "assignee": "",
+      "background_caption": "",
+      "background_interval_sec": 10,
+      "background_kind": "none",
+      "backlog_at": 55,
+      "category": "",
+      "commitment": "strict",
+      "description": "",
+      "done_at": null,
+      "done_by": null,
+      "enabled": 1,
+      "follows_up_id": null,
+      "id": "c9",
+      "is_note": 0,
+      "kind": "checkin",
+      "linked_assignee": "",
+      "linked_done_at": null,
+      "linked_from": null,
+      "linked_gone": 0,
+      "name": "Old task",
+      "note_id": null,
+      "position": 0,
+      "profile_id": "p",
+      "repeat_date": null,
+      "repeat_days": 0,
+      "repeat_kind": "daily",
+      "snooze_minutes": 10,
+      "sound_title": "",
+      "sound_uri": null,
+      "time_commitment": "",
+      "updated_at": null,
+      "voice_headphones_only": 1,
+      "voice_source": "text",
+      "voice_text": ""
+     },
+     {
+      "about_yesterday": 0,
+      "alert": "sound",
+      "assignee": "",
+      "background_caption": "",
+      "background_interval_sec": 10,
+      "background_kind": "none",
+      "backlog_at": null,
+      "category": "",
+      "commitment": "strict",
+      "description": "",
+      "done_at": null,
+      "done_by": null,
+      "enabled": 1,
+      "follows_up_id": null,
+      "id": "c1",
+      "is_note": 0,
+      "kind": "checkin",
+      "linked_assignee": "",
+      "linked_done_at": null,
+      "linked_from": null,
+      "linked_gone": 0,
+      "name": "Another profile's",
+      "note_id": null,
+      "position": 0,
+      "profile_id": "q",
+      "repeat_date": null,
+      "repeat_days": 0,
+      "repeat_kind": "daily",
+      "snooze_minutes": 10,
+      "sound_title": "",
+      "sound_uri": null,
+      "time_commitment": "",
+      "updated_at": null,
+      "voice_headphones_only": 1,
+      "voice_source": "text",
+      "voice_text": ""
+     }
+    ],
+    "checkin_share": [],
+    "checkin_trigger": [
+     {
+      "checkin_id": "c1",
+      "hour": 6,
+      "kind": "time",
+      "min_run_minutes": 0,
+      "minute": 0,
+      "once_per_day": 1,
+      "place_lat": null,
+      "place_lon": null,
+      "place_name": null,
+      "place_radius_m": null,
+      "position": 0,
+      "profile_id": "q",
+      "repeat_date": null,
+      "repeat_days": null,
+      "repeat_kind": null,
+      "where_mode": "anywhere",
+      "window_end_min": null,
+      "window_start_min": null
+     }
+    ],
+    "comment": [
+     {
+      "id": "k1",
+      "profile_id": "p",
+      "thread": "x1"
+     },
+     {
+      "id": "k2",
+      "profile_id": "p",
+      "thread": "c1"
+     },
+     {
+      "id": "k3",
+      "profile_id": "q",
+      "thread": "x1"
+     }
+    ],
+    "deleted_item": [
+     {
+      "deleted_at": 1000,
+      "item_id": "x1",
+      "profile_id": "p"
+     }
+    ],
+    "pending": [
+     {
+      "checkin_id": "c1",
+      "day": "2026-12-01",
+      "practice": 0,
+      "profile_id": "p",
+      "seq": 0,
+      "time": "07:00"
+     },
+     {
+      "checkin_id": "t1",
+      "day": "2026-12-01",
+      "practice": 1,
+      "profile_id": "p",
+      "seq": 1,
+      "time": "18:00"
+     }
+    ],
+    "question": [],
+    "step": []
+   }
+  },
+  {
+   "about": "writing nothing leaves none",
+   "checkins": {
+    "p": [
+     {
+      "id": "c1",
+      "name": "Morning",
+      "times": [
+       "07:00",
+       {
+        "t": "21:30",
+        "days": {
+         "kind": "monthly",
+         "days": [
+          1,
+          15,
+          -1
+         ]
+        },
+        "where": "at",
+        "place": {
+         "name": "Home",
+         "lat": 40.7128,
+         "lon": -74.006,
+         "radiusM": 200
+        }
+       }
+      ],
+      "repeat": {
+       "kind": "weekly",
+       "days": [
+        1,
+        2,
+        3,
+        4,
+        5
+       ]
+      },
+      "enabled": true,
+      "aboutYesterday": true,
+      "soundUri": "content://media/alarm/7",
+      "soundTitle": "Bells",
+      "background": {
+       "kind": "slideshow",
+       "intervalSec": 20,
+       "caption": "You've got this"
+      },
+      "steps": [
+       {
+        "id": "m1",
+        "kind": "math",
+        "mathCount": 5,
+        "mathLevel": 3
+       },
+       {
+        "id": "s1",
+        "kind": "scan",
+        "scanCode": "GIST-SINK-1",
+        "scanLabel": "Sink"
+       },
+       {
+        "id": "q1",
+        "kind": "questions",
+        "questions": [
+         {
+          "id": "water",
+          "text": "Water?",
+          "yesIsGood": true
+         },
+         {
+          "id": "weight",
+          "text": "Weight?",
+          "yesIsGood": false,
+          "type": "number"
+         }
+        ]
+       },
+       {
+        "id": "p1",
+        "kind": "pickTasks",
+        "pickCount": 4
+       }
+      ],
+      "events": [
+       {
+        "kind": "arrive",
+        "where": "anywhere",
+        "oncePerDay": true,
+        "minRunMinutes": 0,
+        "days": {
+         "kind": "weekly",
+         "days": [
+          1,
+          3,
+          5
+         ]
+        },
+        "place": {
+         "name": "Gym",
+         "lat": 40.75,
+         "lon": -73.99,
+         "radiusM": 300
+        },
+        "windowStart": "06:00",
+        "windowEnd": "09:30"
+       }
+      ],
+      "category": "Routine",
+      "commitment": "strict",
+      "voiceSource": "text",
+      "voiceText": "",
+      "voiceHeadphonesOnly": true,
+      "snoozeMinutes": 15,
+      "sharedWith": [
+       "L2",
+       "L1"
+      ],
+      "updatedAt": 1700
+     },
+     {
+      "id": "t1",
+      "name": "Call mum",
+      "times": [
+       "18:00"
+      ],
+      "repeat": {
+       "kind": "daily",
+       "days": []
+      },
+      "enabled": false,
+      "aboutYesterday": false,
+      "soundUri": "silent",
+      "soundTitle": "",
+      "background": {
+       "kind": "none",
+       "intervalSec": 10,
+       "caption": ""
+      },
+      "steps": [],
+      "events": [],
+      "category": "",
+      "commitment": "soft",
+      "voiceSource": "text",
+      "voiceText": "",
+      "voiceHeadphonesOnly": true,
+      "snoozeMinutes": 10,
+      "task": true,
+      "backlogAt": 1200,
+      "followsUp": "t0",
+      "assignee": "Jess",
+      "description": "About Sunday",
+      "timeCommitment": "minutes",
+      "doneBy": "me"
+     },
+     {
+      "id": "n1",
+      "name": "Packing list",
+      "times": [],
+      "repeat": {
+       "kind": "daily",
+       "days": []
+      },
+      "enabled": true,
+      "aboutYesterday": false,
+      "soundUri": "quiet",
+      "soundTitle": "",
+      "background": {
+       "kind": "none",
+       "intervalSec": 10,
+       "caption": ""
+      },
+      "steps": [],
+      "events": [],
+      "category": "",
+      "commitment": "strict",
+      "voiceSource": "clip",
+      "voiceText": "",
+      "voiceHeadphonesOnly": true,
+      "snoozeMinutes": 10,
+      "note": true,
+      "seeNote": "n0",
+      "linkedFrom": "L1/x",
+      "linkedAssignee": "Gary",
+      "linkedGone": true,
+      "linkedDoneAt": 1500
+     },
+     {
+      "id": "o1",
+      "name": "Dentist",
+      "times": [
+       "09:15"
+      ],
+      "repeat": {
+       "kind": "once",
+       "days": [],
+       "date": "2026-12-24"
+      },
+      "enabled": true,
+      "aboutYesterday": false,
+      "soundUri": "",
+      "soundTitle": "",
+      "background": {
+       "kind": "none",
+       "intervalSec": 10,
+       "caption": ""
+      },
+      "steps": [],
+      "events": [],
+      "category": "",
+      "commitment": "strict",
+      "voiceSource": "text",
+      "voiceText": "",
+      "voiceHeadphonesOnly": true,
+      "snoozeMinutes": 10,
+      "doneAt": 1900
+     }
+    ],
+    "q": [
+     {
+      "id": "c1",
+      "name": "Another profile's",
+      "times": [
+       "06:00"
+      ],
+      "repeat": {
+       "kind": "daily",
+       "days": []
+      },
+      "enabled": true,
+      "aboutYesterday": false,
+      "soundUri": "",
+      "soundTitle": "",
+      "background": {
+       "kind": "none",
+       "intervalSec": 10,
+       "caption": ""
+      },
+      "steps": [],
+      "events": [],
+      "category": "",
+      "commitment": "strict",
+      "voiceSource": "text",
+      "voiceText": "",
+      "voiceHeadphonesOnly": true,
+      "snoozeMinutes": 10
+     }
+    ]
+   },
+   "pending": [
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "practice": false
+    },
+    {
+     "profile": "p",
+     "checkinId": "t1",
+     "day": "2026-12-01",
+     "time": "18:00",
+     "practice": true
+    }
+   ],
+   "deleted": [
+    {
+     "profile": "p",
+     "id": "x1",
+     "at": 1000
+    }
+   ],
+   "comments": [
+    {
+     "profile": "p",
+     "id": "k1",
+     "thread": "x1"
+    },
+    {
+     "profile": "p",
+     "id": "k2",
+     "thread": "c1"
+    },
+    {
+     "profile": "q",
+     "id": "k3",
+     "thread": "x1"
+    }
+   ],
+   "request": {
+    "call": "checkins.write",
+    "args": {
+     "profile": "p",
+     "checkins": [],
+     "gone": []
+    }
+   },
+   "answer": null,
+   "tablesAfter": {
+    "checkin": [
+     {
+      "about_yesterday": 0,
+      "alert": "sound",
+      "assignee": "",
+      "background_caption": "",
+      "background_interval_sec": 10,
+      "background_kind": "none",
+      "backlog_at": null,
+      "category": "",
+      "commitment": "strict",
+      "description": "",
+      "done_at": null,
+      "done_by": null,
+      "enabled": 1,
+      "follows_up_id": null,
+      "id": "c1",
+      "is_note": 0,
+      "kind": "checkin",
+      "linked_assignee": "",
+      "linked_done_at": null,
+      "linked_from": null,
+      "linked_gone": 0,
+      "name": "Another profile's",
+      "note_id": null,
+      "position": 0,
+      "profile_id": "q",
+      "repeat_date": null,
+      "repeat_days": 0,
+      "repeat_kind": "daily",
+      "snooze_minutes": 10,
+      "sound_title": "",
+      "sound_uri": null,
+      "time_commitment": "",
+      "updated_at": null,
+      "voice_headphones_only": 1,
+      "voice_source": "text",
+      "voice_text": ""
+     }
+    ],
+    "checkin_share": [],
+    "checkin_trigger": [
+     {
+      "checkin_id": "c1",
+      "hour": 6,
+      "kind": "time",
+      "min_run_minutes": 0,
+      "minute": 0,
+      "once_per_day": 1,
+      "place_lat": null,
+      "place_lon": null,
+      "place_name": null,
+      "place_radius_m": null,
+      "position": 0,
+      "profile_id": "q",
+      "repeat_date": null,
+      "repeat_days": null,
+      "repeat_kind": null,
+      "where_mode": "anywhere",
+      "window_end_min": null,
+      "window_start_min": null
+     }
+    ],
+    "comment": [
+     {
+      "id": "k1",
+      "profile_id": "p",
+      "thread": "x1"
+     },
+     {
+      "id": "k2",
+      "profile_id": "p",
+      "thread": "c1"
+     },
+     {
+      "id": "k3",
+      "profile_id": "q",
+      "thread": "x1"
+     }
+    ],
+    "deleted_item": [
+     {
+      "deleted_at": 1000,
+      "item_id": "x1",
+      "profile_id": "p"
+     }
+    ],
+    "pending": [
+     {
+      "checkin_id": "c1",
+      "day": "2026-12-01",
+      "practice": 0,
+      "profile_id": "p",
+      "seq": 0,
+      "time": "07:00"
+     },
+     {
+      "checkin_id": "t1",
+      "day": "2026-12-01",
+      "practice": 1,
+      "profile_id": "p",
+      "seq": 1,
+      "time": "18:00"
+     }
+    ],
+    "question": [],
+    "step": []
+   }
+  },
+  {
+   "about": "a check-in that can't be read is refused",
+   "checkins": {
+    "p": [
+     {
+      "id": "c1",
+      "name": "Morning",
+      "times": [
+       "07:00",
+       {
+        "t": "21:30",
+        "days": {
+         "kind": "monthly",
+         "days": [
+          1,
+          15,
+          -1
+         ]
+        },
+        "where": "at",
+        "place": {
+         "name": "Home",
+         "lat": 40.7128,
+         "lon": -74.006,
+         "radiusM": 200
+        }
+       }
+      ],
+      "repeat": {
+       "kind": "weekly",
+       "days": [
+        1,
+        2,
+        3,
+        4,
+        5
+       ]
+      },
+      "enabled": true,
+      "aboutYesterday": true,
+      "soundUri": "content://media/alarm/7",
+      "soundTitle": "Bells",
+      "background": {
+       "kind": "slideshow",
+       "intervalSec": 20,
+       "caption": "You've got this"
+      },
+      "steps": [
+       {
+        "id": "m1",
+        "kind": "math",
+        "mathCount": 5,
+        "mathLevel": 3
+       },
+       {
+        "id": "s1",
+        "kind": "scan",
+        "scanCode": "GIST-SINK-1",
+        "scanLabel": "Sink"
+       },
+       {
+        "id": "q1",
+        "kind": "questions",
+        "questions": [
+         {
+          "id": "water",
+          "text": "Water?",
+          "yesIsGood": true
+         },
+         {
+          "id": "weight",
+          "text": "Weight?",
+          "yesIsGood": false,
+          "type": "number"
+         }
+        ]
+       },
+       {
+        "id": "p1",
+        "kind": "pickTasks",
+        "pickCount": 4
+       }
+      ],
+      "events": [
+       {
+        "kind": "arrive",
+        "where": "anywhere",
+        "oncePerDay": true,
+        "minRunMinutes": 0,
+        "days": {
+         "kind": "weekly",
+         "days": [
+          1,
+          3,
+          5
+         ]
+        },
+        "place": {
+         "name": "Gym",
+         "lat": 40.75,
+         "lon": -73.99,
+         "radiusM": 300
+        },
+        "windowStart": "06:00",
+        "windowEnd": "09:30"
+       }
+      ],
+      "category": "Routine",
+      "commitment": "strict",
+      "voiceSource": "text",
+      "voiceText": "",
+      "voiceHeadphonesOnly": true,
+      "snoozeMinutes": 15,
+      "sharedWith": [
+       "L2",
+       "L1"
+      ],
+      "updatedAt": 1700
+     },
+     {
+      "id": "t1",
+      "name": "Call mum",
+      "times": [
+       "18:00"
+      ],
+      "repeat": {
+       "kind": "daily",
+       "days": []
+      },
+      "enabled": false,
+      "aboutYesterday": false,
+      "soundUri": "silent",
+      "soundTitle": "",
+      "background": {
+       "kind": "none",
+       "intervalSec": 10,
+       "caption": ""
+      },
+      "steps": [],
+      "events": [],
+      "category": "",
+      "commitment": "soft",
+      "voiceSource": "text",
+      "voiceText": "",
+      "voiceHeadphonesOnly": true,
+      "snoozeMinutes": 10,
+      "task": true,
+      "backlogAt": 1200,
+      "followsUp": "t0",
+      "assignee": "Jess",
+      "description": "About Sunday",
+      "timeCommitment": "minutes",
+      "doneBy": "me"
+     },
+     {
+      "id": "n1",
+      "name": "Packing list",
+      "times": [],
+      "repeat": {
+       "kind": "daily",
+       "days": []
+      },
+      "enabled": true,
+      "aboutYesterday": false,
+      "soundUri": "quiet",
+      "soundTitle": "",
+      "background": {
+       "kind": "none",
+       "intervalSec": 10,
+       "caption": ""
+      },
+      "steps": [],
+      "events": [],
+      "category": "",
+      "commitment": "strict",
+      "voiceSource": "clip",
+      "voiceText": "",
+      "voiceHeadphonesOnly": true,
+      "snoozeMinutes": 10,
+      "note": true,
+      "seeNote": "n0",
+      "linkedFrom": "L1/x",
+      "linkedAssignee": "Gary",
+      "linkedGone": true,
+      "linkedDoneAt": 1500
+     },
+     {
+      "id": "o1",
+      "name": "Dentist",
+      "times": [
+       "09:15"
+      ],
+      "repeat": {
+       "kind": "once",
+       "days": [],
+       "date": "2026-12-24"
+      },
+      "enabled": true,
+      "aboutYesterday": false,
+      "soundUri": "",
+      "soundTitle": "",
+      "background": {
+       "kind": "none",
+       "intervalSec": 10,
+       "caption": ""
+      },
+      "steps": [],
+      "events": [],
+      "category": "",
+      "commitment": "strict",
+      "voiceSource": "text",
+      "voiceText": "",
+      "voiceHeadphonesOnly": true,
+      "snoozeMinutes": 10,
+      "doneAt": 1900
+     }
+    ],
+    "q": [
+     {
+      "id": "c1",
+      "name": "Another profile's",
+      "times": [
+       "06:00"
+      ],
+      "repeat": {
+       "kind": "daily",
+       "days": []
+      },
+      "enabled": true,
+      "aboutYesterday": false,
+      "soundUri": "",
+      "soundTitle": "",
+      "background": {
+       "kind": "none",
+       "intervalSec": 10,
+       "caption": ""
+      },
+      "steps": [],
+      "events": [],
+      "category": "",
+      "commitment": "strict",
+      "voiceSource": "text",
+      "voiceText": "",
+      "voiceHeadphonesOnly": true,
+      "snoozeMinutes": 10
+     }
+    ]
+   },
+   "pending": [
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "practice": false
+    },
+    {
+     "profile": "p",
+     "checkinId": "t1",
+     "day": "2026-12-01",
+     "time": "18:00",
+     "practice": true
+    }
+   ],
+   "deleted": [
+    {
+     "profile": "p",
+     "id": "x1",
+     "at": 1000
+    }
+   ],
+   "comments": [
+    {
+     "profile": "p",
+     "id": "k1",
+     "thread": "x1"
+    },
+    {
+     "profile": "p",
+     "id": "k2",
+     "thread": "c1"
+    },
+    {
+     "profile": "q",
+     "id": "k3",
+     "thread": "x1"
+    }
+   ],
+   "request": {
+    "call": "checkins.write",
+    "args": {
+     "profile": "p",
+     "checkins": [
+      "not one"
+     ],
+     "gone": []
+    }
+   },
+   "error": "invalid",
+   "tablesAfter": {
+    "checkin": [
+     {
+      "about_yesterday": 1,
+      "alert": "sound",
+      "assignee": "",
+      "background_caption": "You've got this",
+      "background_interval_sec": 20,
+      "background_kind": "slideshow",
+      "backlog_at": null,
+      "category": "Routine",
+      "commitment": "strict",
+      "description": "",
+      "done_at": null,
+      "done_by": null,
+      "enabled": 1,
+      "follows_up_id": null,
+      "id": "c1",
+      "is_note": 0,
+      "kind": "checkin",
+      "linked_assignee": "",
+      "linked_done_at": null,
+      "linked_from": null,
+      "linked_gone": 0,
+      "name": "Morning",
+      "note_id": null,
+      "position": 0,
+      "profile_id": "p",
+      "repeat_date": null,
+      "repeat_days": 62,
+      "repeat_kind": "weekly",
+      "snooze_minutes": 15,
+      "sound_title": "Bells",
+      "sound_uri": "content://media/alarm/7",
+      "time_commitment": "",
+      "updated_at": 1700,
+      "voice_headphones_only": 1,
+      "voice_source": "text",
+      "voice_text": ""
+     },
+     {
+      "about_yesterday": 0,
+      "alert": "quiet",
+      "assignee": "",
+      "background_caption": "",
+      "background_interval_sec": 10,
+      "background_kind": "none",
+      "backlog_at": null,
+      "category": "",
+      "commitment": "strict",
+      "description": "",
+      "done_at": null,
+      "done_by": null,
+      "enabled": 1,
+      "follows_up_id": null,
+      "id": "n1",
+      "is_note": 1,
+      "kind": "checkin",
+      "linked_assignee": "Gary",
+      "linked_done_at": 1500,
+      "linked_from": "L1/x",
+      "linked_gone": 1,
+      "name": "Packing list",
+      "note_id": "n0",
+      "position": 2,
+      "profile_id": "p",
+      "repeat_date": null,
+      "repeat_days": 0,
+      "repeat_kind": "daily",
+      "snooze_minutes": 10,
+      "sound_title": "",
+      "sound_uri": null,
+      "time_commitment": "",
+      "updated_at": null,
+      "voice_headphones_only": 1,
+      "voice_source": "clip",
+      "voice_text": ""
+     },
+     {
+      "about_yesterday": 0,
+      "alert": "sound",
+      "assignee": "",
+      "background_caption": "",
+      "background_interval_sec": 10,
+      "background_kind": "none",
+      "backlog_at": null,
+      "category": "",
+      "commitment": "strict",
+      "description": "",
+      "done_at": 1900,
+      "done_by": null,
+      "enabled": 1,
+      "follows_up_id": null,
+      "id": "o1",
+      "is_note": 0,
+      "kind": "task",
+      "linked_assignee": "",
+      "linked_done_at": null,
+      "linked_from": null,
+      "linked_gone": 0,
+      "name": "Dentist",
+      "note_id": null,
+      "position": 3,
+      "profile_id": "p",
+      "repeat_date": null,
+      "repeat_days": 0,
+      "repeat_kind": "daily",
+      "snooze_minutes": 10,
+      "sound_title": "",
+      "sound_uri": null,
+      "time_commitment": "",
+      "updated_at": null,
+      "voice_headphones_only": 1,
+      "voice_source": "text",
+      "voice_text": ""
+     },
+     {
+      "about_yesterday": 0,
+      "alert": "vibrate",
+      "assignee": "Jess",
+      "background_caption": "",
+      "background_interval_sec": 10,
+      "background_kind": "none",
+      "backlog_at": 1200,
+      "category": "",
+      "commitment": "soft",
+      "description": "About Sunday",
+      "done_at": null,
+      "done_by": "me",
+      "enabled": 0,
+      "follows_up_id": "t0",
+      "id": "t1",
+      "is_note": 0,
+      "kind": "task",
+      "linked_assignee": "",
+      "linked_done_at": null,
+      "linked_from": null,
+      "linked_gone": 0,
+      "name": "Call mum",
+      "note_id": null,
+      "position": 1,
+      "profile_id": "p",
+      "repeat_date": null,
+      "repeat_days": 0,
+      "repeat_kind": "daily",
+      "snooze_minutes": 10,
+      "sound_title": "",
+      "sound_uri": null,
+      "time_commitment": "minutes",
+      "updated_at": null,
+      "voice_headphones_only": 1,
+      "voice_source": "text",
+      "voice_text": ""
+     },
+     {
+      "about_yesterday": 0,
+      "alert": "sound",
+      "assignee": "",
+      "background_caption": "",
+      "background_interval_sec": 10,
+      "background_kind": "none",
+      "backlog_at": null,
+      "category": "",
+      "commitment": "strict",
+      "description": "",
+      "done_at": null,
+      "done_by": null,
+      "enabled": 1,
+      "follows_up_id": null,
+      "id": "c1",
+      "is_note": 0,
+      "kind": "checkin",
+      "linked_assignee": "",
+      "linked_done_at": null,
+      "linked_from": null,
+      "linked_gone": 0,
+      "name": "Another profile's",
+      "note_id": null,
+      "position": 0,
+      "profile_id": "q",
+      "repeat_date": null,
+      "repeat_days": 0,
+      "repeat_kind": "daily",
+      "snooze_minutes": 10,
+      "sound_title": "",
+      "sound_uri": null,
+      "time_commitment": "",
+      "updated_at": null,
+      "voice_headphones_only": 1,
+      "voice_source": "text",
+      "voice_text": ""
+     }
+    ],
+    "checkin_share": [
+     {
+      "checkin_id": "c1",
+      "connection_id": "L1",
+      "profile_id": "p"
+     },
+     {
+      "checkin_id": "c1",
+      "connection_id": "L2",
+      "profile_id": "p"
+     }
+    ],
+    "checkin_trigger": [
+     {
+      "checkin_id": "c1",
+      "hour": 7,
+      "kind": "time",
+      "min_run_minutes": 0,
+      "minute": 0,
+      "once_per_day": 1,
+      "place_lat": null,
+      "place_lon": null,
+      "place_name": null,
+      "place_radius_m": null,
+      "position": 0,
+      "profile_id": "p",
+      "repeat_date": null,
+      "repeat_days": null,
+      "repeat_kind": null,
+      "where_mode": "anywhere",
+      "window_end_min": null,
+      "window_start_min": null
+     },
+     {
+      "checkin_id": "c1",
+      "hour": 21,
+      "kind": "time",
+      "min_run_minutes": 0,
+      "minute": 30,
+      "once_per_day": 1,
+      "place_lat": 40.7128,
+      "place_lon": -74.006,
+      "place_name": "Home",
+      "place_radius_m": 200,
+      "position": 1,
+      "profile_id": "p",
+      "repeat_date": null,
+      "repeat_days": 32771,
+      "repeat_kind": "monthly",
+      "where_mode": "at",
+      "window_end_min": null,
+      "window_start_min": null
+     },
+     {
+      "checkin_id": "c1",
+      "hour": null,
+      "kind": "arrive",
+      "min_run_minutes": 0,
+      "minute": null,
+      "once_per_day": 1,
+      "place_lat": 40.75,
+      "place_lon": -73.99,
+      "place_name": "Gym",
+      "place_radius_m": 300,
+      "position": 2,
+      "profile_id": "p",
+      "repeat_date": null,
+      "repeat_days": 42,
+      "repeat_kind": "weekly",
+      "where_mode": "anywhere",
+      "window_end_min": 570,
+      "window_start_min": 360
+     },
+     {
+      "checkin_id": "o1",
+      "hour": 9,
+      "kind": "time",
+      "min_run_minutes": 0,
+      "minute": 15,
+      "once_per_day": 1,
+      "place_lat": null,
+      "place_lon": null,
+      "place_name": null,
+      "place_radius_m": null,
+      "position": 0,
+      "profile_id": "p",
+      "repeat_date": "2026-12-24",
+      "repeat_days": 0,
+      "repeat_kind": "once",
+      "where_mode": "anywhere",
+      "window_end_min": null,
+      "window_start_min": null
+     },
+     {
+      "checkin_id": "t1",
+      "hour": 18,
+      "kind": "time",
+      "min_run_minutes": 0,
+      "minute": 0,
+      "once_per_day": 1,
+      "place_lat": null,
+      "place_lon": null,
+      "place_name": null,
+      "place_radius_m": null,
+      "position": 0,
+      "profile_id": "p",
+      "repeat_date": null,
+      "repeat_days": null,
+      "repeat_kind": null,
+      "where_mode": "anywhere",
+      "window_end_min": null,
+      "window_start_min": null
+     },
+     {
+      "checkin_id": "c1",
+      "hour": 6,
+      "kind": "time",
+      "min_run_minutes": 0,
+      "minute": 0,
+      "once_per_day": 1,
+      "place_lat": null,
+      "place_lon": null,
+      "place_name": null,
+      "place_radius_m": null,
+      "position": 0,
+      "profile_id": "q",
+      "repeat_date": null,
+      "repeat_days": null,
+      "repeat_kind": null,
+      "where_mode": "anywhere",
+      "window_end_min": null,
+      "window_start_min": null
+     }
+    ],
+    "comment": [
+     {
+      "id": "k1",
+      "profile_id": "p",
+      "thread": "x1"
+     },
+     {
+      "id": "k2",
+      "profile_id": "p",
+      "thread": "c1"
+     },
+     {
+      "id": "k3",
+      "profile_id": "q",
+      "thread": "x1"
+     }
+    ],
+    "deleted_item": [
+     {
+      "deleted_at": 1000,
+      "item_id": "x1",
+      "profile_id": "p"
+     }
+    ],
+    "pending": [
+     {
+      "checkin_id": "c1",
+      "day": "2026-12-01",
+      "practice": 0,
+      "profile_id": "p",
+      "seq": 0,
+      "time": "07:00"
+     },
+     {
+      "checkin_id": "t1",
+      "day": "2026-12-01",
+      "practice": 1,
+      "profile_id": "p",
+      "seq": 1,
+      "time": "18:00"
+     }
+    ],
+    "question": [
+     {
+      "checkin_id": "c1",
+      "id": "water",
+      "position": 0,
+      "profile_id": "p",
+      "step_position": 2,
+      "text": "Water?",
+      "type": "yesNo",
+      "yes_is_good": 1
+     },
+     {
+      "checkin_id": "c1",
+      "id": "weight",
+      "position": 1,
+      "profile_id": "p",
+      "step_position": 2,
+      "text": "Weight?",
+      "type": "number",
+      "yes_is_good": 0
+     }
+    ],
+    "step": [
+     {
+      "checkin_id": "c1",
+      "id": "m1",
+      "kind": "math",
+      "math_count": 5,
+      "math_level": 3,
+      "pick_count": 3,
+      "position": 0,
+      "profile_id": "p",
+      "scan_code": null,
+      "scan_label": ""
+     },
+     {
+      "checkin_id": "c1",
+      "id": "s1",
+      "kind": "scan",
+      "math_count": 3,
+      "math_level": 2,
+      "pick_count": 3,
+      "position": 1,
+      "profile_id": "p",
+      "scan_code": "GIST-SINK-1",
+      "scan_label": "Sink"
+     },
+     {
+      "checkin_id": "c1",
+      "id": "q1",
+      "kind": "questions",
+      "math_count": 3,
+      "math_level": 2,
+      "pick_count": 3,
+      "position": 2,
+      "profile_id": "p",
+      "scan_code": null,
+      "scan_label": ""
+     },
+     {
+      "checkin_id": "c1",
+      "id": "p1",
+      "kind": "pickTasks",
+      "math_count": 3,
+      "math_level": 2,
+      "pick_count": 4,
+      "position": 3,
+      "profile_id": "p",
+      "scan_code": null,
+      "scan_label": ""
+     }
+    ]
+   }
+  },
+  {
+   "about": "the waiting list, in order",
+   "checkins": {
+    "p": [
+     {
+      "id": "c1",
+      "name": "Morning",
+      "times": [
+       "07:00",
+       {
+        "t": "21:30",
+        "days": {
+         "kind": "monthly",
+         "days": [
+          1,
+          15,
+          -1
+         ]
+        },
+        "where": "at",
+        "place": {
+         "name": "Home",
+         "lat": 40.7128,
+         "lon": -74.006,
+         "radiusM": 200
+        }
+       }
+      ],
+      "repeat": {
+       "kind": "weekly",
+       "days": [
+        1,
+        2,
+        3,
+        4,
+        5
+       ]
+      },
+      "enabled": true,
+      "aboutYesterday": true,
+      "soundUri": "content://media/alarm/7",
+      "soundTitle": "Bells",
+      "background": {
+       "kind": "slideshow",
+       "intervalSec": 20,
+       "caption": "You've got this"
+      },
+      "steps": [
+       {
+        "id": "m1",
+        "kind": "math",
+        "mathCount": 5,
+        "mathLevel": 3
+       },
+       {
+        "id": "s1",
+        "kind": "scan",
+        "scanCode": "GIST-SINK-1",
+        "scanLabel": "Sink"
+       },
+       {
+        "id": "q1",
+        "kind": "questions",
+        "questions": [
+         {
+          "id": "water",
+          "text": "Water?",
+          "yesIsGood": true
+         },
+         {
+          "id": "weight",
+          "text": "Weight?",
+          "yesIsGood": false,
+          "type": "number"
+         }
+        ]
+       },
+       {
+        "id": "p1",
+        "kind": "pickTasks",
+        "pickCount": 4
+       }
+      ],
+      "events": [
+       {
+        "kind": "arrive",
+        "where": "anywhere",
+        "oncePerDay": true,
+        "minRunMinutes": 0,
+        "days": {
+         "kind": "weekly",
+         "days": [
+          1,
+          3,
+          5
+         ]
+        },
+        "place": {
+         "name": "Gym",
+         "lat": 40.75,
+         "lon": -73.99,
+         "radiusM": 300
+        },
+        "windowStart": "06:00",
+        "windowEnd": "09:30"
+       }
+      ],
+      "category": "Routine",
+      "commitment": "strict",
+      "voiceSource": "text",
+      "voiceText": "",
+      "voiceHeadphonesOnly": true,
+      "snoozeMinutes": 15,
+      "sharedWith": [
+       "L2",
+       "L1"
+      ],
+      "updatedAt": 1700
+     },
+     {
+      "id": "t1",
+      "name": "Call mum",
+      "times": [
+       "18:00"
+      ],
+      "repeat": {
+       "kind": "daily",
+       "days": []
+      },
+      "enabled": false,
+      "aboutYesterday": false,
+      "soundUri": "silent",
+      "soundTitle": "",
+      "background": {
+       "kind": "none",
+       "intervalSec": 10,
+       "caption": ""
+      },
+      "steps": [],
+      "events": [],
+      "category": "",
+      "commitment": "soft",
+      "voiceSource": "text",
+      "voiceText": "",
+      "voiceHeadphonesOnly": true,
+      "snoozeMinutes": 10,
+      "task": true,
+      "backlogAt": 1200,
+      "followsUp": "t0",
+      "assignee": "Jess",
+      "description": "About Sunday",
+      "timeCommitment": "minutes",
+      "doneBy": "me"
+     },
+     {
+      "id": "n1",
+      "name": "Packing list",
+      "times": [],
+      "repeat": {
+       "kind": "daily",
+       "days": []
+      },
+      "enabled": true,
+      "aboutYesterday": false,
+      "soundUri": "quiet",
+      "soundTitle": "",
+      "background": {
+       "kind": "none",
+       "intervalSec": 10,
+       "caption": ""
+      },
+      "steps": [],
+      "events": [],
+      "category": "",
+      "commitment": "strict",
+      "voiceSource": "clip",
+      "voiceText": "",
+      "voiceHeadphonesOnly": true,
+      "snoozeMinutes": 10,
+      "note": true,
+      "seeNote": "n0",
+      "linkedFrom": "L1/x",
+      "linkedAssignee": "Gary",
+      "linkedGone": true,
+      "linkedDoneAt": 1500
+     },
+     {
+      "id": "o1",
+      "name": "Dentist",
+      "times": [
+       "09:15"
+      ],
+      "repeat": {
+       "kind": "once",
+       "days": [],
+       "date": "2026-12-24"
+      },
+      "enabled": true,
+      "aboutYesterday": false,
+      "soundUri": "",
+      "soundTitle": "",
+      "background": {
+       "kind": "none",
+       "intervalSec": 10,
+       "caption": ""
+      },
+      "steps": [],
+      "events": [],
+      "category": "",
+      "commitment": "strict",
+      "voiceSource": "text",
+      "voiceText": "",
+      "voiceHeadphonesOnly": true,
+      "snoozeMinutes": 10,
+      "doneAt": 1900
+     }
+    ],
+    "q": [
+     {
+      "id": "c1",
+      "name": "Another profile's",
+      "times": [
+       "06:00"
+      ],
+      "repeat": {
+       "kind": "daily",
+       "days": []
+      },
+      "enabled": true,
+      "aboutYesterday": false,
+      "soundUri": "",
+      "soundTitle": "",
+      "background": {
+       "kind": "none",
+       "intervalSec": 10,
+       "caption": ""
+      },
+      "steps": [],
+      "events": [],
+      "category": "",
+      "commitment": "strict",
+      "voiceSource": "text",
+      "voiceText": "",
+      "voiceHeadphonesOnly": true,
+      "snoozeMinutes": 10
+     }
+    ]
+   },
+   "pending": [
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "practice": false
+    },
+    {
+     "profile": "p",
+     "checkinId": "t1",
+     "day": "2026-12-01",
+     "time": "18:00",
+     "practice": true
+    }
+   ],
+   "deleted": [
+    {
+     "profile": "p",
+     "id": "x1",
+     "at": 1000
+    }
+   ],
+   "comments": [
+    {
+     "profile": "p",
+     "id": "k1",
+     "thread": "x1"
+    },
+    {
+     "profile": "p",
+     "id": "k2",
+     "thread": "c1"
+    },
+    {
+     "profile": "q",
+     "id": "k3",
+     "thread": "x1"
+    }
+   ],
+   "request": {
+    "call": "pending.read",
+    "args": {
+     "profile": "p"
+    }
+   },
+   "answer": [
+    {
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "practice": false
+    },
+    {
+     "checkinId": "t1",
+     "day": "2026-12-01",
+     "time": "18:00",
+     "practice": true
+    }
+   ],
+   "tablesAfter": {
+    "checkin": [
+     {
+      "about_yesterday": 1,
+      "alert": "sound",
+      "assignee": "",
+      "background_caption": "You've got this",
+      "background_interval_sec": 20,
+      "background_kind": "slideshow",
+      "backlog_at": null,
+      "category": "Routine",
+      "commitment": "strict",
+      "description": "",
+      "done_at": null,
+      "done_by": null,
+      "enabled": 1,
+      "follows_up_id": null,
+      "id": "c1",
+      "is_note": 0,
+      "kind": "checkin",
+      "linked_assignee": "",
+      "linked_done_at": null,
+      "linked_from": null,
+      "linked_gone": 0,
+      "name": "Morning",
+      "note_id": null,
+      "position": 0,
+      "profile_id": "p",
+      "repeat_date": null,
+      "repeat_days": 62,
+      "repeat_kind": "weekly",
+      "snooze_minutes": 15,
+      "sound_title": "Bells",
+      "sound_uri": "content://media/alarm/7",
+      "time_commitment": "",
+      "updated_at": 1700,
+      "voice_headphones_only": 1,
+      "voice_source": "text",
+      "voice_text": ""
+     },
+     {
+      "about_yesterday": 0,
+      "alert": "quiet",
+      "assignee": "",
+      "background_caption": "",
+      "background_interval_sec": 10,
+      "background_kind": "none",
+      "backlog_at": null,
+      "category": "",
+      "commitment": "strict",
+      "description": "",
+      "done_at": null,
+      "done_by": null,
+      "enabled": 1,
+      "follows_up_id": null,
+      "id": "n1",
+      "is_note": 1,
+      "kind": "checkin",
+      "linked_assignee": "Gary",
+      "linked_done_at": 1500,
+      "linked_from": "L1/x",
+      "linked_gone": 1,
+      "name": "Packing list",
+      "note_id": "n0",
+      "position": 2,
+      "profile_id": "p",
+      "repeat_date": null,
+      "repeat_days": 0,
+      "repeat_kind": "daily",
+      "snooze_minutes": 10,
+      "sound_title": "",
+      "sound_uri": null,
+      "time_commitment": "",
+      "updated_at": null,
+      "voice_headphones_only": 1,
+      "voice_source": "clip",
+      "voice_text": ""
+     },
+     {
+      "about_yesterday": 0,
+      "alert": "sound",
+      "assignee": "",
+      "background_caption": "",
+      "background_interval_sec": 10,
+      "background_kind": "none",
+      "backlog_at": null,
+      "category": "",
+      "commitment": "strict",
+      "description": "",
+      "done_at": 1900,
+      "done_by": null,
+      "enabled": 1,
+      "follows_up_id": null,
+      "id": "o1",
+      "is_note": 0,
+      "kind": "task",
+      "linked_assignee": "",
+      "linked_done_at": null,
+      "linked_from": null,
+      "linked_gone": 0,
+      "name": "Dentist",
+      "note_id": null,
+      "position": 3,
+      "profile_id": "p",
+      "repeat_date": null,
+      "repeat_days": 0,
+      "repeat_kind": "daily",
+      "snooze_minutes": 10,
+      "sound_title": "",
+      "sound_uri": null,
+      "time_commitment": "",
+      "updated_at": null,
+      "voice_headphones_only": 1,
+      "voice_source": "text",
+      "voice_text": ""
+     },
+     {
+      "about_yesterday": 0,
+      "alert": "vibrate",
+      "assignee": "Jess",
+      "background_caption": "",
+      "background_interval_sec": 10,
+      "background_kind": "none",
+      "backlog_at": 1200,
+      "category": "",
+      "commitment": "soft",
+      "description": "About Sunday",
+      "done_at": null,
+      "done_by": "me",
+      "enabled": 0,
+      "follows_up_id": "t0",
+      "id": "t1",
+      "is_note": 0,
+      "kind": "task",
+      "linked_assignee": "",
+      "linked_done_at": null,
+      "linked_from": null,
+      "linked_gone": 0,
+      "name": "Call mum",
+      "note_id": null,
+      "position": 1,
+      "profile_id": "p",
+      "repeat_date": null,
+      "repeat_days": 0,
+      "repeat_kind": "daily",
+      "snooze_minutes": 10,
+      "sound_title": "",
+      "sound_uri": null,
+      "time_commitment": "minutes",
+      "updated_at": null,
+      "voice_headphones_only": 1,
+      "voice_source": "text",
+      "voice_text": ""
+     },
+     {
+      "about_yesterday": 0,
+      "alert": "sound",
+      "assignee": "",
+      "background_caption": "",
+      "background_interval_sec": 10,
+      "background_kind": "none",
+      "backlog_at": null,
+      "category": "",
+      "commitment": "strict",
+      "description": "",
+      "done_at": null,
+      "done_by": null,
+      "enabled": 1,
+      "follows_up_id": null,
+      "id": "c1",
+      "is_note": 0,
+      "kind": "checkin",
+      "linked_assignee": "",
+      "linked_done_at": null,
+      "linked_from": null,
+      "linked_gone": 0,
+      "name": "Another profile's",
+      "note_id": null,
+      "position": 0,
+      "profile_id": "q",
+      "repeat_date": null,
+      "repeat_days": 0,
+      "repeat_kind": "daily",
+      "snooze_minutes": 10,
+      "sound_title": "",
+      "sound_uri": null,
+      "time_commitment": "",
+      "updated_at": null,
+      "voice_headphones_only": 1,
+      "voice_source": "text",
+      "voice_text": ""
+     }
+    ],
+    "checkin_share": [
+     {
+      "checkin_id": "c1",
+      "connection_id": "L1",
+      "profile_id": "p"
+     },
+     {
+      "checkin_id": "c1",
+      "connection_id": "L2",
+      "profile_id": "p"
+     }
+    ],
+    "checkin_trigger": [
+     {
+      "checkin_id": "c1",
+      "hour": 7,
+      "kind": "time",
+      "min_run_minutes": 0,
+      "minute": 0,
+      "once_per_day": 1,
+      "place_lat": null,
+      "place_lon": null,
+      "place_name": null,
+      "place_radius_m": null,
+      "position": 0,
+      "profile_id": "p",
+      "repeat_date": null,
+      "repeat_days": null,
+      "repeat_kind": null,
+      "where_mode": "anywhere",
+      "window_end_min": null,
+      "window_start_min": null
+     },
+     {
+      "checkin_id": "c1",
+      "hour": 21,
+      "kind": "time",
+      "min_run_minutes": 0,
+      "minute": 30,
+      "once_per_day": 1,
+      "place_lat": 40.7128,
+      "place_lon": -74.006,
+      "place_name": "Home",
+      "place_radius_m": 200,
+      "position": 1,
+      "profile_id": "p",
+      "repeat_date": null,
+      "repeat_days": 32771,
+      "repeat_kind": "monthly",
+      "where_mode": "at",
+      "window_end_min": null,
+      "window_start_min": null
+     },
+     {
+      "checkin_id": "c1",
+      "hour": null,
+      "kind": "arrive",
+      "min_run_minutes": 0,
+      "minute": null,
+      "once_per_day": 1,
+      "place_lat": 40.75,
+      "place_lon": -73.99,
+      "place_name": "Gym",
+      "place_radius_m": 300,
+      "position": 2,
+      "profile_id": "p",
+      "repeat_date": null,
+      "repeat_days": 42,
+      "repeat_kind": "weekly",
+      "where_mode": "anywhere",
+      "window_end_min": 570,
+      "window_start_min": 360
+     },
+     {
+      "checkin_id": "o1",
+      "hour": 9,
+      "kind": "time",
+      "min_run_minutes": 0,
+      "minute": 15,
+      "once_per_day": 1,
+      "place_lat": null,
+      "place_lon": null,
+      "place_name": null,
+      "place_radius_m": null,
+      "position": 0,
+      "profile_id": "p",
+      "repeat_date": "2026-12-24",
+      "repeat_days": 0,
+      "repeat_kind": "once",
+      "where_mode": "anywhere",
+      "window_end_min": null,
+      "window_start_min": null
+     },
+     {
+      "checkin_id": "t1",
+      "hour": 18,
+      "kind": "time",
+      "min_run_minutes": 0,
+      "minute": 0,
+      "once_per_day": 1,
+      "place_lat": null,
+      "place_lon": null,
+      "place_name": null,
+      "place_radius_m": null,
+      "position": 0,
+      "profile_id": "p",
+      "repeat_date": null,
+      "repeat_days": null,
+      "repeat_kind": null,
+      "where_mode": "anywhere",
+      "window_end_min": null,
+      "window_start_min": null
+     },
+     {
+      "checkin_id": "c1",
+      "hour": 6,
+      "kind": "time",
+      "min_run_minutes": 0,
+      "minute": 0,
+      "once_per_day": 1,
+      "place_lat": null,
+      "place_lon": null,
+      "place_name": null,
+      "place_radius_m": null,
+      "position": 0,
+      "profile_id": "q",
+      "repeat_date": null,
+      "repeat_days": null,
+      "repeat_kind": null,
+      "where_mode": "anywhere",
+      "window_end_min": null,
+      "window_start_min": null
+     }
+    ],
+    "comment": [
+     {
+      "id": "k1",
+      "profile_id": "p",
+      "thread": "x1"
+     },
+     {
+      "id": "k2",
+      "profile_id": "p",
+      "thread": "c1"
+     },
+     {
+      "id": "k3",
+      "profile_id": "q",
+      "thread": "x1"
+     }
+    ],
+    "deleted_item": [
+     {
+      "deleted_at": 1000,
+      "item_id": "x1",
+      "profile_id": "p"
+     }
+    ],
+    "pending": [
+     {
+      "checkin_id": "c1",
+      "day": "2026-12-01",
+      "practice": 0,
+      "profile_id": "p",
+      "seq": 0,
+      "time": "07:00"
+     },
+     {
+      "checkin_id": "t1",
+      "day": "2026-12-01",
+      "practice": 1,
+      "profile_id": "p",
+      "seq": 1,
+      "time": "18:00"
+     }
+    ],
+    "question": [
+     {
+      "checkin_id": "c1",
+      "id": "water",
+      "position": 0,
+      "profile_id": "p",
+      "step_position": 2,
+      "text": "Water?",
+      "type": "yesNo",
+      "yes_is_good": 1
+     },
+     {
+      "checkin_id": "c1",
+      "id": "weight",
+      "position": 1,
+      "profile_id": "p",
+      "step_position": 2,
+      "text": "Weight?",
+      "type": "number",
+      "yes_is_good": 0
+     }
+    ],
+    "step": [
+     {
+      "checkin_id": "c1",
+      "id": "m1",
+      "kind": "math",
+      "math_count": 5,
+      "math_level": 3,
+      "pick_count": 3,
+      "position": 0,
+      "profile_id": "p",
+      "scan_code": null,
+      "scan_label": ""
+     },
+     {
+      "checkin_id": "c1",
+      "id": "s1",
+      "kind": "scan",
+      "math_count": 3,
+      "math_level": 2,
+      "pick_count": 3,
+      "position": 1,
+      "profile_id": "p",
+      "scan_code": "GIST-SINK-1",
+      "scan_label": "Sink"
+     },
+     {
+      "checkin_id": "c1",
+      "id": "q1",
+      "kind": "questions",
+      "math_count": 3,
+      "math_level": 2,
+      "pick_count": 3,
+      "position": 2,
+      "profile_id": "p",
+      "scan_code": null,
+      "scan_label": ""
+     },
+     {
+      "checkin_id": "c1",
+      "id": "p1",
+      "kind": "pickTasks",
+      "math_count": 3,
+      "math_level": 2,
+      "pick_count": 4,
+      "position": 3,
+      "profile_id": "p",
+      "scan_code": null,
+      "scan_label": ""
+     }
+    ]
+   }
+  },
+  {
+   "about": "writing the waiting list: each once, in order",
+   "checkins": {
+    "p": [
+     {
+      "id": "c1",
+      "name": "Morning",
+      "times": [
+       "07:00",
+       {
+        "t": "21:30",
+        "days": {
+         "kind": "monthly",
+         "days": [
+          1,
+          15,
+          -1
+         ]
+        },
+        "where": "at",
+        "place": {
+         "name": "Home",
+         "lat": 40.7128,
+         "lon": -74.006,
+         "radiusM": 200
+        }
+       }
+      ],
+      "repeat": {
+       "kind": "weekly",
+       "days": [
+        1,
+        2,
+        3,
+        4,
+        5
+       ]
+      },
+      "enabled": true,
+      "aboutYesterday": true,
+      "soundUri": "content://media/alarm/7",
+      "soundTitle": "Bells",
+      "background": {
+       "kind": "slideshow",
+       "intervalSec": 20,
+       "caption": "You've got this"
+      },
+      "steps": [
+       {
+        "id": "m1",
+        "kind": "math",
+        "mathCount": 5,
+        "mathLevel": 3
+       },
+       {
+        "id": "s1",
+        "kind": "scan",
+        "scanCode": "GIST-SINK-1",
+        "scanLabel": "Sink"
+       },
+       {
+        "id": "q1",
+        "kind": "questions",
+        "questions": [
+         {
+          "id": "water",
+          "text": "Water?",
+          "yesIsGood": true
+         },
+         {
+          "id": "weight",
+          "text": "Weight?",
+          "yesIsGood": false,
+          "type": "number"
+         }
+        ]
+       },
+       {
+        "id": "p1",
+        "kind": "pickTasks",
+        "pickCount": 4
+       }
+      ],
+      "events": [
+       {
+        "kind": "arrive",
+        "where": "anywhere",
+        "oncePerDay": true,
+        "minRunMinutes": 0,
+        "days": {
+         "kind": "weekly",
+         "days": [
+          1,
+          3,
+          5
+         ]
+        },
+        "place": {
+         "name": "Gym",
+         "lat": 40.75,
+         "lon": -73.99,
+         "radiusM": 300
+        },
+        "windowStart": "06:00",
+        "windowEnd": "09:30"
+       }
+      ],
+      "category": "Routine",
+      "commitment": "strict",
+      "voiceSource": "text",
+      "voiceText": "",
+      "voiceHeadphonesOnly": true,
+      "snoozeMinutes": 15,
+      "sharedWith": [
+       "L2",
+       "L1"
+      ],
+      "updatedAt": 1700
+     },
+     {
+      "id": "t1",
+      "name": "Call mum",
+      "times": [
+       "18:00"
+      ],
+      "repeat": {
+       "kind": "daily",
+       "days": []
+      },
+      "enabled": false,
+      "aboutYesterday": false,
+      "soundUri": "silent",
+      "soundTitle": "",
+      "background": {
+       "kind": "none",
+       "intervalSec": 10,
+       "caption": ""
+      },
+      "steps": [],
+      "events": [],
+      "category": "",
+      "commitment": "soft",
+      "voiceSource": "text",
+      "voiceText": "",
+      "voiceHeadphonesOnly": true,
+      "snoozeMinutes": 10,
+      "task": true,
+      "backlogAt": 1200,
+      "followsUp": "t0",
+      "assignee": "Jess",
+      "description": "About Sunday",
+      "timeCommitment": "minutes",
+      "doneBy": "me"
+     },
+     {
+      "id": "n1",
+      "name": "Packing list",
+      "times": [],
+      "repeat": {
+       "kind": "daily",
+       "days": []
+      },
+      "enabled": true,
+      "aboutYesterday": false,
+      "soundUri": "quiet",
+      "soundTitle": "",
+      "background": {
+       "kind": "none",
+       "intervalSec": 10,
+       "caption": ""
+      },
+      "steps": [],
+      "events": [],
+      "category": "",
+      "commitment": "strict",
+      "voiceSource": "clip",
+      "voiceText": "",
+      "voiceHeadphonesOnly": true,
+      "snoozeMinutes": 10,
+      "note": true,
+      "seeNote": "n0",
+      "linkedFrom": "L1/x",
+      "linkedAssignee": "Gary",
+      "linkedGone": true,
+      "linkedDoneAt": 1500
+     },
+     {
+      "id": "o1",
+      "name": "Dentist",
+      "times": [
+       "09:15"
+      ],
+      "repeat": {
+       "kind": "once",
+       "days": [],
+       "date": "2026-12-24"
+      },
+      "enabled": true,
+      "aboutYesterday": false,
+      "soundUri": "",
+      "soundTitle": "",
+      "background": {
+       "kind": "none",
+       "intervalSec": 10,
+       "caption": ""
+      },
+      "steps": [],
+      "events": [],
+      "category": "",
+      "commitment": "strict",
+      "voiceSource": "text",
+      "voiceText": "",
+      "voiceHeadphonesOnly": true,
+      "snoozeMinutes": 10,
+      "doneAt": 1900
+     }
+    ],
+    "q": [
+     {
+      "id": "c1",
+      "name": "Another profile's",
+      "times": [
+       "06:00"
+      ],
+      "repeat": {
+       "kind": "daily",
+       "days": []
+      },
+      "enabled": true,
+      "aboutYesterday": false,
+      "soundUri": "",
+      "soundTitle": "",
+      "background": {
+       "kind": "none",
+       "intervalSec": 10,
+       "caption": ""
+      },
+      "steps": [],
+      "events": [],
+      "category": "",
+      "commitment": "strict",
+      "voiceSource": "text",
+      "voiceText": "",
+      "voiceHeadphonesOnly": true,
+      "snoozeMinutes": 10
+     }
+    ]
+   },
+   "pending": [
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "practice": false
+    },
+    {
+     "profile": "p",
+     "checkinId": "t1",
+     "day": "2026-12-01",
+     "time": "18:00",
+     "practice": true
+    }
+   ],
+   "deleted": [
+    {
+     "profile": "p",
+     "id": "x1",
+     "at": 1000
+    }
+   ],
+   "comments": [
+    {
+     "profile": "p",
+     "id": "k1",
+     "thread": "x1"
+    },
+    {
+     "profile": "p",
+     "id": "k2",
+     "thread": "c1"
+    },
+    {
+     "profile": "q",
+     "id": "k3",
+     "thread": "x1"
+    }
+   ],
+   "request": {
+    "call": "pending.write",
+    "args": {
+     "profile": "p",
+     "pending": [
+      {
+       "checkinId": "o1",
+       "day": "2026-12-02",
+       "time": "09:15",
+       "practice": false
+      },
+      {
+       "checkinId": "c1",
+       "day": "2026-12-02",
+       "time": "07:00",
+       "practice": false
+      },
+      {
+       "checkinId": "o1",
+       "day": "2026-12-02",
+       "time": "09:15",
+       "practice": false
+      },
+      {
+       "checkinId": "o1",
+       "day": "2026-12-02",
+       "time": "09:15",
+       "practice": true
+      }
+     ]
+    }
+   },
+   "answer": null,
+   "tablesAfter": {
+    "checkin": [
+     {
+      "about_yesterday": 1,
+      "alert": "sound",
+      "assignee": "",
+      "background_caption": "You've got this",
+      "background_interval_sec": 20,
+      "background_kind": "slideshow",
+      "backlog_at": null,
+      "category": "Routine",
+      "commitment": "strict",
+      "description": "",
+      "done_at": null,
+      "done_by": null,
+      "enabled": 1,
+      "follows_up_id": null,
+      "id": "c1",
+      "is_note": 0,
+      "kind": "checkin",
+      "linked_assignee": "",
+      "linked_done_at": null,
+      "linked_from": null,
+      "linked_gone": 0,
+      "name": "Morning",
+      "note_id": null,
+      "position": 0,
+      "profile_id": "p",
+      "repeat_date": null,
+      "repeat_days": 62,
+      "repeat_kind": "weekly",
+      "snooze_minutes": 15,
+      "sound_title": "Bells",
+      "sound_uri": "content://media/alarm/7",
+      "time_commitment": "",
+      "updated_at": 1700,
+      "voice_headphones_only": 1,
+      "voice_source": "text",
+      "voice_text": ""
+     },
+     {
+      "about_yesterday": 0,
+      "alert": "quiet",
+      "assignee": "",
+      "background_caption": "",
+      "background_interval_sec": 10,
+      "background_kind": "none",
+      "backlog_at": null,
+      "category": "",
+      "commitment": "strict",
+      "description": "",
+      "done_at": null,
+      "done_by": null,
+      "enabled": 1,
+      "follows_up_id": null,
+      "id": "n1",
+      "is_note": 1,
+      "kind": "checkin",
+      "linked_assignee": "Gary",
+      "linked_done_at": 1500,
+      "linked_from": "L1/x",
+      "linked_gone": 1,
+      "name": "Packing list",
+      "note_id": "n0",
+      "position": 2,
+      "profile_id": "p",
+      "repeat_date": null,
+      "repeat_days": 0,
+      "repeat_kind": "daily",
+      "snooze_minutes": 10,
+      "sound_title": "",
+      "sound_uri": null,
+      "time_commitment": "",
+      "updated_at": null,
+      "voice_headphones_only": 1,
+      "voice_source": "clip",
+      "voice_text": ""
+     },
+     {
+      "about_yesterday": 0,
+      "alert": "sound",
+      "assignee": "",
+      "background_caption": "",
+      "background_interval_sec": 10,
+      "background_kind": "none",
+      "backlog_at": null,
+      "category": "",
+      "commitment": "strict",
+      "description": "",
+      "done_at": 1900,
+      "done_by": null,
+      "enabled": 1,
+      "follows_up_id": null,
+      "id": "o1",
+      "is_note": 0,
+      "kind": "task",
+      "linked_assignee": "",
+      "linked_done_at": null,
+      "linked_from": null,
+      "linked_gone": 0,
+      "name": "Dentist",
+      "note_id": null,
+      "position": 3,
+      "profile_id": "p",
+      "repeat_date": null,
+      "repeat_days": 0,
+      "repeat_kind": "daily",
+      "snooze_minutes": 10,
+      "sound_title": "",
+      "sound_uri": null,
+      "time_commitment": "",
+      "updated_at": null,
+      "voice_headphones_only": 1,
+      "voice_source": "text",
+      "voice_text": ""
+     },
+     {
+      "about_yesterday": 0,
+      "alert": "vibrate",
+      "assignee": "Jess",
+      "background_caption": "",
+      "background_interval_sec": 10,
+      "background_kind": "none",
+      "backlog_at": 1200,
+      "category": "",
+      "commitment": "soft",
+      "description": "About Sunday",
+      "done_at": null,
+      "done_by": "me",
+      "enabled": 0,
+      "follows_up_id": "t0",
+      "id": "t1",
+      "is_note": 0,
+      "kind": "task",
+      "linked_assignee": "",
+      "linked_done_at": null,
+      "linked_from": null,
+      "linked_gone": 0,
+      "name": "Call mum",
+      "note_id": null,
+      "position": 1,
+      "profile_id": "p",
+      "repeat_date": null,
+      "repeat_days": 0,
+      "repeat_kind": "daily",
+      "snooze_minutes": 10,
+      "sound_title": "",
+      "sound_uri": null,
+      "time_commitment": "minutes",
+      "updated_at": null,
+      "voice_headphones_only": 1,
+      "voice_source": "text",
+      "voice_text": ""
+     },
+     {
+      "about_yesterday": 0,
+      "alert": "sound",
+      "assignee": "",
+      "background_caption": "",
+      "background_interval_sec": 10,
+      "background_kind": "none",
+      "backlog_at": null,
+      "category": "",
+      "commitment": "strict",
+      "description": "",
+      "done_at": null,
+      "done_by": null,
+      "enabled": 1,
+      "follows_up_id": null,
+      "id": "c1",
+      "is_note": 0,
+      "kind": "checkin",
+      "linked_assignee": "",
+      "linked_done_at": null,
+      "linked_from": null,
+      "linked_gone": 0,
+      "name": "Another profile's",
+      "note_id": null,
+      "position": 0,
+      "profile_id": "q",
+      "repeat_date": null,
+      "repeat_days": 0,
+      "repeat_kind": "daily",
+      "snooze_minutes": 10,
+      "sound_title": "",
+      "sound_uri": null,
+      "time_commitment": "",
+      "updated_at": null,
+      "voice_headphones_only": 1,
+      "voice_source": "text",
+      "voice_text": ""
+     }
+    ],
+    "checkin_share": [
+     {
+      "checkin_id": "c1",
+      "connection_id": "L1",
+      "profile_id": "p"
+     },
+     {
+      "checkin_id": "c1",
+      "connection_id": "L2",
+      "profile_id": "p"
+     }
+    ],
+    "checkin_trigger": [
+     {
+      "checkin_id": "c1",
+      "hour": 7,
+      "kind": "time",
+      "min_run_minutes": 0,
+      "minute": 0,
+      "once_per_day": 1,
+      "place_lat": null,
+      "place_lon": null,
+      "place_name": null,
+      "place_radius_m": null,
+      "position": 0,
+      "profile_id": "p",
+      "repeat_date": null,
+      "repeat_days": null,
+      "repeat_kind": null,
+      "where_mode": "anywhere",
+      "window_end_min": null,
+      "window_start_min": null
+     },
+     {
+      "checkin_id": "c1",
+      "hour": 21,
+      "kind": "time",
+      "min_run_minutes": 0,
+      "minute": 30,
+      "once_per_day": 1,
+      "place_lat": 40.7128,
+      "place_lon": -74.006,
+      "place_name": "Home",
+      "place_radius_m": 200,
+      "position": 1,
+      "profile_id": "p",
+      "repeat_date": null,
+      "repeat_days": 32771,
+      "repeat_kind": "monthly",
+      "where_mode": "at",
+      "window_end_min": null,
+      "window_start_min": null
+     },
+     {
+      "checkin_id": "c1",
+      "hour": null,
+      "kind": "arrive",
+      "min_run_minutes": 0,
+      "minute": null,
+      "once_per_day": 1,
+      "place_lat": 40.75,
+      "place_lon": -73.99,
+      "place_name": "Gym",
+      "place_radius_m": 300,
+      "position": 2,
+      "profile_id": "p",
+      "repeat_date": null,
+      "repeat_days": 42,
+      "repeat_kind": "weekly",
+      "where_mode": "anywhere",
+      "window_end_min": 570,
+      "window_start_min": 360
+     },
+     {
+      "checkin_id": "o1",
+      "hour": 9,
+      "kind": "time",
+      "min_run_minutes": 0,
+      "minute": 15,
+      "once_per_day": 1,
+      "place_lat": null,
+      "place_lon": null,
+      "place_name": null,
+      "place_radius_m": null,
+      "position": 0,
+      "profile_id": "p",
+      "repeat_date": "2026-12-24",
+      "repeat_days": 0,
+      "repeat_kind": "once",
+      "where_mode": "anywhere",
+      "window_end_min": null,
+      "window_start_min": null
+     },
+     {
+      "checkin_id": "t1",
+      "hour": 18,
+      "kind": "time",
+      "min_run_minutes": 0,
+      "minute": 0,
+      "once_per_day": 1,
+      "place_lat": null,
+      "place_lon": null,
+      "place_name": null,
+      "place_radius_m": null,
+      "position": 0,
+      "profile_id": "p",
+      "repeat_date": null,
+      "repeat_days": null,
+      "repeat_kind": null,
+      "where_mode": "anywhere",
+      "window_end_min": null,
+      "window_start_min": null
+     },
+     {
+      "checkin_id": "c1",
+      "hour": 6,
+      "kind": "time",
+      "min_run_minutes": 0,
+      "minute": 0,
+      "once_per_day": 1,
+      "place_lat": null,
+      "place_lon": null,
+      "place_name": null,
+      "place_radius_m": null,
+      "position": 0,
+      "profile_id": "q",
+      "repeat_date": null,
+      "repeat_days": null,
+      "repeat_kind": null,
+      "where_mode": "anywhere",
+      "window_end_min": null,
+      "window_start_min": null
+     }
+    ],
+    "comment": [
+     {
+      "id": "k1",
+      "profile_id": "p",
+      "thread": "x1"
+     },
+     {
+      "id": "k2",
+      "profile_id": "p",
+      "thread": "c1"
+     },
+     {
+      "id": "k3",
+      "profile_id": "q",
+      "thread": "x1"
+     }
+    ],
+    "deleted_item": [
+     {
+      "deleted_at": 1000,
+      "item_id": "x1",
+      "profile_id": "p"
+     }
+    ],
+    "pending": [
+     {
+      "checkin_id": "o1",
+      "day": "2026-12-02",
+      "practice": 0,
+      "profile_id": "p",
+      "seq": 0,
+      "time": "09:15"
+     },
+     {
+      "checkin_id": "c1",
+      "day": "2026-12-02",
+      "practice": 0,
+      "profile_id": "p",
+      "seq": 1,
+      "time": "07:00"
+     },
+     {
+      "checkin_id": "o1",
+      "day": "2026-12-02",
+      "practice": 1,
+      "profile_id": "p",
+      "seq": 2,
+      "time": "09:15"
+     }
+    ],
+    "question": [
+     {
+      "checkin_id": "c1",
+      "id": "water",
+      "position": 0,
+      "profile_id": "p",
+      "step_position": 2,
+      "text": "Water?",
+      "type": "yesNo",
+      "yes_is_good": 1
+     },
+     {
+      "checkin_id": "c1",
+      "id": "weight",
+      "position": 1,
+      "profile_id": "p",
+      "step_position": 2,
+      "text": "Weight?",
+      "type": "number",
+      "yes_is_good": 0
+     }
+    ],
+    "step": [
+     {
+      "checkin_id": "c1",
+      "id": "m1",
+      "kind": "math",
+      "math_count": 5,
+      "math_level": 3,
+      "pick_count": 3,
+      "position": 0,
+      "profile_id": "p",
+      "scan_code": null,
+      "scan_label": ""
+     },
+     {
+      "checkin_id": "c1",
+      "id": "s1",
+      "kind": "scan",
+      "math_count": 3,
+      "math_level": 2,
+      "pick_count": 3,
+      "position": 1,
+      "profile_id": "p",
+      "scan_code": "GIST-SINK-1",
+      "scan_label": "Sink"
+     },
+     {
+      "checkin_id": "c1",
+      "id": "q1",
+      "kind": "questions",
+      "math_count": 3,
+      "math_level": 2,
+      "pick_count": 3,
+      "position": 2,
+      "profile_id": "p",
+      "scan_code": null,
+      "scan_label": ""
+     },
+     {
+      "checkin_id": "c1",
+      "id": "p1",
+      "kind": "pickTasks",
+      "math_count": 3,
+      "math_level": 2,
+      "pick_count": 4,
+      "position": 3,
+      "profile_id": "p",
+      "scan_code": null,
+      "scan_label": ""
+     }
+    ]
+   }
+  },
+  {
+   "about": "what was deleted",
+   "checkins": {
+    "p": [
+     {
+      "id": "c1",
+      "name": "Morning",
+      "times": [
+       "07:00",
+       {
+        "t": "21:30",
+        "days": {
+         "kind": "monthly",
+         "days": [
+          1,
+          15,
+          -1
+         ]
+        },
+        "where": "at",
+        "place": {
+         "name": "Home",
+         "lat": 40.7128,
+         "lon": -74.006,
+         "radiusM": 200
+        }
+       }
+      ],
+      "repeat": {
+       "kind": "weekly",
+       "days": [
+        1,
+        2,
+        3,
+        4,
+        5
+       ]
+      },
+      "enabled": true,
+      "aboutYesterday": true,
+      "soundUri": "content://media/alarm/7",
+      "soundTitle": "Bells",
+      "background": {
+       "kind": "slideshow",
+       "intervalSec": 20,
+       "caption": "You've got this"
+      },
+      "steps": [
+       {
+        "id": "m1",
+        "kind": "math",
+        "mathCount": 5,
+        "mathLevel": 3
+       },
+       {
+        "id": "s1",
+        "kind": "scan",
+        "scanCode": "GIST-SINK-1",
+        "scanLabel": "Sink"
+       },
+       {
+        "id": "q1",
+        "kind": "questions",
+        "questions": [
+         {
+          "id": "water",
+          "text": "Water?",
+          "yesIsGood": true
+         },
+         {
+          "id": "weight",
+          "text": "Weight?",
+          "yesIsGood": false,
+          "type": "number"
+         }
+        ]
+       },
+       {
+        "id": "p1",
+        "kind": "pickTasks",
+        "pickCount": 4
+       }
+      ],
+      "events": [
+       {
+        "kind": "arrive",
+        "where": "anywhere",
+        "oncePerDay": true,
+        "minRunMinutes": 0,
+        "days": {
+         "kind": "weekly",
+         "days": [
+          1,
+          3,
+          5
+         ]
+        },
+        "place": {
+         "name": "Gym",
+         "lat": 40.75,
+         "lon": -73.99,
+         "radiusM": 300
+        },
+        "windowStart": "06:00",
+        "windowEnd": "09:30"
+       }
+      ],
+      "category": "Routine",
+      "commitment": "strict",
+      "voiceSource": "text",
+      "voiceText": "",
+      "voiceHeadphonesOnly": true,
+      "snoozeMinutes": 15,
+      "sharedWith": [
+       "L2",
+       "L1"
+      ],
+      "updatedAt": 1700
+     },
+     {
+      "id": "t1",
+      "name": "Call mum",
+      "times": [
+       "18:00"
+      ],
+      "repeat": {
+       "kind": "daily",
+       "days": []
+      },
+      "enabled": false,
+      "aboutYesterday": false,
+      "soundUri": "silent",
+      "soundTitle": "",
+      "background": {
+       "kind": "none",
+       "intervalSec": 10,
+       "caption": ""
+      },
+      "steps": [],
+      "events": [],
+      "category": "",
+      "commitment": "soft",
+      "voiceSource": "text",
+      "voiceText": "",
+      "voiceHeadphonesOnly": true,
+      "snoozeMinutes": 10,
+      "task": true,
+      "backlogAt": 1200,
+      "followsUp": "t0",
+      "assignee": "Jess",
+      "description": "About Sunday",
+      "timeCommitment": "minutes",
+      "doneBy": "me"
+     },
+     {
+      "id": "n1",
+      "name": "Packing list",
+      "times": [],
+      "repeat": {
+       "kind": "daily",
+       "days": []
+      },
+      "enabled": true,
+      "aboutYesterday": false,
+      "soundUri": "quiet",
+      "soundTitle": "",
+      "background": {
+       "kind": "none",
+       "intervalSec": 10,
+       "caption": ""
+      },
+      "steps": [],
+      "events": [],
+      "category": "",
+      "commitment": "strict",
+      "voiceSource": "clip",
+      "voiceText": "",
+      "voiceHeadphonesOnly": true,
+      "snoozeMinutes": 10,
+      "note": true,
+      "seeNote": "n0",
+      "linkedFrom": "L1/x",
+      "linkedAssignee": "Gary",
+      "linkedGone": true,
+      "linkedDoneAt": 1500
+     },
+     {
+      "id": "o1",
+      "name": "Dentist",
+      "times": [
+       "09:15"
+      ],
+      "repeat": {
+       "kind": "once",
+       "days": [],
+       "date": "2026-12-24"
+      },
+      "enabled": true,
+      "aboutYesterday": false,
+      "soundUri": "",
+      "soundTitle": "",
+      "background": {
+       "kind": "none",
+       "intervalSec": 10,
+       "caption": ""
+      },
+      "steps": [],
+      "events": [],
+      "category": "",
+      "commitment": "strict",
+      "voiceSource": "text",
+      "voiceText": "",
+      "voiceHeadphonesOnly": true,
+      "snoozeMinutes": 10,
+      "doneAt": 1900
+     }
+    ],
+    "q": [
+     {
+      "id": "c1",
+      "name": "Another profile's",
+      "times": [
+       "06:00"
+      ],
+      "repeat": {
+       "kind": "daily",
+       "days": []
+      },
+      "enabled": true,
+      "aboutYesterday": false,
+      "soundUri": "",
+      "soundTitle": "",
+      "background": {
+       "kind": "none",
+       "intervalSec": 10,
+       "caption": ""
+      },
+      "steps": [],
+      "events": [],
+      "category": "",
+      "commitment": "strict",
+      "voiceSource": "text",
+      "voiceText": "",
+      "voiceHeadphonesOnly": true,
+      "snoozeMinutes": 10
+     }
+    ]
+   },
+   "pending": [
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "practice": false
+    },
+    {
+     "profile": "p",
+     "checkinId": "t1",
+     "day": "2026-12-01",
+     "time": "18:00",
+     "practice": true
+    }
+   ],
+   "deleted": [
+    {
+     "profile": "p",
+     "id": "x1",
+     "at": 1000
+    }
+   ],
+   "comments": [
+    {
+     "profile": "p",
+     "id": "k1",
+     "thread": "x1"
+    },
+    {
+     "profile": "p",
+     "id": "k2",
+     "thread": "c1"
+    },
+    {
+     "profile": "q",
+     "id": "k3",
+     "thread": "x1"
+    }
+   ],
+   "request": {
+    "call": "deleted.read",
+    "args": {
+     "profile": "p"
+    }
+   },
+   "answer": {
+    "x1": 1000
+   },
+   "tablesAfter": {
+    "checkin": [
+     {
+      "about_yesterday": 1,
+      "alert": "sound",
+      "assignee": "",
+      "background_caption": "You've got this",
+      "background_interval_sec": 20,
+      "background_kind": "slideshow",
+      "backlog_at": null,
+      "category": "Routine",
+      "commitment": "strict",
+      "description": "",
+      "done_at": null,
+      "done_by": null,
+      "enabled": 1,
+      "follows_up_id": null,
+      "id": "c1",
+      "is_note": 0,
+      "kind": "checkin",
+      "linked_assignee": "",
+      "linked_done_at": null,
+      "linked_from": null,
+      "linked_gone": 0,
+      "name": "Morning",
+      "note_id": null,
+      "position": 0,
+      "profile_id": "p",
+      "repeat_date": null,
+      "repeat_days": 62,
+      "repeat_kind": "weekly",
+      "snooze_minutes": 15,
+      "sound_title": "Bells",
+      "sound_uri": "content://media/alarm/7",
+      "time_commitment": "",
+      "updated_at": 1700,
+      "voice_headphones_only": 1,
+      "voice_source": "text",
+      "voice_text": ""
+     },
+     {
+      "about_yesterday": 0,
+      "alert": "quiet",
+      "assignee": "",
+      "background_caption": "",
+      "background_interval_sec": 10,
+      "background_kind": "none",
+      "backlog_at": null,
+      "category": "",
+      "commitment": "strict",
+      "description": "",
+      "done_at": null,
+      "done_by": null,
+      "enabled": 1,
+      "follows_up_id": null,
+      "id": "n1",
+      "is_note": 1,
+      "kind": "checkin",
+      "linked_assignee": "Gary",
+      "linked_done_at": 1500,
+      "linked_from": "L1/x",
+      "linked_gone": 1,
+      "name": "Packing list",
+      "note_id": "n0",
+      "position": 2,
+      "profile_id": "p",
+      "repeat_date": null,
+      "repeat_days": 0,
+      "repeat_kind": "daily",
+      "snooze_minutes": 10,
+      "sound_title": "",
+      "sound_uri": null,
+      "time_commitment": "",
+      "updated_at": null,
+      "voice_headphones_only": 1,
+      "voice_source": "clip",
+      "voice_text": ""
+     },
+     {
+      "about_yesterday": 0,
+      "alert": "sound",
+      "assignee": "",
+      "background_caption": "",
+      "background_interval_sec": 10,
+      "background_kind": "none",
+      "backlog_at": null,
+      "category": "",
+      "commitment": "strict",
+      "description": "",
+      "done_at": 1900,
+      "done_by": null,
+      "enabled": 1,
+      "follows_up_id": null,
+      "id": "o1",
+      "is_note": 0,
+      "kind": "task",
+      "linked_assignee": "",
+      "linked_done_at": null,
+      "linked_from": null,
+      "linked_gone": 0,
+      "name": "Dentist",
+      "note_id": null,
+      "position": 3,
+      "profile_id": "p",
+      "repeat_date": null,
+      "repeat_days": 0,
+      "repeat_kind": "daily",
+      "snooze_minutes": 10,
+      "sound_title": "",
+      "sound_uri": null,
+      "time_commitment": "",
+      "updated_at": null,
+      "voice_headphones_only": 1,
+      "voice_source": "text",
+      "voice_text": ""
+     },
+     {
+      "about_yesterday": 0,
+      "alert": "vibrate",
+      "assignee": "Jess",
+      "background_caption": "",
+      "background_interval_sec": 10,
+      "background_kind": "none",
+      "backlog_at": 1200,
+      "category": "",
+      "commitment": "soft",
+      "description": "About Sunday",
+      "done_at": null,
+      "done_by": "me",
+      "enabled": 0,
+      "follows_up_id": "t0",
+      "id": "t1",
+      "is_note": 0,
+      "kind": "task",
+      "linked_assignee": "",
+      "linked_done_at": null,
+      "linked_from": null,
+      "linked_gone": 0,
+      "name": "Call mum",
+      "note_id": null,
+      "position": 1,
+      "profile_id": "p",
+      "repeat_date": null,
+      "repeat_days": 0,
+      "repeat_kind": "daily",
+      "snooze_minutes": 10,
+      "sound_title": "",
+      "sound_uri": null,
+      "time_commitment": "minutes",
+      "updated_at": null,
+      "voice_headphones_only": 1,
+      "voice_source": "text",
+      "voice_text": ""
+     },
+     {
+      "about_yesterday": 0,
+      "alert": "sound",
+      "assignee": "",
+      "background_caption": "",
+      "background_interval_sec": 10,
+      "background_kind": "none",
+      "backlog_at": null,
+      "category": "",
+      "commitment": "strict",
+      "description": "",
+      "done_at": null,
+      "done_by": null,
+      "enabled": 1,
+      "follows_up_id": null,
+      "id": "c1",
+      "is_note": 0,
+      "kind": "checkin",
+      "linked_assignee": "",
+      "linked_done_at": null,
+      "linked_from": null,
+      "linked_gone": 0,
+      "name": "Another profile's",
+      "note_id": null,
+      "position": 0,
+      "profile_id": "q",
+      "repeat_date": null,
+      "repeat_days": 0,
+      "repeat_kind": "daily",
+      "snooze_minutes": 10,
+      "sound_title": "",
+      "sound_uri": null,
+      "time_commitment": "",
+      "updated_at": null,
+      "voice_headphones_only": 1,
+      "voice_source": "text",
+      "voice_text": ""
+     }
+    ],
+    "checkin_share": [
+     {
+      "checkin_id": "c1",
+      "connection_id": "L1",
+      "profile_id": "p"
+     },
+     {
+      "checkin_id": "c1",
+      "connection_id": "L2",
+      "profile_id": "p"
+     }
+    ],
+    "checkin_trigger": [
+     {
+      "checkin_id": "c1",
+      "hour": 7,
+      "kind": "time",
+      "min_run_minutes": 0,
+      "minute": 0,
+      "once_per_day": 1,
+      "place_lat": null,
+      "place_lon": null,
+      "place_name": null,
+      "place_radius_m": null,
+      "position": 0,
+      "profile_id": "p",
+      "repeat_date": null,
+      "repeat_days": null,
+      "repeat_kind": null,
+      "where_mode": "anywhere",
+      "window_end_min": null,
+      "window_start_min": null
+     },
+     {
+      "checkin_id": "c1",
+      "hour": 21,
+      "kind": "time",
+      "min_run_minutes": 0,
+      "minute": 30,
+      "once_per_day": 1,
+      "place_lat": 40.7128,
+      "place_lon": -74.006,
+      "place_name": "Home",
+      "place_radius_m": 200,
+      "position": 1,
+      "profile_id": "p",
+      "repeat_date": null,
+      "repeat_days": 32771,
+      "repeat_kind": "monthly",
+      "where_mode": "at",
+      "window_end_min": null,
+      "window_start_min": null
+     },
+     {
+      "checkin_id": "c1",
+      "hour": null,
+      "kind": "arrive",
+      "min_run_minutes": 0,
+      "minute": null,
+      "once_per_day": 1,
+      "place_lat": 40.75,
+      "place_lon": -73.99,
+      "place_name": "Gym",
+      "place_radius_m": 300,
+      "position": 2,
+      "profile_id": "p",
+      "repeat_date": null,
+      "repeat_days": 42,
+      "repeat_kind": "weekly",
+      "where_mode": "anywhere",
+      "window_end_min": 570,
+      "window_start_min": 360
+     },
+     {
+      "checkin_id": "o1",
+      "hour": 9,
+      "kind": "time",
+      "min_run_minutes": 0,
+      "minute": 15,
+      "once_per_day": 1,
+      "place_lat": null,
+      "place_lon": null,
+      "place_name": null,
+      "place_radius_m": null,
+      "position": 0,
+      "profile_id": "p",
+      "repeat_date": "2026-12-24",
+      "repeat_days": 0,
+      "repeat_kind": "once",
+      "where_mode": "anywhere",
+      "window_end_min": null,
+      "window_start_min": null
+     },
+     {
+      "checkin_id": "t1",
+      "hour": 18,
+      "kind": "time",
+      "min_run_minutes": 0,
+      "minute": 0,
+      "once_per_day": 1,
+      "place_lat": null,
+      "place_lon": null,
+      "place_name": null,
+      "place_radius_m": null,
+      "position": 0,
+      "profile_id": "p",
+      "repeat_date": null,
+      "repeat_days": null,
+      "repeat_kind": null,
+      "where_mode": "anywhere",
+      "window_end_min": null,
+      "window_start_min": null
+     },
+     {
+      "checkin_id": "c1",
+      "hour": 6,
+      "kind": "time",
+      "min_run_minutes": 0,
+      "minute": 0,
+      "once_per_day": 1,
+      "place_lat": null,
+      "place_lon": null,
+      "place_name": null,
+      "place_radius_m": null,
+      "position": 0,
+      "profile_id": "q",
+      "repeat_date": null,
+      "repeat_days": null,
+      "repeat_kind": null,
+      "where_mode": "anywhere",
+      "window_end_min": null,
+      "window_start_min": null
+     }
+    ],
+    "comment": [
+     {
+      "id": "k1",
+      "profile_id": "p",
+      "thread": "x1"
+     },
+     {
+      "id": "k2",
+      "profile_id": "p",
+      "thread": "c1"
+     },
+     {
+      "id": "k3",
+      "profile_id": "q",
+      "thread": "x1"
+     }
+    ],
+    "deleted_item": [
+     {
+      "deleted_at": 1000,
+      "item_id": "x1",
+      "profile_id": "p"
+     }
+    ],
+    "pending": [
+     {
+      "checkin_id": "c1",
+      "day": "2026-12-01",
+      "practice": 0,
+      "profile_id": "p",
+      "seq": 0,
+      "time": "07:00"
+     },
+     {
+      "checkin_id": "t1",
+      "day": "2026-12-01",
+      "practice": 1,
+      "profile_id": "p",
+      "seq": 1,
+      "time": "18:00"
+     }
+    ],
+    "question": [
+     {
+      "checkin_id": "c1",
+      "id": "water",
+      "position": 0,
+      "profile_id": "p",
+      "step_position": 2,
+      "text": "Water?",
+      "type": "yesNo",
+      "yes_is_good": 1
+     },
+     {
+      "checkin_id": "c1",
+      "id": "weight",
+      "position": 1,
+      "profile_id": "p",
+      "step_position": 2,
+      "text": "Weight?",
+      "type": "number",
+      "yes_is_good": 0
+     }
+    ],
+    "step": [
+     {
+      "checkin_id": "c1",
+      "id": "m1",
+      "kind": "math",
+      "math_count": 5,
+      "math_level": 3,
+      "pick_count": 3,
+      "position": 0,
+      "profile_id": "p",
+      "scan_code": null,
+      "scan_label": ""
+     },
+     {
+      "checkin_id": "c1",
+      "id": "s1",
+      "kind": "scan",
+      "math_count": 3,
+      "math_level": 2,
+      "pick_count": 3,
+      "position": 1,
+      "profile_id": "p",
+      "scan_code": "GIST-SINK-1",
+      "scan_label": "Sink"
+     },
+     {
+      "checkin_id": "c1",
+      "id": "q1",
+      "kind": "questions",
+      "math_count": 3,
+      "math_level": 2,
+      "pick_count": 3,
+      "position": 2,
+      "profile_id": "p",
+      "scan_code": null,
+      "scan_label": ""
+     },
+     {
+      "checkin_id": "c1",
+      "id": "p1",
+      "kind": "pickTasks",
+      "math_count": 3,
+      "math_level": 2,
+      "pick_count": 4,
+      "position": 3,
+      "profile_id": "p",
+      "scan_code": null,
+      "scan_label": ""
+     }
+    ]
+   }
+  },
+  {
+   "about": "writing what was deleted replaces it",
+   "checkins": {
+    "p": [
+     {
+      "id": "c1",
+      "name": "Morning",
+      "times": [
+       "07:00",
+       {
+        "t": "21:30",
+        "days": {
+         "kind": "monthly",
+         "days": [
+          1,
+          15,
+          -1
+         ]
+        },
+        "where": "at",
+        "place": {
+         "name": "Home",
+         "lat": 40.7128,
+         "lon": -74.006,
+         "radiusM": 200
+        }
+       }
+      ],
+      "repeat": {
+       "kind": "weekly",
+       "days": [
+        1,
+        2,
+        3,
+        4,
+        5
+       ]
+      },
+      "enabled": true,
+      "aboutYesterday": true,
+      "soundUri": "content://media/alarm/7",
+      "soundTitle": "Bells",
+      "background": {
+       "kind": "slideshow",
+       "intervalSec": 20,
+       "caption": "You've got this"
+      },
+      "steps": [
+       {
+        "id": "m1",
+        "kind": "math",
+        "mathCount": 5,
+        "mathLevel": 3
+       },
+       {
+        "id": "s1",
+        "kind": "scan",
+        "scanCode": "GIST-SINK-1",
+        "scanLabel": "Sink"
+       },
+       {
+        "id": "q1",
+        "kind": "questions",
+        "questions": [
+         {
+          "id": "water",
+          "text": "Water?",
+          "yesIsGood": true
+         },
+         {
+          "id": "weight",
+          "text": "Weight?",
+          "yesIsGood": false,
+          "type": "number"
+         }
+        ]
+       },
+       {
+        "id": "p1",
+        "kind": "pickTasks",
+        "pickCount": 4
+       }
+      ],
+      "events": [
+       {
+        "kind": "arrive",
+        "where": "anywhere",
+        "oncePerDay": true,
+        "minRunMinutes": 0,
+        "days": {
+         "kind": "weekly",
+         "days": [
+          1,
+          3,
+          5
+         ]
+        },
+        "place": {
+         "name": "Gym",
+         "lat": 40.75,
+         "lon": -73.99,
+         "radiusM": 300
+        },
+        "windowStart": "06:00",
+        "windowEnd": "09:30"
+       }
+      ],
+      "category": "Routine",
+      "commitment": "strict",
+      "voiceSource": "text",
+      "voiceText": "",
+      "voiceHeadphonesOnly": true,
+      "snoozeMinutes": 15,
+      "sharedWith": [
+       "L2",
+       "L1"
+      ],
+      "updatedAt": 1700
+     },
+     {
+      "id": "t1",
+      "name": "Call mum",
+      "times": [
+       "18:00"
+      ],
+      "repeat": {
+       "kind": "daily",
+       "days": []
+      },
+      "enabled": false,
+      "aboutYesterday": false,
+      "soundUri": "silent",
+      "soundTitle": "",
+      "background": {
+       "kind": "none",
+       "intervalSec": 10,
+       "caption": ""
+      },
+      "steps": [],
+      "events": [],
+      "category": "",
+      "commitment": "soft",
+      "voiceSource": "text",
+      "voiceText": "",
+      "voiceHeadphonesOnly": true,
+      "snoozeMinutes": 10,
+      "task": true,
+      "backlogAt": 1200,
+      "followsUp": "t0",
+      "assignee": "Jess",
+      "description": "About Sunday",
+      "timeCommitment": "minutes",
+      "doneBy": "me"
+     },
+     {
+      "id": "n1",
+      "name": "Packing list",
+      "times": [],
+      "repeat": {
+       "kind": "daily",
+       "days": []
+      },
+      "enabled": true,
+      "aboutYesterday": false,
+      "soundUri": "quiet",
+      "soundTitle": "",
+      "background": {
+       "kind": "none",
+       "intervalSec": 10,
+       "caption": ""
+      },
+      "steps": [],
+      "events": [],
+      "category": "",
+      "commitment": "strict",
+      "voiceSource": "clip",
+      "voiceText": "",
+      "voiceHeadphonesOnly": true,
+      "snoozeMinutes": 10,
+      "note": true,
+      "seeNote": "n0",
+      "linkedFrom": "L1/x",
+      "linkedAssignee": "Gary",
+      "linkedGone": true,
+      "linkedDoneAt": 1500
+     },
+     {
+      "id": "o1",
+      "name": "Dentist",
+      "times": [
+       "09:15"
+      ],
+      "repeat": {
+       "kind": "once",
+       "days": [],
+       "date": "2026-12-24"
+      },
+      "enabled": true,
+      "aboutYesterday": false,
+      "soundUri": "",
+      "soundTitle": "",
+      "background": {
+       "kind": "none",
+       "intervalSec": 10,
+       "caption": ""
+      },
+      "steps": [],
+      "events": [],
+      "category": "",
+      "commitment": "strict",
+      "voiceSource": "text",
+      "voiceText": "",
+      "voiceHeadphonesOnly": true,
+      "snoozeMinutes": 10,
+      "doneAt": 1900
+     }
+    ],
+    "q": [
+     {
+      "id": "c1",
+      "name": "Another profile's",
+      "times": [
+       "06:00"
+      ],
+      "repeat": {
+       "kind": "daily",
+       "days": []
+      },
+      "enabled": true,
+      "aboutYesterday": false,
+      "soundUri": "",
+      "soundTitle": "",
+      "background": {
+       "kind": "none",
+       "intervalSec": 10,
+       "caption": ""
+      },
+      "steps": [],
+      "events": [],
+      "category": "",
+      "commitment": "strict",
+      "voiceSource": "text",
+      "voiceText": "",
+      "voiceHeadphonesOnly": true,
+      "snoozeMinutes": 10
+     }
+    ]
+   },
+   "pending": [
+    {
+     "profile": "p",
+     "checkinId": "c1",
+     "day": "2026-12-01",
+     "time": "07:00",
+     "practice": false
+    },
+    {
+     "profile": "p",
+     "checkinId": "t1",
+     "day": "2026-12-01",
+     "time": "18:00",
+     "practice": true
+    }
+   ],
+   "deleted": [
+    {
+     "profile": "p",
+     "id": "x1",
+     "at": 1000
+    }
+   ],
+   "comments": [
+    {
+     "profile": "p",
+     "id": "k1",
+     "thread": "x1"
+    },
+    {
+     "profile": "p",
+     "id": "k2",
+     "thread": "c1"
+    },
+    {
+     "profile": "q",
+     "id": "k3",
+     "thread": "x1"
+    }
+   ],
+   "request": {
+    "call": "deleted.write",
+    "args": {
+     "profile": "p",
+     "deleted": [
+      [
+       "c7",
+       70
+      ],
+      [
+       "c8",
+       80
+      ]
+     ]
+    }
+   },
+   "answer": null,
+   "tablesAfter": {
+    "checkin": [
+     {
+      "about_yesterday": 1,
+      "alert": "sound",
+      "assignee": "",
+      "background_caption": "You've got this",
+      "background_interval_sec": 20,
+      "background_kind": "slideshow",
+      "backlog_at": null,
+      "category": "Routine",
+      "commitment": "strict",
+      "description": "",
+      "done_at": null,
+      "done_by": null,
+      "enabled": 1,
+      "follows_up_id": null,
+      "id": "c1",
+      "is_note": 0,
+      "kind": "checkin",
+      "linked_assignee": "",
+      "linked_done_at": null,
+      "linked_from": null,
+      "linked_gone": 0,
+      "name": "Morning",
+      "note_id": null,
+      "position": 0,
+      "profile_id": "p",
+      "repeat_date": null,
+      "repeat_days": 62,
+      "repeat_kind": "weekly",
+      "snooze_minutes": 15,
+      "sound_title": "Bells",
+      "sound_uri": "content://media/alarm/7",
+      "time_commitment": "",
+      "updated_at": 1700,
+      "voice_headphones_only": 1,
+      "voice_source": "text",
+      "voice_text": ""
+     },
+     {
+      "about_yesterday": 0,
+      "alert": "quiet",
+      "assignee": "",
+      "background_caption": "",
+      "background_interval_sec": 10,
+      "background_kind": "none",
+      "backlog_at": null,
+      "category": "",
+      "commitment": "strict",
+      "description": "",
+      "done_at": null,
+      "done_by": null,
+      "enabled": 1,
+      "follows_up_id": null,
+      "id": "n1",
+      "is_note": 1,
+      "kind": "checkin",
+      "linked_assignee": "Gary",
+      "linked_done_at": 1500,
+      "linked_from": "L1/x",
+      "linked_gone": 1,
+      "name": "Packing list",
+      "note_id": "n0",
+      "position": 2,
+      "profile_id": "p",
+      "repeat_date": null,
+      "repeat_days": 0,
+      "repeat_kind": "daily",
+      "snooze_minutes": 10,
+      "sound_title": "",
+      "sound_uri": null,
+      "time_commitment": "",
+      "updated_at": null,
+      "voice_headphones_only": 1,
+      "voice_source": "clip",
+      "voice_text": ""
+     },
+     {
+      "about_yesterday": 0,
+      "alert": "sound",
+      "assignee": "",
+      "background_caption": "",
+      "background_interval_sec": 10,
+      "background_kind": "none",
+      "backlog_at": null,
+      "category": "",
+      "commitment": "strict",
+      "description": "",
+      "done_at": 1900,
+      "done_by": null,
+      "enabled": 1,
+      "follows_up_id": null,
+      "id": "o1",
+      "is_note": 0,
+      "kind": "task",
+      "linked_assignee": "",
+      "linked_done_at": null,
+      "linked_from": null,
+      "linked_gone": 0,
+      "name": "Dentist",
+      "note_id": null,
+      "position": 3,
+      "profile_id": "p",
+      "repeat_date": null,
+      "repeat_days": 0,
+      "repeat_kind": "daily",
+      "snooze_minutes": 10,
+      "sound_title": "",
+      "sound_uri": null,
+      "time_commitment": "",
+      "updated_at": null,
+      "voice_headphones_only": 1,
+      "voice_source": "text",
+      "voice_text": ""
+     },
+     {
+      "about_yesterday": 0,
+      "alert": "vibrate",
+      "assignee": "Jess",
+      "background_caption": "",
+      "background_interval_sec": 10,
+      "background_kind": "none",
+      "backlog_at": 1200,
+      "category": "",
+      "commitment": "soft",
+      "description": "About Sunday",
+      "done_at": null,
+      "done_by": "me",
+      "enabled": 0,
+      "follows_up_id": "t0",
+      "id": "t1",
+      "is_note": 0,
+      "kind": "task",
+      "linked_assignee": "",
+      "linked_done_at": null,
+      "linked_from": null,
+      "linked_gone": 0,
+      "name": "Call mum",
+      "note_id": null,
+      "position": 1,
+      "profile_id": "p",
+      "repeat_date": null,
+      "repeat_days": 0,
+      "repeat_kind": "daily",
+      "snooze_minutes": 10,
+      "sound_title": "",
+      "sound_uri": null,
+      "time_commitment": "minutes",
+      "updated_at": null,
+      "voice_headphones_only": 1,
+      "voice_source": "text",
+      "voice_text": ""
+     },
+     {
+      "about_yesterday": 0,
+      "alert": "sound",
+      "assignee": "",
+      "background_caption": "",
+      "background_interval_sec": 10,
+      "background_kind": "none",
+      "backlog_at": null,
+      "category": "",
+      "commitment": "strict",
+      "description": "",
+      "done_at": null,
+      "done_by": null,
+      "enabled": 1,
+      "follows_up_id": null,
+      "id": "c1",
+      "is_note": 0,
+      "kind": "checkin",
+      "linked_assignee": "",
+      "linked_done_at": null,
+      "linked_from": null,
+      "linked_gone": 0,
+      "name": "Another profile's",
+      "note_id": null,
+      "position": 0,
+      "profile_id": "q",
+      "repeat_date": null,
+      "repeat_days": 0,
+      "repeat_kind": "daily",
+      "snooze_minutes": 10,
+      "sound_title": "",
+      "sound_uri": null,
+      "time_commitment": "",
+      "updated_at": null,
+      "voice_headphones_only": 1,
+      "voice_source": "text",
+      "voice_text": ""
+     }
+    ],
+    "checkin_share": [
+     {
+      "checkin_id": "c1",
+      "connection_id": "L1",
+      "profile_id": "p"
+     },
+     {
+      "checkin_id": "c1",
+      "connection_id": "L2",
+      "profile_id": "p"
+     }
+    ],
+    "checkin_trigger": [
+     {
+      "checkin_id": "c1",
+      "hour": 7,
+      "kind": "time",
+      "min_run_minutes": 0,
+      "minute": 0,
+      "once_per_day": 1,
+      "place_lat": null,
+      "place_lon": null,
+      "place_name": null,
+      "place_radius_m": null,
+      "position": 0,
+      "profile_id": "p",
+      "repeat_date": null,
+      "repeat_days": null,
+      "repeat_kind": null,
+      "where_mode": "anywhere",
+      "window_end_min": null,
+      "window_start_min": null
+     },
+     {
+      "checkin_id": "c1",
+      "hour": 21,
+      "kind": "time",
+      "min_run_minutes": 0,
+      "minute": 30,
+      "once_per_day": 1,
+      "place_lat": 40.7128,
+      "place_lon": -74.006,
+      "place_name": "Home",
+      "place_radius_m": 200,
+      "position": 1,
+      "profile_id": "p",
+      "repeat_date": null,
+      "repeat_days": 32771,
+      "repeat_kind": "monthly",
+      "where_mode": "at",
+      "window_end_min": null,
+      "window_start_min": null
+     },
+     {
+      "checkin_id": "c1",
+      "hour": null,
+      "kind": "arrive",
+      "min_run_minutes": 0,
+      "minute": null,
+      "once_per_day": 1,
+      "place_lat": 40.75,
+      "place_lon": -73.99,
+      "place_name": "Gym",
+      "place_radius_m": 300,
+      "position": 2,
+      "profile_id": "p",
+      "repeat_date": null,
+      "repeat_days": 42,
+      "repeat_kind": "weekly",
+      "where_mode": "anywhere",
+      "window_end_min": 570,
+      "window_start_min": 360
+     },
+     {
+      "checkin_id": "o1",
+      "hour": 9,
+      "kind": "time",
+      "min_run_minutes": 0,
+      "minute": 15,
+      "once_per_day": 1,
+      "place_lat": null,
+      "place_lon": null,
+      "place_name": null,
+      "place_radius_m": null,
+      "position": 0,
+      "profile_id": "p",
+      "repeat_date": "2026-12-24",
+      "repeat_days": 0,
+      "repeat_kind": "once",
+      "where_mode": "anywhere",
+      "window_end_min": null,
+      "window_start_min": null
+     },
+     {
+      "checkin_id": "t1",
+      "hour": 18,
+      "kind": "time",
+      "min_run_minutes": 0,
+      "minute": 0,
+      "once_per_day": 1,
+      "place_lat": null,
+      "place_lon": null,
+      "place_name": null,
+      "place_radius_m": null,
+      "position": 0,
+      "profile_id": "p",
+      "repeat_date": null,
+      "repeat_days": null,
+      "repeat_kind": null,
+      "where_mode": "anywhere",
+      "window_end_min": null,
+      "window_start_min": null
+     },
+     {
+      "checkin_id": "c1",
+      "hour": 6,
+      "kind": "time",
+      "min_run_minutes": 0,
+      "minute": 0,
+      "once_per_day": 1,
+      "place_lat": null,
+      "place_lon": null,
+      "place_name": null,
+      "place_radius_m": null,
+      "position": 0,
+      "profile_id": "q",
+      "repeat_date": null,
+      "repeat_days": null,
+      "repeat_kind": null,
+      "where_mode": "anywhere",
+      "window_end_min": null,
+      "window_start_min": null
+     }
+    ],
+    "comment": [
+     {
+      "id": "k1",
+      "profile_id": "p",
+      "thread": "x1"
+     },
+     {
+      "id": "k2",
+      "profile_id": "p",
+      "thread": "c1"
+     },
+     {
+      "id": "k3",
+      "profile_id": "q",
+      "thread": "x1"
+     }
+    ],
+    "deleted_item": [
+     {
+      "deleted_at": 70,
+      "item_id": "c7",
+      "profile_id": "p"
+     },
+     {
+      "deleted_at": 80,
+      "item_id": "c8",
+      "profile_id": "p"
+     }
+    ],
+    "pending": [
+     {
+      "checkin_id": "c1",
+      "day": "2026-12-01",
+      "practice": 0,
+      "profile_id": "p",
+      "seq": 0,
+      "time": "07:00"
+     },
+     {
+      "checkin_id": "t1",
+      "day": "2026-12-01",
+      "practice": 1,
+      "profile_id": "p",
+      "seq": 1,
+      "time": "18:00"
+     }
+    ],
+    "question": [
+     {
+      "checkin_id": "c1",
+      "id": "water",
+      "position": 0,
+      "profile_id": "p",
+      "step_position": 2,
+      "text": "Water?",
+      "type": "yesNo",
+      "yes_is_good": 1
+     },
+     {
+      "checkin_id": "c1",
+      "id": "weight",
+      "position": 1,
+      "profile_id": "p",
+      "step_position": 2,
+      "text": "Weight?",
+      "type": "number",
+      "yes_is_good": 0
+     }
+    ],
+    "step": [
+     {
+      "checkin_id": "c1",
+      "id": "m1",
+      "kind": "math",
+      "math_count": 5,
+      "math_level": 3,
+      "pick_count": 3,
+      "position": 0,
+      "profile_id": "p",
+      "scan_code": null,
+      "scan_label": ""
+     },
+     {
+      "checkin_id": "c1",
+      "id": "s1",
+      "kind": "scan",
+      "math_count": 3,
+      "math_level": 2,
+      "pick_count": 3,
+      "position": 1,
+      "profile_id": "p",
+      "scan_code": "GIST-SINK-1",
+      "scan_label": "Sink"
+     },
+     {
+      "checkin_id": "c1",
+      "id": "q1",
+      "kind": "questions",
+      "math_count": 3,
+      "math_level": 2,
+      "pick_count": 3,
+      "position": 2,
+      "profile_id": "p",
+      "scan_code": null,
+      "scan_label": ""
+     },
+     {
+      "checkin_id": "c1",
+      "id": "p1",
+      "kind": "pickTasks",
+      "math_count": 3,
+      "math_level": 2,
+      "pick_count": 4,
+      "position": 3,
+      "profile_id": "p",
+      "scan_code": null,
+      "scan_label": ""
+     }
+    ]
+   }
+  }
+ ]
+}

@@ -57,7 +57,7 @@ Simple values cross directly; lists and records cross as JSON text, as in `gists
 | `NormalizeCheckin(checkin)` | A stored check-in (any form the apps have written) in its canonical form. |
 | `Sql` (interface the app implements), `TrialSchema()`, `DatabaseTrial(sql)`, `DatabaseTrialFail(sql)` | The database through the app's connection (`dbx`), and the proof of concept before G2. |
 | `BenchEcho(payload)`, `BenchQuery(sql, table)` | Diagnostics' speed test. |
-| `Run(sql, request)` | A call on the database (`commands`): {"call", "args"} → its answer, JSON, in the app's transaction. Calls so far: `comments.all`, `.on`, `.get`, `.add`, `.edit`, `.delete`, `.restore`, `.takeDeviceItems`, `.linkItems`, `.takeLinkItems`; `results.query`, `.put`, `.delete` (CONTRACT.md, "Calls on the database"). |
+| `Run(sql, request)` | A call on the database (`commands`): {"call", "args"} → its answer, JSON, in the app's transaction. Calls so far: `comments.all`, `.on`, `.get`, `.add`, `.edit`, `.delete`, `.restore`, `.takeDeviceItems`, `.linkItems`, `.takeLinkItems`; `results.query`, `.put`, `.delete`; `checkins.read`, `.write`, `pending.read`, `.write`, `deleted.read`, `.write` (CONTRACT.md, "Calls on the database"). |
 
 ## Moving a piece here
 
@@ -85,7 +85,7 @@ Until the last step, the Go core uses the app's database connection (one writer 
 |---|---|
 | G0 | This package, the switch, Diagnostics' load and alarm timing; `Days` |
 | G1 | Pure pieces: connections' keys, codes and previews (G1.1, `links`), other codes (G1.2, `codes`: Easy Connect, Gist folder, ids), time rules (G1.3, `time`, with the time zone rule in CONTRACT.md: Repeat, AlarmPlan, Trigger), numbers (G1.4, `numbers`: Score, Stats, Grouping, RunDetector, MathGen), formats (G1.5, `models`: a check-in's stored form; YAML and CheckinText stay in the apps) |
-| G2 | First a proof of concept of the database adapter and a phone benchmark; then the database through the app (a Go `Sql` the apps implement), commands with pending effects: Comments (G2.1, `comments`, with `pending_effect` and its notifications), check-in results (G2.2, `results`), then the rest of Store, Library, Steps, ProfileList, QuickTime, Notes, Backup |
+| G2 | First a proof of concept of the database adapter and a phone benchmark; then the database through the app (a Go `Sql` the apps implement), commands with pending effects: Comments (G2.1, `comments`, with `pending_effect` and its notifications), check-in results (G2.2, `results`), check-ins, the waiting list and deletions (G2.3, `checkins`), then settings, Library, Steps, ProfileList, QuickTime, Notes, Backup |
 | G3 | Connections (with the connection folder's files: hellos, changes, snapshots, receipts), Devices, the Gist folder and media; Easy Connect calls `gistsync` directly |
 | G4 | CheckingIn (a state value the app keeps, no Go object), Ringing, CheckinEdits; the ring decision only if it fits the alarm budget |
 | G5 | Go opens `gist.db`; the Kotlin core goes |

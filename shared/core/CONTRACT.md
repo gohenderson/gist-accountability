@@ -58,7 +58,17 @@ glue the same size as calls are added; package `commands` is the list (`commands
   slot is the form backups and your devices use: {"s", "a", "early", "w", "soft", "v",
   "rangAt", "took"}, values in `v` as numbers when they're plain numbers, and keys a newer app
   wrote kept as they are. What to write (soft, merged answers, when it changed, completing a
-  task) stays in `Store` until check-ins move. `vectors/results.json` checks them.
+  task) stays in `Store` until settings move. `vectors/results.json` checks them.
+- **Check-ins** (G2.3, tables `checkin`, `checkin_trigger`, `step`, `question`,
+  `checkin_share`, `pending`, `deleted_item`): `checkins.read` answers the profile's
+  check-ins in order, each in its canonical stored form (package `model`; `backlogAt` kept for
+  one that isn't a task); `checkins.write(checkins, gone)` replaces them in the given order and
+  deletes the comments of `gone`; `pending.read`/`pending.write(pending)` the waiting list
+  [{checkinId, day, time, practice}] (each once, in order); `deleted.read` ({id: when}) and
+  `deleted.write(deleted)` ([[id, when]]). Writing reads each check-in as `model.Parse` does,
+  so a value the stored form would correct is corrected in the database too. Stamping
+  (updatedAt, backlogAt), what counts as deleted and the order's time stay in `Store` until
+  settings move. `vectors/checkins.json` checks them.
 
 The core meets the app at three kinds of boundary, and only these:
 
