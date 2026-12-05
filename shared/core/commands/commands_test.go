@@ -25,6 +25,7 @@ type memDB struct {
 	comments map[[2]string]dbx.Row // (profile, id)
 	effects  map[[3]string]dbx.Row // (profile, kind, key)
 	tables   map[string][]dbx.Row  // slot_result, answer: rows, with simple SQL
+	plain    bool                  // every table as plain rows (the profiles cases)
 }
 
 func newMemDB(t *testing.T) *memDB {
@@ -32,19 +33,25 @@ func newMemDB(t *testing.T) *memDB {
 }
 
 var (
-	selectRE = regexp.MustCompile(`^SELECT (\*|[a-z_, ]+) FROM ([a-z_]+) WHERE (.+?)(?: ORDER BY ([a-z_, ]+))?$`)
+	selectRE = regexp.MustCompile(`^SELECT (\*|[a-z_, ]+) FROM ([a-z_]+)(?: WHERE (.+?))?(?: ORDER BY ([a-z_, ]+))?$`)
+	updateRE = regexp.MustCompile(`^UPDATE ([a-z_]+) SET ([a-z_]+) = \? WHERE (.+)$`)
 	deleteRE = regexp.MustCompile(`^DELETE FROM ([a-z_]+) WHERE (.+)$`)
 	insertRE = regexp.MustCompile(`^INSERT (?:OR REPLACE )?INTO ([a-z_]+) \(([a-z_, ]+)\) VALUES \([?, ]+\)$`)
 )
 
 // primaryKeys: the tables INSERT OR REPLACE is used on, and their keys.
-var primaryKeys = map[string][]string{"deleted_item": {"profile_id", "item_id"}, "setting": {"profile_id", "ns", "key"}}
+var primaryKeys = map[string][]string{"deleted_item": {"profile_id", "item_id"}, "setting": {"profile_id", "ns", "key"}, "app_state": {"key"}}
 
 // generic: tables memDB keeps as plain rows (the comment and pending_effect statements have their own cases).
-func generic(table string) bool { return table != "comment" && table != "pending_effect" }
+func (m *memDB) generic(table string) bool {
+	return m.plain || table != "comment" && table != "pending_effect"
+}
 
 // matches is "col = ? AND col = ?" on a row.
 func matches(r dbx.Row, where string, args []dbx.Value) bool {
+	if where == "" {
+		return true
+	}
 	for i, cond := range strings.Split(where, " AND ") {
 		col := strings.TrimSuffix(cond, " = ?")
 		if r[col] != args[i] {
@@ -100,7 +107,7 @@ func (m *memDB) Query(sql string, args ...dbx.Value) ([]dbx.Row, error) {
 			}
 			return a["id"].(string) < b["id"].(string)
 		})
-	case selectRE.MatchString(sql) && generic(selectRE.FindStringSubmatch(sql)[2]):
+	case selectRE.MatchString(sql) && m.generic(selectRE.FindStringSubmatch(sql)[2]):
 		g := selectRE.FindStringSubmatch(sql)
 		for _, r := range m.tables[g[2]] {
 			if !matches(r, g[3], args) {
@@ -139,7 +146,17 @@ func (m *memDB) Query(sql string, args ...dbx.Value) ([]dbx.Row, error) {
 
 func (m *memDB) Exec(sql string, args ...dbx.Value) (int64, error) {
 	switch {
-	case sql == "DELETE FROM comment WHERE profile_id = ? AND thread = ?":
+	case updateRE.MatchString(sql):
+		g := updateRE.FindStringSubmatch(sql)
+		n := int64(0)
+		for _, r := range m.tables[g[1]] {
+			if matches(r, g[3], args[1:]) {
+				r[g[2]] = args[0]
+				n++
+			}
+		}
+		return n, nil
+	case sql == "DELETE FROM comment WHERE profile_id = ? AND thread = ?" && !m.plain:
 		n := int64(0)
 		for k, r := range m.comments {
 			if k[0] == args[0] && r["thread"] == args[1] {
@@ -148,7 +165,7 @@ func (m *memDB) Exec(sql string, args ...dbx.Value) (int64, error) {
 			}
 		}
 		return n, nil
-	case deleteRE.MatchString(sql) && generic(deleteRE.FindStringSubmatch(sql)[1]):
+	case deleteRE.MatchString(sql) && m.generic(deleteRE.FindStringSubmatch(sql)[1]):
 		g := deleteRE.FindStringSubmatch(sql)
 		var kept []dbx.Row
 		n := int64(0)
@@ -161,7 +178,7 @@ func (m *memDB) Exec(sql string, args ...dbx.Value) (int64, error) {
 		}
 		m.tables[g[1]] = kept
 		return n, nil
-	case insertRE.MatchString(sql) && generic(insertRE.FindStringSubmatch(sql)[1]):
+	case insertRE.MatchString(sql) && m.generic(insertRE.FindStringSubmatch(sql)[1]):
 		g := insertRE.FindStringSubmatch(sql)
 		r := dbx.Row{}
 		for i, c := range strings.Split(g[2], ", ") {

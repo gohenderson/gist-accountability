@@ -1,6 +1,7 @@
 package dev.gist.checkin
 
 import org.json.JSONArray
+import org.json.JSONObject
 
 /**
  * Gist's database: one SQLite file (gist.db) for every profile, on whatever SQLite the app
@@ -44,18 +45,19 @@ class GistDb(val sql: Sql) {
 
     /** A device-wide value (which profile you're on, access to the Gist folder). */
     fun state(key: String): String? =
-        sql.query("SELECT value FROM app_state WHERE key = ?", key).firstOrNull()?.strOrNull("value")
+        ProfileCalls.read(this, "state.get", JSONObject().put("key", key), { stateKotlin(sql, key) }) {
+            JSONArray("[$it]").let { a -> if (a.isNull(0)) null else a.getString(0) }
+        }
 
     fun setState(key: String, value: String?) {
-        tx { w ->
-            if (value == null) w.delete("app_state", "key = ?", key)
-            else w.insert("app_state", mapOf("key" to key, "value" to value), replace = true)
+        ProfileCalls.write(this, "state.set", JSONObject().put("key", key).put("value", value ?: JSONObject.NULL)) { w ->
+            setStateKotlin(w, key, value)
         }
     }
 
     /** Deletes everything profile [id] keeps here. */
     fun deleteProfile(id: String) = synchronized(sql.lock) {
-        tx { w ->
+        ProfileCalls.write(this, "profiles.delete", JSONObject().put("profileId", id)) { w ->
             PROFILE_TABLES.forEach { w.delete(it, "profile_id = ?", id) }
             w.delete("profile", "id = ?", id)
         }
@@ -88,6 +90,18 @@ class GistDb(val sql: Sql) {
             // Version 4: effects the app still has to carry out.
             if (oldVersion < 4) EFFECTS.forEach { w.exec(it) }
         }
+
+        /** A device-wide value as the Kotlin core reads it. */
+        fun stateKotlin(sql: Sql, key: String): String? =
+            sql.query("SELECT value FROM app_state WHERE key = ?", key).firstOrNull()?.strOrNull("value")
+
+        fun setStateKotlin(w: SqlTx, key: String, value: String?) {
+            if (value == null) w.delete("app_state", "key = ?", key)
+            else w.insert("app_state", mapOf("key" to key, "value" to value), replace = true)
+        }
+
+        /** Tables whose rows go with a parent's (by foreign key), each with a profile_id too. */
+        val CHILD_TABLES = listOf("checkin_trigger", "step", "question", "checkin_share", "answer")
 
         /** The tables with a profile_id column (child rows go with their parents). */
         val PROFILE_TABLES = listOf("checkin", "slot_result", "pending", "deleted_item", "setting", "comment", "pending_effect")
