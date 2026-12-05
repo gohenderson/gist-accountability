@@ -37,6 +37,9 @@ var (
 	insertRE = regexp.MustCompile(`^INSERT (?:OR REPLACE )?INTO ([a-z_]+) \(([a-z_, ]+)\) VALUES \([?, ]+\)$`)
 )
 
+// primaryKeys: the tables INSERT OR REPLACE is used on, and their keys.
+var primaryKeys = map[string][]string{"deleted_item": {"profile_id", "item_id"}, "setting": {"profile_id", "ns", "key"}}
+
 // generic: tables memDB keeps as plain rows (the comment and pending_effect statements have their own cases).
 func generic(table string) bool { return table != "comment" && table != "pending_effect" }
 
@@ -164,10 +167,14 @@ func (m *memDB) Exec(sql string, args ...dbx.Value) (int64, error) {
 		for i, c := range strings.Split(g[2], ", ") {
 			r[c] = args[i]
 		}
-		if strings.HasPrefix(sql, "INSERT OR REPLACE") && g[1] == "deleted_item" {
+		if key, ok := primaryKeys[g[1]]; ok && strings.HasPrefix(sql, "INSERT OR REPLACE") {
 			var kept []dbx.Row
 			for _, x := range m.tables[g[1]] {
-				if x["profile_id"] != r["profile_id"] || x["item_id"] != r["item_id"] {
+				same := true
+				for _, k := range key {
+					same = same && x[k] == r[k]
+				}
+				if !same {
 					kept = append(kept, x)
 				}
 			}

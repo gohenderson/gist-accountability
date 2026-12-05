@@ -37,7 +37,7 @@ class CheckinsVectorsTest {
         val ORDER = mapOf(
             "checkin" to "profile_id, id", "checkin_trigger" to "profile_id, checkin_id, position", "step" to "profile_id, checkin_id, position",
             "question" to "profile_id, checkin_id, step_position, position", "checkin_share" to "profile_id, checkin_id, connection_id",
-            "pending" to "profile_id, seq", "deleted_item" to "profile_id, item_id",
+            "pending" to "profile_id, seq", "deleted_item" to "profile_id, item_id", "setting" to "profile_id, ns, key",
         )
 
         fun load(db: GistDb, c: JSONObject) {
@@ -54,6 +54,12 @@ class CheckinsVectorsTest {
                 c.getJSONArray("deleted").let { a ->
                     for (i in 0 until a.length()) a.getJSONObject(i).let {
                         w.insert("deleted_item", mapOf("profile_id" to it.getString("profile"), "item_id" to it.getString("id"), "deleted_at" to it.getLong("at")))
+                    }
+                }
+                c.getJSONArray("settings").let { a ->
+                    for (i in 0 until a.length()) a.getJSONObject(i).let {
+                        w.insert("setting", mapOf("profile_id" to it.getString("profile"), "ns" to it.getString("ns"), "key" to it.getString("key"),
+                            "type" to it.getString("type"), "value" to (if (it.isNull("value")) null else it.getString("value"))))
                     }
                 }
                 c.getJSONArray("comments").let { a ->
@@ -105,6 +111,41 @@ class CheckinsVectorsTest {
                 "deleted.write" -> {
                     val l = a.getJSONArray("deleted")
                     rows.writeDeleted((0 until l.length()).associate { l.getJSONArray(it).let { p -> p.getString(0) to p.getLong(1) } })
+                    JSONObject.NULL
+                }
+                "checkins.save" -> {
+                    val list = a.getJSONArray("checkins").let { x -> (0 until x.length()).map { Store.parseCheckin(x.getJSONObject(it)) } }
+                    val now = a.getLong("now")
+                    val store = Store(db, a.getString("profile"), Clock { now })
+                    store.checkins = list
+                    JSONArray(store.checkins.map { Checkins.toJson(it) })
+                }
+                "settings.load" -> {
+                    val out = JSONObject()
+                    db.prefs(a.getString("profile"), a.getString("ns")).getAll().forEach { (k, v) ->
+                        val e = Settings.put(k, v)
+                        out.put(k, JSONObject().put("type", e.getString("type")).put("value", e.get("value")))
+                    }
+                    out
+                }
+                "settings.commit" -> {
+                    val e = db.prefs(a.getString("profile"), a.getString("ns")).edit()
+                    if (a.getBoolean("clear")) e.clear()
+                    a.getJSONArray("puts").let { x ->
+                        for (i in 0 until x.length()) x.getJSONObject(i).let { p ->
+                            val k = p.getString("key")
+                            when (p.optString("type")) {
+                                "" -> e.remove(k)
+                                "i" -> e.putInt(k, p.getInt("value"))
+                                "l" -> e.putLong(k, p.getLong("value"))
+                                "b" -> e.putBoolean(k, p.getBoolean("value"))
+                                "f" -> e.putFloat(k, p.getString("value").toFloat())
+                                "s" -> e.putString(k, p.getString("value"))
+                                "set" -> e.putStringSet(k, p.getJSONArray("value").let { s -> (0 until s.length()).map { s.getString(it) }.toSet() })
+                            }
+                        }
+                    }
+                    e.commit()
                     JSONObject.NULL
                 }
                 else -> error("unknown call")

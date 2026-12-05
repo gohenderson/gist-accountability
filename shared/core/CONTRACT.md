@@ -66,9 +66,18 @@ glue the same size as calls are added; package `commands` is the list (`commands
   deletes the comments of `gone`; `pending.read`/`pending.write(pending)` the waiting list
   [{checkinId, day, time, practice}] (each once, in order); `deleted.read` ({id: when}) and
   `deleted.write(deleted)` ([[id, when]]). Writing reads each check-in as `model.Parse` does,
-  so a value the stored form would correct is corrected in the database too. Stamping
-  (updatedAt, backlogAt), what counts as deleted and the order's time stay in `Store` until
-  settings move. `vectors/checkins.json` checks them.
+  so a value the stored form would correct is corrected in the database too.
+  `checkins.save(checkins, now)` is Store's whole save (G2.4): a task that has just gone into
+  the backlog gets `backlogAt` now (unless it brought its own); with tracking on (setting
+  `gist`/`trackChanges`), one changed here gets `updatedAt` now, deleted ones are remembered
+  in `deleted_item`, and a new order sets `gist`/`orderAt`; the first save sets
+  `gist`/`checkinsSaved`. It answers the check-ins as saved. `vectors/checkins.json` checks
+  them.
+- **Settings** (G2.4, table `setting`): `settings.load(ns)` answers {key: {type, value}} for
+  types `i`, `l`, `b`, `f` (its text), `s` and `set` (a list), leaving out values it can't
+  read; `settings.commit(ns, clear, puts)` applies [{key, type, value}] in order ({key} alone
+  removes it), clearing the namespace first with `clear`. A value not of its type's kind is
+  refused. The app keeps the cache (`DbPrefs`).
 
 The core meets the app at three kinds of boundary, and only these:
 

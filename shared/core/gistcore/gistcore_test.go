@@ -23,7 +23,7 @@ func vectors(t *testing.T, name string, v any) {
 }
 
 func TestVersion(t *testing.T) {
-	if Version() != "12" {
+	if Version() != "13" {
 		t.Error("version")
 	}
 }

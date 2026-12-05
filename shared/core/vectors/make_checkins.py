@@ -77,9 +77,50 @@ cases = [
     {"about": "what was deleted", "request": call("deleted.read")},
     {"about": "writing what was deleted replaces it", "request": call("deleted.write", deleted=[["c7", 70], ["c8", 80]])},
 ]
+def setting(key, typ, value, ns="gist", profile="p"):
+    return {"profile": profile, "ns": ns, "key": key, "type": typ, "value": value}
+
+
+SETTINGS = [setting("theme", "i", "2"), setting("orderAt", "l", "1700000000000"), setting("trackChanges", "b", "1"),
+            setting("ratio", "f", "1.5"), setting("view", "s", "list/compact"), setting("collapsed", "set", '["Evening","A/B"]'),
+            setting("broken", "i", "abc"), setting("nothing", "s", None), setting("odd", "zz", "1"),
+            setting("name", "s", "Other namespace", ns="gist-links"), setting("theme", "i", "9", profile="q")]
+SAVED = [setting("checkinsSaved", "b", "1")]
+TRACKING = SAVED + [setting("trackChanges", "b", "1")]
+
+cases += [
+    {"about": "settings: every type, unreadable ones left out", "settings": SETTINGS, "request": call("settings.load", ns="gist")},
+    {"about": "settings: another namespace", "settings": SETTINGS, "request": call("settings.load", ns="gist-links")},
+    {"about": "settings: writing each type, removing one, in order", "settings": SETTINGS, "request": call("settings.commit", ns="gist", clear=False, puts=[
+        {"key": "theme", "type": "i", "value": 3}, {"key": "big", "type": "l", "value": 9007199254740993},
+        {"key": "on", "type": "b", "value": True}, {"key": "off", "type": "b", "value": False},
+        {"key": "ratio", "type": "f", "value": "0.25"}, {"key": "view", "type": "s", "value": "grid"},
+        {"key": "collapsed", "type": "set", "value": ["Zed", "a/b", "Alpha", "Zed"]}, {"key": "orderAt"},
+        {"key": "theme", "type": "i", "value": 4}])},
+    {"about": "settings: clearing a namespace first", "settings": SETTINGS, "request": call("settings.commit", ns="gist", clear=True, puts=[
+        {"key": "theme", "type": "i", "value": 1}])},
+    {"about": "settings: a value of the wrong kind is refused", "settings": SETTINGS, "request": call("settings.commit", ns="gist", clear=False, puts=[
+        {"key": "theme", "type": "i", "value": "three"}])},
+    {"about": "settings: an int too big is refused", "settings": SETTINGS, "request": call("settings.commit", ns="gist", clear=False, puts=[
+        {"key": "theme", "type": "i", "value": 3000000000}])},
+    {"about": "saving the first time: marked saved, a task off and not done goes into the backlog now", "request": call(
+        "checkins.save", now=5000, checkins=[MORNING, checkin("t5", "New task", task=True, enabled=False), TASK])},
+    {"about": "saving with tracking: changed ones stamped, deleted ones remembered, the new order stamped",
+     "settings": TRACKING, "request": call("checkins.save", now=6000, checkins=[
+         dict(TASK), dict(MORNING, name="Morning!"), ONCE, dict(ONCE, name="A second one with the same id"),
+         checkin("t6", "Another task", task=True, enabled=False, backlogAt=10)])},
+    {"about": "saving with tracking: one that comes with its own time (from another device) keeps it",
+     "settings": TRACKING, "request": call("checkins.save", now=6000, checkins=[dict(MORNING, name="From my tablet", updatedAt=5555), TASK, NOTE, ONCE])},
+    {"about": "saving with tracking, nothing changed: no stamps", "settings": TRACKING, "request": call(
+        "checkins.save", now=6000, checkins=[MORNING, TASK, NOTE, ONCE])},
+    {"about": "saving without tracking: deletions aren't remembered, their comments still go", "settings": SAVED, "request": call(
+        "checkins.save", now=6000, checkins=[NOTE, MORNING])},
+]
+
 for x in cases:
     x["checkins"] = {"p": BASE, "q": OTHER}
     x["pending"], x["deleted"], x["comments"] = PENDING, DELETED, COMMENTS
+    x.setdefault("settings", [])
 
 out = {"about": "Check-ins, the waiting list and deletions on the database (CONTRACT.md, \"Calls on the database\"). "
                 "Each case: check-ins per profile (written by the core under test), pending, deleted and comment rows, a "

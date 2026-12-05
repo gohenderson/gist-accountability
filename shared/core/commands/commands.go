@@ -14,6 +14,7 @@ import (
 	"gist.dev/core/ids"
 	"gist.dev/core/model"
 	"gist.dev/core/results"
+	"gist.dev/core/settings"
 )
 
 // ErrInvalid marks a request the core can't read (the facade answers "invalid:").
@@ -53,6 +54,54 @@ type args struct {
 	Checkins []json.RawMessage    `json:"checkins"`
 	Pending  []checkins.Pending   `json:"pending"`
 	Deleted  [][2]json.RawMessage `json:"deleted"`
+	// settings.load and settings.commit.
+	NS    string      `json:"ns"`
+	Clear bool        `json:"clear"`
+	Puts  []settingAt `json:"puts"`
+}
+
+// settingAt is one setting change: a type and value, or no type to remove the key.
+type settingAt struct {
+	Key   string          `json:"key"`
+	Type  string          `json:"type"`
+	Value json.RawMessage `json:"value"`
+}
+
+type settingAnswer struct {
+	Type  string `json:"type"`
+	Value any    `json:"value"`
+}
+
+func (s settingAt) put() (settings.Put, error) {
+	if s.Type == "" {
+		return settings.Put{Key: s.Key}, nil
+	}
+	v := settings.Value{Type: s.Type}
+	var err error
+	switch s.Type {
+	case settings.Int, settings.Long:
+		var n int64
+		err = json.Unmarshal(s.Value, &n)
+		v.Value = n
+	case settings.Bool:
+		var b bool
+		err = json.Unmarshal(s.Value, &b)
+		v.Value = b
+	case settings.Float, settings.String:
+		var t string
+		err = json.Unmarshal(s.Value, &t)
+		v.Value = t
+	case settings.Set:
+		var l []string
+		err = json.Unmarshal(s.Value, &l)
+		v.Value = l
+	default:
+		return settings.Put{}, invalid("settings.commit: %s: unknown type %q", s.Key, s.Type)
+	}
+	if err != nil {
+		return settings.Put{}, invalid("settings.commit: %s: %v", s.Key, err)
+	}
+	return settings.Put{Key: s.Key, Value: &v}, nil
 }
 
 // newID is an id for a step or question saved without one (the apps always send them).
@@ -60,14 +109,7 @@ func newID() string { id, _ := ids.New(); return id }
 
 // checkinJSON is a check-in in its canonical form, with backlogAt also kept for one that isn't
 // a task (the database keeps it; the stored form drops it).
-func checkinJSON(c model.Checkin) (json.RawMessage, error) {
-	b, err := model.Encode(c)
-	if err != nil || c.Task || c.BacklogAt == nil {
-		return b, err
-	}
-	out := append([]byte{}, b[:len(b)-1]...)
-	return append(out, fmt.Sprintf(`,"backlogAt":%d}`, *c.BacklogAt)...), nil
-}
+func checkinJSON(c model.Checkin) (json.RawMessage, error) { return checkins.EncodeForDB(c) }
 
 // slotAt is a slot and where it goes.
 type slotAt struct {
@@ -113,6 +155,7 @@ var Calls = []string{
 	"comments.restore", "comments.takeDeviceItems", "comments.linkItems", "comments.takeLinkItems",
 	"results.query", "results.put", "results.delete",
 	"checkins.read", "checkins.write", "pending.read", "pending.write", "deleted.read", "deleted.write",
+	"checkins.save", "settings.load", "settings.commit",
 }
 
 // Run runs one request on db and returns its answer.
@@ -206,6 +249,49 @@ func Run(db dbx.DB, req []byte) ([]byte, error) {
 			list = append(list, c)
 		}
 		err = checkins.Write(db, p, list, a.Gone)
+	case "checkins.save":
+		list := make([]model.Checkin, 0, len(a.Checkins))
+		for i, raw := range a.Checkins {
+			c, e := model.Parse(raw, newID)
+			if e != nil {
+				return nil, invalid("checkins.save: check-in %d: %v", i, e)
+			}
+			list = append(list, c)
+		}
+		saved, e := checkins.Save(db, p, list, a.Now)
+		if e != nil {
+			return nil, e
+		}
+		raw := make([]json.RawMessage, 0, len(saved))
+		for _, c := range saved {
+			b, e := checkinJSON(c)
+			if e != nil {
+				return nil, e
+			}
+			raw = append(raw, b)
+		}
+		out = raw
+	case "settings.load":
+		m, e := settings.Load(db, p, a.NS)
+		answer := map[string]settingAnswer{}
+		for k, v := range m {
+			answer[k] = settingAnswer{v.Type, v.Value}
+		}
+		out, err = answer, e
+	case "settings.commit":
+		puts := make([]settings.Put, 0, len(a.Puts))
+		for _, s := range a.Puts {
+			x, e := s.put()
+			if e != nil {
+				return nil, e
+			}
+			puts = append(puts, x)
+		}
+		err = settings.Commit(db, p, a.NS, a.Clear, puts)
+		var bad settings.Invalid
+		if errors.As(err, &bad) {
+			return nil, invalid("%v", err)
+		}
 	case "pending.read":
 		out, err = checkins.ReadPending(db, p)
 	case "pending.write":
