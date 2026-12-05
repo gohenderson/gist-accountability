@@ -71,20 +71,25 @@ func Trial(db DB, thread func() int64) Report {
 	fail := func(f string, a ...any) { problems = append(problems, fmt.Sprintf(f, a...)) }
 
 	// 1. One batch: rows in two tables and an effect written twice (it coalesces, seq rises).
-	upsert := `INSERT INTO pending_effect (kind, key, seq, payload, created_at) VALUES (?, ?, 1, ?, ?)
-ON CONFLICT (kind, key) DO UPDATE SET seq = seq + 1, payload = excluded.payload`
+	// Android 10's SQLite (3.22) has no upsert (ON CONFLICT … DO UPDATE, 3.24), so an effect is
+	// coalesced as an update, then an insert that only lands when there was nothing to update.
+	effect := func(payload string, at int64) []Stmt {
+		return []Stmt{
+			{"UPDATE pending_effect SET seq = seq + 1, payload = ? WHERE kind = ? AND key = ?", []Value{payload, "alarm", "c1"}},
+			{"INSERT OR IGNORE INTO pending_effect (kind, key, seq, payload, created_at) VALUES (?, ?, 1, ?, ?)", []Value{"alarm", "c1", payload, at}},
+		}
+	}
 	var stmts []Stmt
 	for i, v := range Values {
 		stmts = append(stmts, Stmt{"INSERT INTO trial_a (id, v) VALUES (?, ?)", []Value{int64(i + 1), v}})
 	}
-	stmts = append(stmts,
-		Stmt{"INSERT INTO trial_b (name) VALUES (?)", []Value{"one"}},
-		Stmt{upsert, []Value{"alarm", "c1", `{"v":1}`, int64(1)}},
-		Stmt{upsert, []Value{"alarm", "c1", `{"v":1,"again":true}`, int64(2)}})
+	stmts = append(stmts, Stmt{"INSERT INTO trial_b (name) VALUES (?)", []Value{"one"}})
+	stmts = append(stmts, effect(`{"v":1}`, 1)...)              // inserts
+	stmts = append(stmts, effect(`{"v":1,"again":true}`, 2)...) // updates
 	if n, err := c.Batch(stmts); err != nil {
 		fail("batch: %v", err)
-	} else if n != int64(len(stmts)) {
-		fail("batch changed %d rows, want %d", n, len(stmts))
+	} else if want := int64(len(Values) + 3); n != want {
+		fail("batch changed %d rows, want %d", n, want)
 	}
 
 	// 2. Values come back as they went in.
