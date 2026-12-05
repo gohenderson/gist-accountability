@@ -1,7 +1,7 @@
 package dev.gist.checkin
 
-import JSONArray
-import JSONObject
+import org.json.JSONArray
+import org.json.JSONObject
 
 /**
  * Gist's database: one SQLite file (gist.db) for every profile, on whatever SQLite the app
