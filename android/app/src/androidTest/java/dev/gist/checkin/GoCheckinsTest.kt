@@ -65,6 +65,12 @@ class GoCheckinsTest {
                         db.execSQL("INSERT INTO deleted_item (profile_id, item_id, deleted_at) VALUES (?, ?, ?)", arrayOf<Any?>(it.getString("profile"), it.getString("id"), it.getLong("at")))
                     }
                 }
+                c.getJSONArray("settings").let { a ->
+                    for (i in 0 until a.length()) a.getJSONObject(i).let {
+                        db.execSQL("INSERT INTO setting (profile_id, ns, key, type, value) VALUES (?, ?, ?, ?, ?)",
+                            arrayOf<Any?>(it.getString("profile"), it.getString("ns"), it.getString("key"), it.getString("type"), if (it.isNull("value")) null else it.getString("value")))
+                    }
+                }
                 c.getJSONArray("comments").let { a ->
                     for (i in 0 until a.length()) a.getJSONObject(i).let {
                         db.execSQL("INSERT INTO comment (profile_id, id, thread, text, author_name, mine, via, created_at, updated_at, deleted, got_at) VALUES (?, ?, ?, '', '', 0, '', 0, 0, 0, 0)",
@@ -90,7 +96,7 @@ class GoCheckinsTest {
                 val order = mapOf("checkin" to "profile_id, id", "checkin_trigger" to "profile_id, checkin_id, position",
                     "step" to "profile_id, checkin_id, position", "question" to "profile_id, checkin_id, step_position, position",
                     "checkin_share" to "profile_id, checkin_id, connection_id", "pending" to "profile_id, seq",
-                    "deleted_item" to "profile_id, item_id", "comment" to "profile_id, id")
+                    "deleted_item" to "profile_id, item_id", "setting" to "profile_id, ns, key", "comment" to "profile_id, id")
                 order.forEach { (t, o) ->
                     val cols = if (t == "comment") "profile_id, id, thread" else "*"
                     val rows = JSONArray().apply {
@@ -104,6 +110,21 @@ class GoCheckinsTest {
                 db.close()
             }
         }
+    }
+
+    /** Debug builds: Gist's settings run in both cores, with no differences. */
+    @Test fun gistsSettingsMatchInBothCores() {
+        assertEquals(GoCore.Use.BOTH, GoCore.useFor(GoCore.SETTINGS))
+        val core = Db.get(ctx).core
+        val prefs = core.prefs(Profiles.of(ctx), "go-test")
+        prefs.edit().clear().putInt("i", 3).putLong("l", 1L shl 40).putBoolean("b", true).putFloat("f", 0.5f)
+            .putString("s", "a/b").putStringSet("set", setOf("z", "A/B")).commit()
+        prefs.edit().remove("i").putInt("i2", 7).commit()
+        core.clearCaches()
+        assertEquals(mapOf("l" to (1L shl 40), "b" to true, "f" to 0.5f, "s" to "a/b", "set" to setOf("A/B", "z"), "i2" to 7), prefs.getAll())
+        prefs.edit().clear().commit()
+        val diffs = GoCoreLog.differences(ctx)
+        if (diffs.isNotEmpty()) fail(diffs.joinToString("\n"))
     }
 
     /** Debug builds: Gist's own check-in calls run in both cores, with no differences. */

@@ -153,7 +153,9 @@ How Gist is put together, for anyone reading or changing the code. To build it, 
     answers go through the Go core (`results`) in their JSON form, while `Store` still
     decides what to write. Then check-ins themselves (`Checkins`, used by `Store`): the list,
     the waiting list and deletions are read and written through the Go core (`checkins`),
-    each check-in in its canonical stored form; `Store` keeps the stamps and the cache. For time, the
+    each check-in in its canonical stored form. Then settings (`Settings`, under `DbPrefs`'s
+    cache) and Store's whole save (`checkins.save`: backlog and change stamps, deletions, the
+    order's time), so `Store` keeps only the caches. For time, the
     app passes its own zone's offsets for the window a call needs (`TimeContext`), so the
     phone's zone database stays the authority; text for people (day names, "every day")
     stays in the apps. Random answers

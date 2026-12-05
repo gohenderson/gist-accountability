@@ -390,7 +390,8 @@ judges); run them again after changing a rule they cover.
 Calls on the database (G2) have shared files too: `checkins.json` (inputs by
 `make_checkins.py`; each case's check-ins are written by the core under test, then every table
 is compared: `commands/checkins_test.go`, `CheckinsVectorsTest`, `GoCheckinsTest`, which also
-runs Gist's own check-in, waiting-list and deletion calls in both cores), `results.json` (inputs by
+runs Gist's own check-in, waiting-list, deletion and settings calls in both cores; it also
+covers settings and Store's save with its stamps), `results.json` (inputs by
 `make_results.py`) for check-in results, checked the same three ways (`commands/results_test.go`,
 `ResultsVectorsTest`, `GoResultsTest`, which also runs Gist's own result calls in both
 cores), and `comments.json` (inputs by

@@ -43,6 +43,18 @@ class Checkins(private val db: GistDb, private val profile: String) {
         gone.forEach { w.delete("comment", "profile_id = ? AND thread = ?", profile, it) }
     }
 
+    /**
+     * Saves [list] as the check-ins with Store's stamps (the Go core's checkins.save does them
+     * itself; [kotlin] is Store's own version) and returns them as saved.
+     */
+    fun save(list: List<Checkin>, now: Long, kotlin: (SqlTx) -> List<Checkin>): List<Checkin> = db.tx { w ->
+        if (!usesGo()) return@tx kotlin(w)
+        val req = request("checkins.save", JSONObject().put("checkins", JSONArray(list.map { toJson(it) })).put("now", now))
+        GoCore.pickWrite(GoCore.CHECKINS, w, { "checkins.save" }, { snapshot(it) }, { kotlin(w) }) { g ->
+            JSONArray(g.run(w, req)).let { a -> (0 until a.length()).map { Store.parseCheckinKotlin(a.getJSONObject(it)) } }
+        }
+    }
+
     fun pending(): List<Pending> = read("pending.read", { PendingRows.read(db.sql, profile) }) { answer ->
         JSONArray(answer).let { a ->
             (0 until a.length()).map { a.getJSONObject(it).let { o -> Pending(o.getString("checkinId"), o.getString("day"), o.getString("time"), o.getBoolean("practice")) } }
@@ -66,7 +78,8 @@ class Checkins(private val db: GistDb, private val profile: String) {
     /** This profile's rows in every table these calls write, for comparing the two cores' writes. */
     private fun snapshot(w: SqlTx): String = TABLES.joinToString("\n") { (table, order) ->
         w.queryTyped("SELECT * FROM $table WHERE profile_id = ? ORDER BY $order", profile).joinToString("\n") { "$table ${it.entries()}" }
-    } + "\n" + w.queryTyped("SELECT id, thread FROM comment WHERE profile_id = ? ORDER BY id", profile).joinToString("\n") { "comment ${it.entries()}" }
+    } + "\n" + w.queryTyped("SELECT id, thread FROM comment WHERE profile_id = ? ORDER BY id", profile).joinToString("\n") { "comment ${it.entries()}" } +
+        "\n" + Settings.snapshot(w, profile, Store.PREFS)
 
     companion object {
         private val TABLES = listOf(

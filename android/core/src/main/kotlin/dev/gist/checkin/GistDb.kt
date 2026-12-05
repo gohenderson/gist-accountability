@@ -31,6 +31,9 @@ class GistDb(val sql: Sql) {
     /** Settings' values, by profile and name ([DbPrefs]). */
     internal val prefsCache = HashMap<Pair<String, String>, MutableMap<String, Any>>()
 
+    /** Forgets profile [profile]'s cached settings under [ns] (after a call wrote them directly). */
+    fun forgetPrefs(profile: String, ns: String) = synchronized(sql.lock) { prefsCache.remove(profile to ns) }
+
     fun clearCaches() = synchronized(sql.lock) {
         checkinCache.clear()
         prefsCache.clear()
@@ -311,7 +314,7 @@ class DbPrefs(private val db: GistDb, private val profile: String, private val n
     private val lock get() = db.sql.lock
 
     private fun values(): MutableMap<String, Any> = synchronized(lock) {
-        db.prefsCache.getOrPut(profile to ns) { load(db.sql, profile, ns) }
+        db.prefsCache.getOrPut(profile to ns) { Settings(db, profile, ns).load() }
     }
 
     override fun getAll(): Map<String, Any> = synchronized(lock) { HashMap(values()) }
@@ -355,21 +358,9 @@ class DbPrefs(private val db: GistDb, private val profile: String, private val n
         override fun commit(): Boolean {
             synchronized(lock) {
                 val cache = values()
-                db.tx { w ->
-                    if (clear) {
-                        w.delete("setting", "profile_id = ? AND ns = ?", profile, ns)
-                        cache.clear()
-                    }
-                    puts.forEach { (k, v) ->
-                        if (v == null) {
-                            w.delete("setting", "profile_id = ? AND ns = ? AND key = ?", profile, ns, k)
-                            cache.remove(k)
-                        } else {
-                            write(w, profile, ns, k, v)
-                            cache[k] = v
-                        }
-                    }
-                }
+                Settings(db, profile, ns).commit(clear, puts)
+                if (clear) cache.clear()
+                puts.forEach { (k, v) -> if (v == null) cache.remove(k) else cache[k] = v }
             }
             return true
         }
@@ -390,7 +381,8 @@ class DbPrefs(private val db: GistDb, private val profile: String, private val n
             w.insert("setting", mapOf("profile_id" to profile, "ns" to ns, "key" to key, "type" to type, "value" to text), replace = true)
         }
 
-        private fun load(sql: Sql, profile: String, ns: String): MutableMap<String, Any> {
+        /** The namespace's values as the Kotlin core reads them (see [Settings]). */
+        fun load(sql: Sql, profile: String, ns: String): MutableMap<String, Any> {
             val out = HashMap<String, Any>()
             sql.query("SELECT key, type, value FROM setting WHERE profile_id = ? AND ns = ?", profile, ns).forEach { c ->
                 val key = c.str("key")

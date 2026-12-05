@@ -38,42 +38,49 @@ class Store(private val db: GistDb, val profile: String, private val clock: Cloc
     private val rows get() = Checkins(db, profile)
 
     private fun writeCheckins(v: List<Checkin>) {
-            // A task that's just gone into the backlog (new, or turned off) gets stamped,
-            // unless the caller set the time itself (a restored backup).
-            val saved = prefs.getBoolean(K_CHECKINS_SAVED, false)
-            val was = if (saved) checkins.associateBy { it.id } else emptyMap()
-            val now = clock.now()
-            val list = v.map { c0 ->
-                val old = was[c0.id]
-                val entered = c0.inBacklog && old?.inBacklog != true && c0.backlogAt == old?.backlogAt
-                var c = if (entered) c0.copy(backlogAt = now) else c0
-                // Changed here (not arriving from another device with its own time): stamp it.
-                if (tracking && c.updatedAt == old?.updatedAt && (old == null || c.copy(updatedAt = null) != old.copy(updatedAt = null))) {
-                    c = c.copy(updatedAt = now)
-                }
-                c
-            }.distinctBy { it.id }
-            // Deleted: remembered, so your other devices delete it too.
-            val gone = was.keys - v.map { it.id }.toSet()
-            if (tracking && gone.isNotEmpty()) {
-                val d = deleted.toMutableMap()
-                gone.forEach { d.putIfAbsent(it, now) }
-                deleted = d
+        val now = clock.now()
+        val list = rows.save(v, now) { w -> saveKotlin(w, v, now) }
+        // The save wrote settings itself (whichever core did it): read them again when asked.
+        db.forgetPrefs(profile, PREFS)
+        db.checkinCache[profile] = list
+    }
+
+    /** Saving check-ins in the Kotlin core (the Go core's checkins.save does the same). */
+    private fun saveKotlin(w: SqlTx, v: List<Checkin>, now: Long): List<Checkin> {
+        // A task that's just gone into the backlog (new, or turned off) gets stamped,
+        // unless the caller set the time itself (a restored backup).
+        val saved = prefs.getBoolean(K_CHECKINS_SAVED, false)
+        val tracking = tracking
+        val was = if (saved) (db.checkinCache[profile] ?: CheckinRows.read(db.sql, profile)).associateBy { it.id } else emptyMap()
+        val list = v.map { c0 ->
+            val old = was[c0.id]
+            val entered = c0.inBacklog && old?.inBacklog != true && c0.backlogAt == old?.backlogAt
+            var c = if (entered) c0.copy(backlogAt = now) else c0
+            // Changed here (not arriving from another device with its own time): stamp it.
+            if (tracking && c.updatedAt == old?.updatedAt && (old == null || c.copy(updatedAt = null) != old.copy(updatedAt = null))) {
+                c = c.copy(updatedAt = now)
             }
-            // Reordered (not just added to or deleted from): your other devices take the new order.
-            val reordered = tracking && run {
-                val newIds = list.map { it.id }
-                val kept = newIds.toSet()
-                was.keys.filter { it in kept } != newIds.filter { it in was }
-            }
-            db.checkinCache.remove(profile)
-            db.tx {
-                // Deleted: its comments go too.
-                rows.write(list, gone)
-                if (!saved) prefs.edit().putBoolean(K_CHECKINS_SAVED, true).commit()
-                if (reordered) prefs.edit().putLong(K_ORDER_AT, now).commit()
-            }
-            db.checkinCache[profile] = list
+            c
+        }.distinctBy { it.id }
+        // Deleted: remembered, so your other devices delete them too.
+        val gone = was.keys - v.map { it.id }.toSet()
+        if (tracking && gone.isNotEmpty()) {
+            val d = DeletedRows.read(db.sql, profile).toMutableMap()
+            gone.forEach { d.putIfAbsent(it, now) }
+            DeletedRows.write(w, profile, d)
+        }
+        // Reordered (not just added to or deleted from): your other devices take the new order.
+        val reordered = tracking && run {
+            val newIds = list.map { it.id }
+            val kept = newIds.toSet()
+            was.keys.filter { it in kept } != newIds.filter { it in was }
+        }
+        CheckinRows.write(w, profile, list)
+        // Deleted: its comments go too.
+        gone.forEach { w.delete("comment", "profile_id = ? AND thread = ?", profile, it) }
+        if (!saved) DbPrefs.write(w, profile, PREFS, K_CHECKINS_SAVED, true)
+        if (reordered) DbPrefs.write(w, profile, PREFS, K_ORDER_AT, now)
+        return list
     }
 
     /** When the order of your list last changed here (or on your other devices); 0 if never since syncing. */

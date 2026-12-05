@@ -23,6 +23,7 @@ var checkinTables = map[string][]string{
 	"checkin_share":   {"profile_id", "checkin_id", "connection_id"},
 	"pending":         {"profile_id", "seq"},
 	"deleted_item":    {"profile_id", "item_id"},
+	"setting":         {"profile_id", "ns", "key"},
 }
 
 type ccase struct {
@@ -37,6 +38,13 @@ type ccase struct {
 		ID      string `json:"id"`
 		At      int64  `json:"at"`
 	} `json:"deleted"`
+	Settings []struct {
+		Profile string  `json:"profile"`
+		NS      string  `json:"ns"`
+		Key     string  `json:"key"`
+		Type    string  `json:"type"`
+		Value   *string `json:"value"`
+	} `json:"settings"`
 	Comments []struct {
 		Profile string `json:"profile"`
 		ID      string `json:"id"`
@@ -76,6 +84,13 @@ func (m *memDB) loadCheckins(t *testing.T, c ccase) {
 	}
 	for _, d := range c.Deleted {
 		m.tables["deleted_item"] = append(m.tables["deleted_item"], dbx.Row{"profile_id": d.Profile, "item_id": d.ID, "deleted_at": d.At})
+	}
+	for _, x := range c.Settings {
+		var v dbx.Value
+		if x.Value != nil {
+			v = *x.Value
+		}
+		m.tables["setting"] = append(m.tables["setting"], dbx.Row{"profile_id": x.Profile, "ns": x.NS, "key": x.Key, "type": x.Type, "value": v})
 	}
 	for _, x := range c.Comments {
 		m.comments[[2]string{x.Profile, x.ID}] = dbx.Row{"id": x.ID, "thread": x.Thread, "text": "", "author_name": "", "mine": int64(0),
