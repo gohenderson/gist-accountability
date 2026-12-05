@@ -387,7 +387,10 @@ by `make_numbers.py`, and `models.json`'s inputs by `make_models.py` (its canoni
 `go test ./model -update` in `shared/core`, which the Kotlin core's `ModelVectorsTest` then
 judges); run them again after changing a rule they cover.
 
-Calls on the database (G2) have shared files too: `results.json` (inputs by
+Calls on the database (G2) have shared files too: `checkins.json` (inputs by
+`make_checkins.py`; each case's check-ins are written by the core under test, then every table
+is compared: `commands/checkins_test.go`, `CheckinsVectorsTest`, `GoCheckinsTest`, which also
+runs Gist's own check-in, waiting-list and deletion calls in both cores), `results.json` (inputs by
 `make_results.py`) for check-in results, checked the same three ways (`commands/results_test.go`,
 `ResultsVectorsTest`, `GoResultsTest`, which also runs Gist's own result calls in both
 cores), and `comments.json` (inputs by
