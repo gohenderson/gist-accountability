@@ -1,0 +1,7001 @@
+{
+ "about": "Profiles and device-wide values on the database (CONTRACT.md, \"Calls on the database\"). Written by make_profiles.py; answers and what's after by the Go core's golden test; checked by the Kotlin core (the reference).",
+ "cases": [
+  {
+   "about": "every profile, in order (ties in the order they were added)",
+   "tables": {
+    "answer": [
+     {
+      "checkin_id": "c1",
+      "day": "2026-12-01",
+      "profile_id": "",
+      "question_id": "q",
+      "time": "07:00",
+      "yes_no": 1
+     },
+     {
+      "checkin_id": "c2",
+      "day": "2026-12-01",
+      "profile_id": "w1",
+      "question_id": "q",
+      "time": "07:00",
+      "yes_no": 1
+     }
+    ],
+    "app_state": [
+     {
+      "key": "currentProfile",
+      "value": "w1"
+     },
+     {
+      "key": "other",
+      "value": "x"
+     }
+    ],
+    "checkin": [
+     {
+      "about_yesterday": 0,
+      "alert": "sound",
+      "background_interval_sec": 10,
+      "background_kind": "none",
+      "commitment": "strict",
+      "enabled": 1,
+      "id": "c1",
+      "kind": "checkin",
+      "name": "Morning",
+      "position": 0,
+      "profile_id": "",
+      "repeat_kind": "daily",
+      "snooze_minutes": 10,
+      "voice_headphones_only": 1,
+      "voice_source": "text"
+     },
+     {
+      "about_yesterday": 0,
+      "alert": "sound",
+      "background_interval_sec": 10,
+      "background_kind": "none",
+      "commitment": "strict",
+      "enabled": 1,
+      "id": "c2",
+      "kind": "checkin",
+      "name": "Morning",
+      "position": 0,
+      "profile_id": "w1",
+      "repeat_kind": "daily",
+      "snooze_minutes": 10,
+      "voice_headphones_only": 1,
+      "voice_source": "text"
+     }
+    ],
+    "checkin_share": [
+     {
+      "checkin_id": "c1",
+      "connection_id": "L1",
+      "profile_id": ""
+     },
+     {
+      "checkin_id": "c2",
+      "connection_id": "L1",
+      "profile_id": "w1"
+     }
+    ],
+    "checkin_trigger": [
+     {
+      "checkin_id": "c1",
+      "hour": 7,
+      "kind": "time",
+      "min_run_minutes": 0,
+      "minute": 0,
+      "once_per_day": 1,
+      "position": 0,
+      "profile_id": "",
+      "where_mode": "anywhere"
+     },
+     {
+      "checkin_id": "c2",
+      "hour": 7,
+      "kind": "time",
+      "min_run_minutes": 0,
+      "minute": 0,
+      "once_per_day": 1,
+      "position": 0,
+      "profile_id": "w1",
+      "where_mode": "anywhere"
+     }
+    ],
+    "comment": [
+     {
+      "created_at": 1,
+      "got_at": 1,
+      "id": "k1",
+      "mine": 1,
+      "profile_id": "",
+      "text": "Hi",
+      "thread": "c1",
+      "updated_at": 1
+     },
+     {
+      "created_at": 1,
+      "got_at": 1,
+      "id": "k2",
+      "mine": 1,
+      "profile_id": "w1",
+      "text": "Hi",
+      "thread": "c2",
+      "updated_at": 1
+     }
+    ],
+    "deleted_item": [
+     {
+      "deleted_at": 5,
+      "item_id": "x",
+      "profile_id": ""
+     },
+     {
+      "deleted_at": 5,
+      "item_id": "x",
+      "profile_id": "w1"
+     }
+    ],
+    "pending": [
+     {
+      "checkin_id": "c1",
+      "day": "2026-12-01",
+      "practice": 0,
+      "profile_id": "",
+      "seq": 0,
+      "time": "07:00"
+     },
+     {
+      "checkin_id": "c2",
+      "day": "2026-12-01",
+      "practice": 0,
+      "profile_id": "w1",
+      "seq": 0,
+      "time": "07:00"
+     }
+    ],
+    "pending_effect": [
+     {
+      "created_at": 1,
+      "key": "comments:c",
+      "kind": "notification",
+      "payload": "",
+      "profile_id": "",
+      "seq": 1
+     },
+     {
+      "created_at": 1,
+      "key": "comments:c",
+      "kind": "notification",
+      "payload": "",
+      "profile_id": "w1",
+      "seq": 1
+     }
+    ],
+    "profile": [
+     {
+      "id": "",
+      "name": "Personal",
+      "position": 0
+     },
+     {
+      "id": "w1",
+      "name": "Work",
+      "position": 1
+     },
+     {
+      "id": "h1",
+      "name": "Home",
+      "position": 1
+     }
+    ],
+    "question": [
+     {
+      "checkin_id": "c1",
+      "id": "q",
+      "position": 0,
+      "profile_id": "",
+      "step_position": 0,
+      "text": "Q?",
+      "type": "yesNo",
+      "yes_is_good": 1
+     },
+     {
+      "checkin_id": "c2",
+      "id": "q",
+      "position": 0,
+      "profile_id": "w1",
+      "step_position": 0,
+      "text": "Q?",
+      "type": "yesNo",
+      "yes_is_good": 1
+     }
+    ],
+    "setting": [
+     {
+      "key": "theme",
+      "ns": "gist",
+      "profile_id": "",
+      "type": "i",
+      "value": "2"
+     },
+     {
+      "key": "theme",
+      "ns": "gist",
+      "profile_id": "w1",
+      "type": "i",
+      "value": "2"
+     }
+    ],
+    "slot_result": [
+     {
+      "checkin_id": "c1",
+      "day": "2026-12-01",
+      "profile_id": "",
+      "status": "done",
+      "time": "07:00"
+     },
+     {
+      "checkin_id": "c2",
+      "day": "2026-12-01",
+      "profile_id": "w1",
+      "status": "done",
+      "time": "07:00"
+     }
+    ],
+    "step": [
+     {
+      "checkin_id": "c1",
+      "id": "s",
+      "kind": "questions",
+      "math_count": 3,
+      "math_level": 2,
+      "pick_count": 3,
+      "position": 0,
+      "profile_id": ""
+     },
+     {
+      "checkin_id": "c2",
+      "id": "s",
+      "kind": "questions",
+      "math_count": 3,
+      "math_level": 2,
+      "pick_count": 3,
+      "position": 0,
+      "profile_id": "w1"
+     }
+    ]
+   },
+   "request": {
+    "call": "profiles.all",
+    "args": {}
+   },
+   "answer": [
+    {
+     "id": "",
+     "name": "Personal"
+    },
+    {
+     "id": "w1",
+     "name": "Work"
+    },
+    {
+     "id": "h1",
+     "name": "Home"
+    }
+   ],
+   "profileAfter": [
+    {
+     "id": "",
+     "name": "Personal",
+     "position": 0
+    },
+    {
+     "id": "w1",
+     "name": "Work",
+     "position": 1
+    },
+    {
+     "id": "h1",
+     "name": "Home",
+     "position": 1
+    }
+   ],
+   "appStateAfter": [
+    {
+     "key": "currentProfile",
+     "value": "w1"
+    },
+    {
+     "key": "other",
+     "value": "x"
+    }
+   ],
+   "countsAfter": {
+    "answer": {
+     "": 1,
+     "w1": 1
+    },
+    "checkin": {
+     "": 1,
+     "w1": 1
+    },
+    "checkin_share": {
+     "": 1,
+     "w1": 1
+    },
+    "checkin_trigger": {
+     "": 1,
+     "w1": 1
+    },
+    "comment": {
+     "": 1,
+     "w1": 1
+    },
+    "deleted_item": {
+     "": 1,
+     "w1": 1
+    },
+    "pending": {
+     "": 1,
+     "w1": 1
+    },
+    "pending_effect": {
+     "": 1,
+     "w1": 1
+    },
+    "question": {
+     "": 1,
+     "w1": 1
+    },
+    "setting": {
+     "": 1,
+     "w1": 1
+    },
+    "slot_result": {
+     "": 1,
+     "w1": 1
+    },
+    "step": {
+     "": 1,
+     "w1": 1
+    }
+   }
+  },
+  {
+   "about": "the first profile is there before it has a row",
+   "tables": {
+    "answer": [
+     {
+      "checkin_id": "c1",
+      "day": "2026-12-01",
+      "profile_id": "",
+      "question_id": "q",
+      "time": "07:00",
+      "yes_no": 1
+     },
+     {
+      "checkin_id": "c2",
+      "day": "2026-12-01",
+      "profile_id": "w1",
+      "question_id": "q",
+      "time": "07:00",
+      "yes_no": 1
+     }
+    ],
+    "app_state": [
+     {
+      "key": "currentProfile",
+      "value": "w1"
+     },
+     {
+      "key": "other",
+      "value": "x"
+     }
+    ],
+    "checkin": [
+     {
+      "about_yesterday": 0,
+      "alert": "sound",
+      "background_interval_sec": 10,
+      "background_kind": "none",
+      "commitment": "strict",
+      "enabled": 1,
+      "id": "c1",
+      "kind": "checkin",
+      "name": "Morning",
+      "position": 0,
+      "profile_id": "",
+      "repeat_kind": "daily",
+      "snooze_minutes": 10,
+      "voice_headphones_only": 1,
+      "voice_source": "text"
+     },
+     {
+      "about_yesterday": 0,
+      "alert": "sound",
+      "background_interval_sec": 10,
+      "background_kind": "none",
+      "commitment": "strict",
+      "enabled": 1,
+      "id": "c2",
+      "kind": "checkin",
+      "name": "Morning",
+      "position": 0,
+      "profile_id": "w1",
+      "repeat_kind": "daily",
+      "snooze_minutes": 10,
+      "voice_headphones_only": 1,
+      "voice_source": "text"
+     }
+    ],
+    "checkin_share": [
+     {
+      "checkin_id": "c1",
+      "connection_id": "L1",
+      "profile_id": ""
+     },
+     {
+      "checkin_id": "c2",
+      "connection_id": "L1",
+      "profile_id": "w1"
+     }
+    ],
+    "checkin_trigger": [
+     {
+      "checkin_id": "c1",
+      "hour": 7,
+      "kind": "time",
+      "min_run_minutes": 0,
+      "minute": 0,
+      "once_per_day": 1,
+      "position": 0,
+      "profile_id": "",
+      "where_mode": "anywhere"
+     },
+     {
+      "checkin_id": "c2",
+      "hour": 7,
+      "kind": "time",
+      "min_run_minutes": 0,
+      "minute": 0,
+      "once_per_day": 1,
+      "position": 0,
+      "profile_id": "w1",
+      "where_mode": "anywhere"
+     }
+    ],
+    "comment": [
+     {
+      "created_at": 1,
+      "got_at": 1,
+      "id": "k1",
+      "mine": 1,
+      "profile_id": "",
+      "text": "Hi",
+      "thread": "c1",
+      "updated_at": 1
+     },
+     {
+      "created_at": 1,
+      "got_at": 1,
+      "id": "k2",
+      "mine": 1,
+      "profile_id": "w1",
+      "text": "Hi",
+      "thread": "c2",
+      "updated_at": 1
+     }
+    ],
+    "deleted_item": [
+     {
+      "deleted_at": 5,
+      "item_id": "x",
+      "profile_id": ""
+     },
+     {
+      "deleted_at": 5,
+      "item_id": "x",
+      "profile_id": "w1"
+     }
+    ],
+    "pending": [
+     {
+      "checkin_id": "c1",
+      "day": "2026-12-01",
+      "practice": 0,
+      "profile_id": "",
+      "seq": 0,
+      "time": "07:00"
+     },
+     {
+      "checkin_id": "c2",
+      "day": "2026-12-01",
+      "practice": 0,
+      "profile_id": "w1",
+      "seq": 0,
+      "time": "07:00"
+     }
+    ],
+    "pending_effect": [
+     {
+      "created_at": 1,
+      "key": "comments:c",
+      "kind": "notification",
+      "payload": "",
+      "profile_id": "",
+      "seq": 1
+     },
+     {
+      "created_at": 1,
+      "key": "comments:c",
+      "kind": "notification",
+      "payload": "",
+      "profile_id": "w1",
+      "seq": 1
+     }
+    ],
+    "profile": [
+     {
+      "id": "w1",
+      "name": "Work",
+      "position": 1
+     },
+     {
+      "id": "h1",
+      "name": "Home",
+      "position": 1
+     }
+    ],
+    "question": [
+     {
+      "checkin_id": "c1",
+      "id": "q",
+      "position": 0,
+      "profile_id": "",
+      "step_position": 0,
+      "text": "Q?",
+      "type": "yesNo",
+      "yes_is_good": 1
+     },
+     {
+      "checkin_id": "c2",
+      "id": "q",
+      "position": 0,
+      "profile_id": "w1",
+      "step_position": 0,
+      "text": "Q?",
+      "type": "yesNo",
+      "yes_is_good": 1
+     }
+    ],
+    "setting": [
+     {
+      "key": "theme",
+      "ns": "gist",
+      "profile_id": "",
+      "type": "i",
+      "value": "2"
+     },
+     {
+      "key": "theme",
+      "ns": "gist",
+      "profile_id": "w1",
+      "type": "i",
+      "value": "2"
+     }
+    ],
+    "slot_result": [
+     {
+      "checkin_id": "c1",
+      "day": "2026-12-01",
+      "profile_id": "",
+      "status": "done",
+      "time": "07:00"
+     },
+     {
+      "checkin_id": "c2",
+      "day": "2026-12-01",
+      "profile_id": "w1",
+      "status": "done",
+      "time": "07:00"
+     }
+    ],
+    "step": [
+     {
+      "checkin_id": "c1",
+      "id": "s",
+      "kind": "questions",
+      "math_count": 3,
+      "math_level": 2,
+      "pick_count": 3,
+      "position": 0,
+      "profile_id": ""
+     },
+     {
+      "checkin_id": "c2",
+      "id": "s",
+      "kind": "questions",
+      "math_count": 3,
+      "math_level": 2,
+      "pick_count": 3,
+      "position": 0,
+      "profile_id": "w1"
+     }
+    ]
+   },
+   "request": {
+    "call": "profiles.all",
+    "args": {}
+   },
+   "answer": [
+    {
+     "id": "",
+     "name": "Personal"
+    },
+    {
+     "id": "w1",
+     "name": "Work"
+    },
+    {
+     "id": "h1",
+     "name": "Home"
+    }
+   ],
+   "profileAfter": [
+    {
+     "id": "w1",
+     "name": "Work",
+     "position": 1
+    },
+    {
+     "id": "h1",
+     "name": "Home",
+     "position": 1
+    }
+   ],
+   "appStateAfter": [
+    {
+     "key": "currentProfile",
+     "value": "w1"
+    },
+    {
+     "key": "other",
+     "value": "x"
+    }
+   ],
+   "countsAfter": {
+    "answer": {
+     "": 1,
+     "w1": 1
+    },
+    "checkin": {
+     "": 1,
+     "w1": 1
+    },
+    "checkin_share": {
+     "": 1,
+     "w1": 1
+    },
+    "checkin_trigger": {
+     "": 1,
+     "w1": 1
+    },
+    "comment": {
+     "": 1,
+     "w1": 1
+    },
+    "deleted_item": {
+     "": 1,
+     "w1": 1
+    },
+    "pending": {
+     "": 1,
+     "w1": 1
+    },
+    "pending_effect": {
+     "": 1,
+     "w1": 1
+    },
+    "question": {
+     "": 1,
+     "w1": 1
+    },
+    "setting": {
+     "": 1,
+     "w1": 1
+    },
+    "slot_result": {
+     "": 1,
+     "w1": 1
+    },
+    "step": {
+     "": 1,
+     "w1": 1
+    }
+   }
+  },
+  {
+   "about": "adding one: last, its name trimmed",
+   "tables": {
+    "answer": [
+     {
+      "checkin_id": "c1",
+      "day": "2026-12-01",
+      "profile_id": "",
+      "question_id": "q",
+      "time": "07:00",
+      "yes_no": 1
+     },
+     {
+      "checkin_id": "c2",
+      "day": "2026-12-01",
+      "profile_id": "w1",
+      "question_id": "q",
+      "time": "07:00",
+      "yes_no": 1
+     }
+    ],
+    "app_state": [
+     {
+      "key": "currentProfile",
+      "value": "w1"
+     },
+     {
+      "key": "other",
+      "value": "x"
+     }
+    ],
+    "checkin": [
+     {
+      "about_yesterday": 0,
+      "alert": "sound",
+      "background_interval_sec": 10,
+      "background_kind": "none",
+      "commitment": "strict",
+      "enabled": 1,
+      "id": "c1",
+      "kind": "checkin",
+      "name": "Morning",
+      "position": 0,
+      "profile_id": "",
+      "repeat_kind": "daily",
+      "snooze_minutes": 10,
+      "voice_headphones_only": 1,
+      "voice_source": "text"
+     },
+     {
+      "about_yesterday": 0,
+      "alert": "sound",
+      "background_interval_sec": 10,
+      "background_kind": "none",
+      "commitment": "strict",
+      "enabled": 1,
+      "id": "c2",
+      "kind": "checkin",
+      "name": "Morning",
+      "position": 0,
+      "profile_id": "w1",
+      "repeat_kind": "daily",
+      "snooze_minutes": 10,
+      "voice_headphones_only": 1,
+      "voice_source": "text"
+     }
+    ],
+    "checkin_share": [
+     {
+      "checkin_id": "c1",
+      "connection_id": "L1",
+      "profile_id": ""
+     },
+     {
+      "checkin_id": "c2",
+      "connection_id": "L1",
+      "profile_id": "w1"
+     }
+    ],
+    "checkin_trigger": [
+     {
+      "checkin_id": "c1",
+      "hour": 7,
+      "kind": "time",
+      "min_run_minutes": 0,
+      "minute": 0,
+      "once_per_day": 1,
+      "position": 0,
+      "profile_id": "",
+      "where_mode": "anywhere"
+     },
+     {
+      "checkin_id": "c2",
+      "hour": 7,
+      "kind": "time",
+      "min_run_minutes": 0,
+      "minute": 0,
+      "once_per_day": 1,
+      "position": 0,
+      "profile_id": "w1",
+      "where_mode": "anywhere"
+     }
+    ],
+    "comment": [
+     {
+      "created_at": 1,
+      "got_at": 1,
+      "id": "k1",
+      "mine": 1,
+      "profile_id": "",
+      "text": "Hi",
+      "thread": "c1",
+      "updated_at": 1
+     },
+     {
+      "created_at": 1,
+      "got_at": 1,
+      "id": "k2",
+      "mine": 1,
+      "profile_id": "w1",
+      "text": "Hi",
+      "thread": "c2",
+      "updated_at": 1
+     }
+    ],
+    "deleted_item": [
+     {
+      "deleted_at": 5,
+      "item_id": "x",
+      "profile_id": ""
+     },
+     {
+      "deleted_at": 5,
+      "item_id": "x",
+      "profile_id": "w1"
+     }
+    ],
+    "pending": [
+     {
+      "checkin_id": "c1",
+      "day": "2026-12-01",
+      "practice": 0,
+      "profile_id": "",
+      "seq": 0,
+      "time": "07:00"
+     },
+     {
+      "checkin_id": "c2",
+      "day": "2026-12-01",
+      "practice": 0,
+      "profile_id": "w1",
+      "seq": 0,
+      "time": "07:00"
+     }
+    ],
+    "pending_effect": [
+     {
+      "created_at": 1,
+      "key": "comments:c",
+      "kind": "notification",
+      "payload": "",
+      "profile_id": "",
+      "seq": 1
+     },
+     {
+      "created_at": 1,
+      "key": "comments:c",
+      "kind": "notification",
+      "payload": "",
+      "profile_id": "w1",
+      "seq": 1
+     }
+    ],
+    "profile": [
+     {
+      "id": "",
+      "name": "Personal",
+      "position": 0
+     },
+     {
+      "id": "w1",
+      "name": "Work",
+      "position": 1
+     },
+     {
+      "id": "h1",
+      "name": "Home",
+      "position": 1
+     }
+    ],
+    "question": [
+     {
+      "checkin_id": "c1",
+      "id": "q",
+      "position": 0,
+      "profile_id": "",
+      "step_position": 0,
+      "text": "Q?",
+      "type": "yesNo",
+      "yes_is_good": 1
+     },
+     {
+      "checkin_id": "c2",
+      "id": "q",
+      "position": 0,
+      "profile_id": "w1",
+      "step_position": 0,
+      "text": "Q?",
+      "type": "yesNo",
+      "yes_is_good": 1
+     }
+    ],
+    "setting": [
+     {
+      "key": "theme",
+      "ns": "gist",
+      "profile_id": "",
+      "type": "i",
+      "value": "2"
+     },
+     {
+      "key": "theme",
+      "ns": "gist",
+      "profile_id": "w1",
+      "type": "i",
+      "value": "2"
+     }
+    ],
+    "slot_result": [
+     {
+      "checkin_id": "c1",
+      "day": "2026-12-01",
+      "profile_id": "",
+      "status": "done",
+      "time": "07:00"
+     },
+     {
+      "checkin_id": "c2",
+      "day": "2026-12-01",
+      "profile_id": "w1",
+      "status": "done",
+      "time": "07:00"
+     }
+    ],
+    "step": [
+     {
+      "checkin_id": "c1",
+      "id": "s",
+      "kind": "questions",
+      "math_count": 3,
+      "math_level": 2,
+      "pick_count": 3,
+      "position": 0,
+      "profile_id": ""
+     },
+     {
+      "checkin_id": "c2",
+      "id": "s",
+      "kind": "questions",
+      "math_count": 3,
+      "math_level": 2,
+      "pick_count": 3,
+      "position": 0,
+      "profile_id": "w1"
+     }
+    ]
+   },
+   "request": {
+    "call": "profiles.add",
+    "args": {
+     "profileId": "n1",
+     "name": "  Gym "
+    }
+   },
+   "answer": {
+    "id": "n1",
+    "name": "Gym"
+   },
+   "profileAfter": [
+    {
+     "id": "",
+     "name": "Personal",
+     "position": 0
+    },
+    {
+     "id": "w1",
+     "name": "Work",
+     "position": 1
+    },
+    {
+     "id": "h1",
+     "name": "Home",
+     "position": 1
+    },
+    {
+     "id": "n1",
+     "name": "Gym",
+     "position": 2
+    }
+   ],
+   "appStateAfter": [
+    {
+     "key": "currentProfile",
+     "value": "w1"
+    },
+    {
+     "key": "other",
+     "value": "x"
+    }
+   ],
+   "countsAfter": {
+    "answer": {
+     "": 1,
+     "w1": 1
+    },
+    "checkin": {
+     "": 1,
+     "w1": 1
+    },
+    "checkin_share": {
+     "": 1,
+     "w1": 1
+    },
+    "checkin_trigger": {
+     "": 1,
+     "w1": 1
+    },
+    "comment": {
+     "": 1,
+     "w1": 1
+    },
+    "deleted_item": {
+     "": 1,
+     "w1": 1
+    },
+    "pending": {
+     "": 1,
+     "w1": 1
+    },
+    "pending_effect": {
+     "": 1,
+     "w1": 1
+    },
+    "question": {
+     "": 1,
+     "w1": 1
+    },
+    "setting": {
+     "": 1,
+     "w1": 1
+    },
+    "slot_result": {
+     "": 1,
+     "w1": 1
+    },
+    "step": {
+     "": 1,
+     "w1": 1
+    }
+   }
+  },
+  {
+   "about": "adding one with a blank name: Profile",
+   "tables": {
+    "answer": [
+     {
+      "checkin_id": "c1",
+      "day": "2026-12-01",
+      "profile_id": "",
+      "question_id": "q",
+      "time": "07:00",
+      "yes_no": 1
+     },
+     {
+      "checkin_id": "c2",
+      "day": "2026-12-01",
+      "profile_id": "w1",
+      "question_id": "q",
+      "time": "07:00",
+      "yes_no": 1
+     }
+    ],
+    "app_state": [
+     {
+      "key": "currentProfile",
+      "value": "w1"
+     },
+     {
+      "key": "other",
+      "value": "x"
+     }
+    ],
+    "checkin": [
+     {
+      "about_yesterday": 0,
+      "alert": "sound",
+      "background_interval_sec": 10,
+      "background_kind": "none",
+      "commitment": "strict",
+      "enabled": 1,
+      "id": "c1",
+      "kind": "checkin",
+      "name": "Morning",
+      "position": 0,
+      "profile_id": "",
+      "repeat_kind": "daily",
+      "snooze_minutes": 10,
+      "voice_headphones_only": 1,
+      "voice_source": "text"
+     },
+     {
+      "about_yesterday": 0,
+      "alert": "sound",
+      "background_interval_sec": 10,
+      "background_kind": "none",
+      "commitment": "strict",
+      "enabled": 1,
+      "id": "c2",
+      "kind": "checkin",
+      "name": "Morning",
+      "position": 0,
+      "profile_id": "w1",
+      "repeat_kind": "daily",
+      "snooze_minutes": 10,
+      "voice_headphones_only": 1,
+      "voice_source": "text"
+     }
+    ],
+    "checkin_share": [
+     {
+      "checkin_id": "c1",
+      "connection_id": "L1",
+      "profile_id": ""
+     },
+     {
+      "checkin_id": "c2",
+      "connection_id": "L1",
+      "profile_id": "w1"
+     }
+    ],
+    "checkin_trigger": [
+     {
+      "checkin_id": "c1",
+      "hour": 7,
+      "kind": "time",
+      "min_run_minutes": 0,
+      "minute": 0,
+      "once_per_day": 1,
+      "position": 0,
+      "profile_id": "",
+      "where_mode": "anywhere"
+     },
+     {
+      "checkin_id": "c2",
+      "hour": 7,
+      "kind": "time",
+      "min_run_minutes": 0,
+      "minute": 0,
+      "once_per_day": 1,
+      "position": 0,
+      "profile_id": "w1",
+      "where_mode": "anywhere"
+     }
+    ],
+    "comment": [
+     {
+      "created_at": 1,
+      "got_at": 1,
+      "id": "k1",
+      "mine": 1,
+      "profile_id": "",
+      "text": "Hi",
+      "thread": "c1",
+      "updated_at": 1
+     },
+     {
+      "created_at": 1,
+      "got_at": 1,
+      "id": "k2",
+      "mine": 1,
+      "profile_id": "w1",
+      "text": "Hi",
+      "thread": "c2",
+      "updated_at": 1
+     }
+    ],
+    "deleted_item": [
+     {
+      "deleted_at": 5,
+      "item_id": "x",
+      "profile_id": ""
+     },
+     {
+      "deleted_at": 5,
+      "item_id": "x",
+      "profile_id": "w1"
+     }
+    ],
+    "pending": [
+     {
+      "checkin_id": "c1",
+      "day": "2026-12-01",
+      "practice": 0,
+      "profile_id": "",
+      "seq": 0,
+      "time": "07:00"
+     },
+     {
+      "checkin_id": "c2",
+      "day": "2026-12-01",
+      "practice": 0,
+      "profile_id": "w1",
+      "seq": 0,
+      "time": "07:00"
+     }
+    ],
+    "pending_effect": [
+     {
+      "created_at": 1,
+      "key": "comments:c",
+      "kind": "notification",
+      "payload": "",
+      "profile_id": "",
+      "seq": 1
+     },
+     {
+      "created_at": 1,
+      "key": "comments:c",
+      "kind": "notification",
+      "payload": "",
+      "profile_id": "w1",
+      "seq": 1
+     }
+    ],
+    "profile": [
+     {
+      "id": "",
+      "name": "Personal",
+      "position": 0
+     },
+     {
+      "id": "w1",
+      "name": "Work",
+      "position": 1
+     },
+     {
+      "id": "h1",
+      "name": "Home",
+      "position": 1
+     }
+    ],
+    "question": [
+     {
+      "checkin_id": "c1",
+      "id": "q",
+      "position": 0,
+      "profile_id": "",
+      "step_position": 0,
+      "text": "Q?",
+      "type": "yesNo",
+      "yes_is_good": 1
+     },
+     {
+      "checkin_id": "c2",
+      "id": "q",
+      "position": 0,
+      "profile_id": "w1",
+      "step_position": 0,
+      "text": "Q?",
+      "type": "yesNo",
+      "yes_is_good": 1
+     }
+    ],
+    "setting": [
+     {
+      "key": "theme",
+      "ns": "gist",
+      "profile_id": "",
+      "type": "i",
+      "value": "2"
+     },
+     {
+      "key": "theme",
+      "ns": "gist",
+      "profile_id": "w1",
+      "type": "i",
+      "value": "2"
+     }
+    ],
+    "slot_result": [
+     {
+      "checkin_id": "c1",
+      "day": "2026-12-01",
+      "profile_id": "",
+      "status": "done",
+      "time": "07:00"
+     },
+     {
+      "checkin_id": "c2",
+      "day": "2026-12-01",
+      "profile_id": "w1",
+      "status": "done",
+      "time": "07:00"
+     }
+    ],
+    "step": [
+     {
+      "checkin_id": "c1",
+      "id": "s",
+      "kind": "questions",
+      "math_count": 3,
+      "math_level": 2,
+      "pick_count": 3,
+      "position": 0,
+      "profile_id": ""
+     },
+     {
+      "checkin_id": "c2",
+      "id": "s",
+      "kind": "questions",
+      "math_count": 3,
+      "math_level": 2,
+      "pick_count": 3,
+      "position": 0,
+      "profile_id": "w1"
+     }
+    ]
+   },
+   "request": {
+    "call": "profiles.add",
+    "args": {
+     "profileId": "n2",
+     "name": "   "
+    }
+   },
+   "answer": {
+    "id": "n2",
+    "name": "Profile"
+   },
+   "profileAfter": [
+    {
+     "id": "",
+     "name": "Personal",
+     "position": 0
+    },
+    {
+     "id": "w1",
+     "name": "Work",
+     "position": 1
+    },
+    {
+     "id": "h1",
+     "name": "Home",
+     "position": 1
+    },
+    {
+     "id": "n2",
+     "name": "Profile",
+     "position": 2
+    }
+   ],
+   "appStateAfter": [
+    {
+     "key": "currentProfile",
+     "value": "w1"
+    },
+    {
+     "key": "other",
+     "value": "x"
+    }
+   ],
+   "countsAfter": {
+    "answer": {
+     "": 1,
+     "w1": 1
+    },
+    "checkin": {
+     "": 1,
+     "w1": 1
+    },
+    "checkin_share": {
+     "": 1,
+     "w1": 1
+    },
+    "checkin_trigger": {
+     "": 1,
+     "w1": 1
+    },
+    "comment": {
+     "": 1,
+     "w1": 1
+    },
+    "deleted_item": {
+     "": 1,
+     "w1": 1
+    },
+    "pending": {
+     "": 1,
+     "w1": 1
+    },
+    "pending_effect": {
+     "": 1,
+     "w1": 1
+    },
+    "question": {
+     "": 1,
+     "w1": 1
+    },
+    "setting": {
+     "": 1,
+     "w1": 1
+    },
+    "slot_result": {
+     "": 1,
+     "w1": 1
+    },
+    "step": {
+     "": 1,
+     "w1": 1
+    }
+   }
+  },
+  {
+   "about": "adding the very first besides the original",
+   "tables": {
+    "answer": [
+     {
+      "checkin_id": "c1",
+      "day": "2026-12-01",
+      "profile_id": "",
+      "question_id": "q",
+      "time": "07:00",
+      "yes_no": 1
+     },
+     {
+      "checkin_id": "c2",
+      "day": "2026-12-01",
+      "profile_id": "w1",
+      "question_id": "q",
+      "time": "07:00",
+      "yes_no": 1
+     }
+    ],
+    "app_state": [
+     {
+      "key": "currentProfile",
+      "value": "w1"
+     },
+     {
+      "key": "other",
+      "value": "x"
+     }
+    ],
+    "checkin": [
+     {
+      "about_yesterday": 0,
+      "alert": "sound",
+      "background_interval_sec": 10,
+      "background_kind": "none",
+      "commitment": "strict",
+      "enabled": 1,
+      "id": "c1",
+      "kind": "checkin",
+      "name": "Morning",
+      "position": 0,
+      "profile_id": "",
+      "repeat_kind": "daily",
+      "snooze_minutes": 10,
+      "voice_headphones_only": 1,
+      "voice_source": "text"
+     },
+     {
+      "about_yesterday": 0,
+      "alert": "sound",
+      "background_interval_sec": 10,
+      "background_kind": "none",
+      "commitment": "strict",
+      "enabled": 1,
+      "id": "c2",
+      "kind": "checkin",
+      "name": "Morning",
+      "position": 0,
+      "profile_id": "w1",
+      "repeat_kind": "daily",
+      "snooze_minutes": 10,
+      "voice_headphones_only": 1,
+      "voice_source": "text"
+     }
+    ],
+    "checkin_share": [
+     {
+      "checkin_id": "c1",
+      "connection_id": "L1",
+      "profile_id": ""
+     },
+     {
+      "checkin_id": "c2",
+      "connection_id": "L1",
+      "profile_id": "w1"
+     }
+    ],
+    "checkin_trigger": [
+     {
+      "checkin_id": "c1",
+      "hour": 7,
+      "kind": "time",
+      "min_run_minutes": 0,
+      "minute": 0,
+      "once_per_day": 1,
+      "position": 0,
+      "profile_id": "",
+      "where_mode": "anywhere"
+     },
+     {
+      "checkin_id": "c2",
+      "hour": 7,
+      "kind": "time",
+      "min_run_minutes": 0,
+      "minute": 0,
+      "once_per_day": 1,
+      "position": 0,
+      "profile_id": "w1",
+      "where_mode": "anywhere"
+     }
+    ],
+    "comment": [
+     {
+      "created_at": 1,
+      "got_at": 1,
+      "id": "k1",
+      "mine": 1,
+      "profile_id": "",
+      "text": "Hi",
+      "thread": "c1",
+      "updated_at": 1
+     },
+     {
+      "created_at": 1,
+      "got_at": 1,
+      "id": "k2",
+      "mine": 1,
+      "profile_id": "w1",
+      "text": "Hi",
+      "thread": "c2",
+      "updated_at": 1
+     }
+    ],
+    "deleted_item": [
+     {
+      "deleted_at": 5,
+      "item_id": "x",
+      "profile_id": ""
+     },
+     {
+      "deleted_at": 5,
+      "item_id": "x",
+      "profile_id": "w1"
+     }
+    ],
+    "pending": [
+     {
+      "checkin_id": "c1",
+      "day": "2026-12-01",
+      "practice": 0,
+      "profile_id": "",
+      "seq": 0,
+      "time": "07:00"
+     },
+     {
+      "checkin_id": "c2",
+      "day": "2026-12-01",
+      "practice": 0,
+      "profile_id": "w1",
+      "seq": 0,
+      "time": "07:00"
+     }
+    ],
+    "pending_effect": [
+     {
+      "created_at": 1,
+      "key": "comments:c",
+      "kind": "notification",
+      "payload": "",
+      "profile_id": "",
+      "seq": 1
+     },
+     {
+      "created_at": 1,
+      "key": "comments:c",
+      "kind": "notification",
+      "payload": "",
+      "profile_id": "w1",
+      "seq": 1
+     }
+    ],
+    "profile": [],
+    "question": [
+     {
+      "checkin_id": "c1",
+      "id": "q",
+      "position": 0,
+      "profile_id": "",
+      "step_position": 0,
+      "text": "Q?",
+      "type": "yesNo",
+      "yes_is_good": 1
+     },
+     {
+      "checkin_id": "c2",
+      "id": "q",
+      "position": 0,
+      "profile_id": "w1",
+      "step_position": 0,
+      "text": "Q?",
+      "type": "yesNo",
+      "yes_is_good": 1
+     }
+    ],
+    "setting": [
+     {
+      "key": "theme",
+      "ns": "gist",
+      "profile_id": "",
+      "type": "i",
+      "value": "2"
+     },
+     {
+      "key": "theme",
+      "ns": "gist",
+      "profile_id": "w1",
+      "type": "i",
+      "value": "2"
+     }
+    ],
+    "slot_result": [
+     {
+      "checkin_id": "c1",
+      "day": "2026-12-01",
+      "profile_id": "",
+      "status": "done",
+      "time": "07:00"
+     },
+     {
+      "checkin_id": "c2",
+      "day": "2026-12-01",
+      "profile_id": "w1",
+      "status": "done",
+      "time": "07:00"
+     }
+    ],
+    "step": [
+     {
+      "checkin_id": "c1",
+      "id": "s",
+      "kind": "questions",
+      "math_count": 3,
+      "math_level": 2,
+      "pick_count": 3,
+      "position": 0,
+      "profile_id": ""
+     },
+     {
+      "checkin_id": "c2",
+      "id": "s",
+      "kind": "questions",
+      "math_count": 3,
+      "math_level": 2,
+      "pick_count": 3,
+      "position": 0,
+      "profile_id": "w1"
+     }
+    ]
+   },
+   "request": {
+    "call": "profiles.add",
+    "args": {
+     "profileId": "n3",
+     "name": "Work"
+    }
+   },
+   "answer": {
+    "id": "n3",
+    "name": "Work"
+   },
+   "profileAfter": [
+    {
+     "id": "n3",
+     "name": "Work",
+     "position": 1
+    }
+   ],
+   "appStateAfter": [
+    {
+     "key": "currentProfile",
+     "value": "w1"
+    },
+    {
+     "key": "other",
+     "value": "x"
+    }
+   ],
+   "countsAfter": {
+    "answer": {
+     "": 1,
+     "w1": 1
+    },
+    "checkin": {
+     "": 1,
+     "w1": 1
+    },
+    "checkin_share": {
+     "": 1,
+     "w1": 1
+    },
+    "checkin_trigger": {
+     "": 1,
+     "w1": 1
+    },
+    "comment": {
+     "": 1,
+     "w1": 1
+    },
+    "deleted_item": {
+     "": 1,
+     "w1": 1
+    },
+    "pending": {
+     "": 1,
+     "w1": 1
+    },
+    "pending_effect": {
+     "": 1,
+     "w1": 1
+    },
+    "question": {
+     "": 1,
+     "w1": 1
+    },
+    "setting": {
+     "": 1,
+     "w1": 1
+    },
+    "slot_result": {
+     "": 1,
+     "w1": 1
+    },
+    "step": {
+     "": 1,
+     "w1": 1
+    }
+   }
+  },
+  {
+   "about": "renaming one",
+   "tables": {
+    "answer": [
+     {
+      "checkin_id": "c1",
+      "day": "2026-12-01",
+      "profile_id": "",
+      "question_id": "q",
+      "time": "07:00",
+      "yes_no": 1
+     },
+     {
+      "checkin_id": "c2",
+      "day": "2026-12-01",
+      "profile_id": "w1",
+      "question_id": "q",
+      "time": "07:00",
+      "yes_no": 1
+     }
+    ],
+    "app_state": [
+     {
+      "key": "currentProfile",
+      "value": "w1"
+     },
+     {
+      "key": "other",
+      "value": "x"
+     }
+    ],
+    "checkin": [
+     {
+      "about_yesterday": 0,
+      "alert": "sound",
+      "background_interval_sec": 10,
+      "background_kind": "none",
+      "commitment": "strict",
+      "enabled": 1,
+      "id": "c1",
+      "kind": "checkin",
+      "name": "Morning",
+      "position": 0,
+      "profile_id": "",
+      "repeat_kind": "daily",
+      "snooze_minutes": 10,
+      "voice_headphones_only": 1,
+      "voice_source": "text"
+     },
+     {
+      "about_yesterday": 0,
+      "alert": "sound",
+      "background_interval_sec": 10,
+      "background_kind": "none",
+      "commitment": "strict",
+      "enabled": 1,
+      "id": "c2",
+      "kind": "checkin",
+      "name": "Morning",
+      "position": 0,
+      "profile_id": "w1",
+      "repeat_kind": "daily",
+      "snooze_minutes": 10,
+      "voice_headphones_only": 1,
+      "voice_source": "text"
+     }
+    ],
+    "checkin_share": [
+     {
+      "checkin_id": "c1",
+      "connection_id": "L1",
+      "profile_id": ""
+     },
+     {
+      "checkin_id": "c2",
+      "connection_id": "L1",
+      "profile_id": "w1"
+     }
+    ],
+    "checkin_trigger": [
+     {
+      "checkin_id": "c1",
+      "hour": 7,
+      "kind": "time",
+      "min_run_minutes": 0,
+      "minute": 0,
+      "once_per_day": 1,
+      "position": 0,
+      "profile_id": "",
+      "where_mode": "anywhere"
+     },
+     {
+      "checkin_id": "c2",
+      "hour": 7,
+      "kind": "time",
+      "min_run_minutes": 0,
+      "minute": 0,
+      "once_per_day": 1,
+      "position": 0,
+      "profile_id": "w1",
+      "where_mode": "anywhere"
+     }
+    ],
+    "comment": [
+     {
+      "created_at": 1,
+      "got_at": 1,
+      "id": "k1",
+      "mine": 1,
+      "profile_id": "",
+      "text": "Hi",
+      "thread": "c1",
+      "updated_at": 1
+     },
+     {
+      "created_at": 1,
+      "got_at": 1,
+      "id": "k2",
+      "mine": 1,
+      "profile_id": "w1",
+      "text": "Hi",
+      "thread": "c2",
+      "updated_at": 1
+     }
+    ],
+    "deleted_item": [
+     {
+      "deleted_at": 5,
+      "item_id": "x",
+      "profile_id": ""
+     },
+     {
+      "deleted_at": 5,
+      "item_id": "x",
+      "profile_id": "w1"
+     }
+    ],
+    "pending": [
+     {
+      "checkin_id": "c1",
+      "day": "2026-12-01",
+      "practice": 0,
+      "profile_id": "",
+      "seq": 0,
+      "time": "07:00"
+     },
+     {
+      "checkin_id": "c2",
+      "day": "2026-12-01",
+      "practice": 0,
+      "profile_id": "w1",
+      "seq": 0,
+      "time": "07:00"
+     }
+    ],
+    "pending_effect": [
+     {
+      "created_at": 1,
+      "key": "comments:c",
+      "kind": "notification",
+      "payload": "",
+      "profile_id": "",
+      "seq": 1
+     },
+     {
+      "created_at": 1,
+      "key": "comments:c",
+      "kind": "notification",
+      "payload": "",
+      "profile_id": "w1",
+      "seq": 1
+     }
+    ],
+    "profile": [
+     {
+      "id": "",
+      "name": "Personal",
+      "position": 0
+     },
+     {
+      "id": "w1",
+      "name": "Work",
+      "position": 1
+     },
+     {
+      "id": "h1",
+      "name": "Home",
+      "position": 1
+     }
+    ],
+    "question": [
+     {
+      "checkin_id": "c1",
+      "id": "q",
+      "position": 0,
+      "profile_id": "",
+      "step_position": 0,
+      "text": "Q?",
+      "type": "yesNo",
+      "yes_is_good": 1
+     },
+     {
+      "checkin_id": "c2",
+      "id": "q",
+      "position": 0,
+      "profile_id": "w1",
+      "step_position": 0,
+      "text": "Q?",
+      "type": "yesNo",
+      "yes_is_good": 1
+     }
+    ],
+    "setting": [
+     {
+      "key": "theme",
+      "ns": "gist",
+      "profile_id": "",
+      "type": "i",
+      "value": "2"
+     },
+     {
+      "key": "theme",
+      "ns": "gist",
+      "profile_id": "w1",
+      "type": "i",
+      "value": "2"
+     }
+    ],
+    "slot_result": [
+     {
+      "checkin_id": "c1",
+      "day": "2026-12-01",
+      "profile_id": "",
+      "status": "done",
+      "time": "07:00"
+     },
+     {
+      "checkin_id": "c2",
+      "day": "2026-12-01",
+      "profile_id": "w1",
+      "status": "done",
+      "time": "07:00"
+     }
+    ],
+    "step": [
+     {
+      "checkin_id": "c1",
+      "id": "s",
+      "kind": "questions",
+      "math_count": 3,
+      "math_level": 2,
+      "pick_count": 3,
+      "position": 0,
+      "profile_id": ""
+     },
+     {
+      "checkin_id": "c2",
+      "id": "s",
+      "kind": "questions",
+      "math_count": 3,
+      "math_level": 2,
+      "pick_count": 3,
+      "position": 0,
+      "profile_id": "w1"
+     }
+    ]
+   },
+   "request": {
+    "call": "profiles.rename",
+    "args": {
+     "profileId": "w1",
+     "name": " Office "
+    }
+   },
+   "answer": null,
+   "profileAfter": [
+    {
+     "id": "",
+     "name": "Personal",
+     "position": 0
+    },
+    {
+     "id": "w1",
+     "name": "Office",
+     "position": 1
+    },
+    {
+     "id": "h1",
+     "name": "Home",
+     "position": 1
+    }
+   ],
+   "appStateAfter": [
+    {
+     "key": "currentProfile",
+     "value": "w1"
+    },
+    {
+     "key": "other",
+     "value": "x"
+    }
+   ],
+   "countsAfter": {
+    "answer": {
+     "": 1,
+     "w1": 1
+    },
+    "checkin": {
+     "": 1,
+     "w1": 1
+    },
+    "checkin_share": {
+     "": 1,
+     "w1": 1
+    },
+    "checkin_trigger": {
+     "": 1,
+     "w1": 1
+    },
+    "comment": {
+     "": 1,
+     "w1": 1
+    },
+    "deleted_item": {
+     "": 1,
+     "w1": 1
+    },
+    "pending": {
+     "": 1,
+     "w1": 1
+    },
+    "pending_effect": {
+     "": 1,
+     "w1": 1
+    },
+    "question": {
+     "": 1,
+     "w1": 1
+    },
+    "setting": {
+     "": 1,
+     "w1": 1
+    },
+    "slot_result": {
+     "": 1,
+     "w1": 1
+    },
+    "step": {
+     "": 1,
+     "w1": 1
+    }
+   }
+  },
+  {
+   "about": "renaming to nothing: unchanged",
+   "tables": {
+    "answer": [
+     {
+      "checkin_id": "c1",
+      "day": "2026-12-01",
+      "profile_id": "",
+      "question_id": "q",
+      "time": "07:00",
+      "yes_no": 1
+     },
+     {
+      "checkin_id": "c2",
+      "day": "2026-12-01",
+      "profile_id": "w1",
+      "question_id": "q",
+      "time": "07:00",
+      "yes_no": 1
+     }
+    ],
+    "app_state": [
+     {
+      "key": "currentProfile",
+      "value": "w1"
+     },
+     {
+      "key": "other",
+      "value": "x"
+     }
+    ],
+    "checkin": [
+     {
+      "about_yesterday": 0,
+      "alert": "sound",
+      "background_interval_sec": 10,
+      "background_kind": "none",
+      "commitment": "strict",
+      "enabled": 1,
+      "id": "c1",
+      "kind": "checkin",
+      "name": "Morning",
+      "position": 0,
+      "profile_id": "",
+      "repeat_kind": "daily",
+      "snooze_minutes": 10,
+      "voice_headphones_only": 1,
+      "voice_source": "text"
+     },
+     {
+      "about_yesterday": 0,
+      "alert": "sound",
+      "background_interval_sec": 10,
+      "background_kind": "none",
+      "commitment": "strict",
+      "enabled": 1,
+      "id": "c2",
+      "kind": "checkin",
+      "name": "Morning",
+      "position": 0,
+      "profile_id": "w1",
+      "repeat_kind": "daily",
+      "snooze_minutes": 10,
+      "voice_headphones_only": 1,
+      "voice_source": "text"
+     }
+    ],
+    "checkin_share": [
+     {
+      "checkin_id": "c1",
+      "connection_id": "L1",
+      "profile_id": ""
+     },
+     {
+      "checkin_id": "c2",
+      "connection_id": "L1",
+      "profile_id": "w1"
+     }
+    ],
+    "checkin_trigger": [
+     {
+      "checkin_id": "c1",
+      "hour": 7,
+      "kind": "time",
+      "min_run_minutes": 0,
+      "minute": 0,
+      "once_per_day": 1,
+      "position": 0,
+      "profile_id": "",
+      "where_mode": "anywhere"
+     },
+     {
+      "checkin_id": "c2",
+      "hour": 7,
+      "kind": "time",
+      "min_run_minutes": 0,
+      "minute": 0,
+      "once_per_day": 1,
+      "position": 0,
+      "profile_id": "w1",
+      "where_mode": "anywhere"
+     }
+    ],
+    "comment": [
+     {
+      "created_at": 1,
+      "got_at": 1,
+      "id": "k1",
+      "mine": 1,
+      "profile_id": "",
+      "text": "Hi",
+      "thread": "c1",
+      "updated_at": 1
+     },
+     {
+      "created_at": 1,
+      "got_at": 1,
+      "id": "k2",
+      "mine": 1,
+      "profile_id": "w1",
+      "text": "Hi",
+      "thread": "c2",
+      "updated_at": 1
+     }
+    ],
+    "deleted_item": [
+     {
+      "deleted_at": 5,
+      "item_id": "x",
+      "profile_id": ""
+     },
+     {
+      "deleted_at": 5,
+      "item_id": "x",
+      "profile_id": "w1"
+     }
+    ],
+    "pending": [
+     {
+      "checkin_id": "c1",
+      "day": "2026-12-01",
+      "practice": 0,
+      "profile_id": "",
+      "seq": 0,
+      "time": "07:00"
+     },
+     {
+      "checkin_id": "c2",
+      "day": "2026-12-01",
+      "practice": 0,
+      "profile_id": "w1",
+      "seq": 0,
+      "time": "07:00"
+     }
+    ],
+    "pending_effect": [
+     {
+      "created_at": 1,
+      "key": "comments:c",
+      "kind": "notification",
+      "payload": "",
+      "profile_id": "",
+      "seq": 1
+     },
+     {
+      "created_at": 1,
+      "key": "comments:c",
+      "kind": "notification",
+      "payload": "",
+      "profile_id": "w1",
+      "seq": 1
+     }
+    ],
+    "profile": [
+     {
+      "id": "",
+      "name": "Personal",
+      "position": 0
+     },
+     {
+      "id": "w1",
+      "name": "Work",
+      "position": 1
+     },
+     {
+      "id": "h1",
+      "name": "Home",
+      "position": 1
+     }
+    ],
+    "question": [
+     {
+      "checkin_id": "c1",
+      "id": "q",
+      "position": 0,
+      "profile_id": "",
+      "step_position": 0,
+      "text": "Q?",
+      "type": "yesNo",
+      "yes_is_good": 1
+     },
+     {
+      "checkin_id": "c2",
+      "id": "q",
+      "position": 0,
+      "profile_id": "w1",
+      "step_position": 0,
+      "text": "Q?",
+      "type": "yesNo",
+      "yes_is_good": 1
+     }
+    ],
+    "setting": [
+     {
+      "key": "theme",
+      "ns": "gist",
+      "profile_id": "",
+      "type": "i",
+      "value": "2"
+     },
+     {
+      "key": "theme",
+      "ns": "gist",
+      "profile_id": "w1",
+      "type": "i",
+      "value": "2"
+     }
+    ],
+    "slot_result": [
+     {
+      "checkin_id": "c1",
+      "day": "2026-12-01",
+      "profile_id": "",
+      "status": "done",
+      "time": "07:00"
+     },
+     {
+      "checkin_id": "c2",
+      "day": "2026-12-01",
+      "profile_id": "w1",
+      "status": "done",
+      "time": "07:00"
+     }
+    ],
+    "step": [
+     {
+      "checkin_id": "c1",
+      "id": "s",
+      "kind": "questions",
+      "math_count": 3,
+      "math_level": 2,
+      "pick_count": 3,
+      "position": 0,
+      "profile_id": ""
+     },
+     {
+      "checkin_id": "c2",
+      "id": "s",
+      "kind": "questions",
+      "math_count": 3,
+      "math_level": 2,
+      "pick_count": 3,
+      "position": 0,
+      "profile_id": "w1"
+     }
+    ]
+   },
+   "request": {
+    "call": "profiles.rename",
+    "args": {
+     "profileId": "w1",
+     "name": "  "
+    }
+   },
+   "answer": null,
+   "profileAfter": [
+    {
+     "id": "",
+     "name": "Personal",
+     "position": 0
+    },
+    {
+     "id": "w1",
+     "name": "Work",
+     "position": 1
+    },
+    {
+     "id": "h1",
+     "name": "Home",
+     "position": 1
+    }
+   ],
+   "appStateAfter": [
+    {
+     "key": "currentProfile",
+     "value": "w1"
+    },
+    {
+     "key": "other",
+     "value": "x"
+    }
+   ],
+   "countsAfter": {
+    "answer": {
+     "": 1,
+     "w1": 1
+    },
+    "checkin": {
+     "": 1,
+     "w1": 1
+    },
+    "checkin_share": {
+     "": 1,
+     "w1": 1
+    },
+    "checkin_trigger": {
+     "": 1,
+     "w1": 1
+    },
+    "comment": {
+     "": 1,
+     "w1": 1
+    },
+    "deleted_item": {
+     "": 1,
+     "w1": 1
+    },
+    "pending": {
+     "": 1,
+     "w1": 1
+    },
+    "pending_effect": {
+     "": 1,
+     "w1": 1
+    },
+    "question": {
+     "": 1,
+     "w1": 1
+    },
+    "setting": {
+     "": 1,
+     "w1": 1
+    },
+    "slot_result": {
+     "": 1,
+     "w1": 1
+    },
+    "step": {
+     "": 1,
+     "w1": 1
+    }
+   }
+  },
+  {
+   "about": "renaming the first profile before it has a row gives it one",
+   "tables": {
+    "answer": [
+     {
+      "checkin_id": "c1",
+      "day": "2026-12-01",
+      "profile_id": "",
+      "question_id": "q",
+      "time": "07:00",
+      "yes_no": 1
+     },
+     {
+      "checkin_id": "c2",
+      "day": "2026-12-01",
+      "profile_id": "w1",
+      "question_id": "q",
+      "time": "07:00",
+      "yes_no": 1
+     }
+    ],
+    "app_state": [
+     {
+      "key": "currentProfile",
+      "value": "w1"
+     },
+     {
+      "key": "other",
+      "value": "x"
+     }
+    ],
+    "checkin": [
+     {
+      "about_yesterday": 0,
+      "alert": "sound",
+      "background_interval_sec": 10,
+      "background_kind": "none",
+      "commitment": "strict",
+      "enabled": 1,
+      "id": "c1",
+      "kind": "checkin",
+      "name": "Morning",
+      "position": 0,
+      "profile_id": "",
+      "repeat_kind": "daily",
+      "snooze_minutes": 10,
+      "voice_headphones_only": 1,
+      "voice_source": "text"
+     },
+     {
+      "about_yesterday": 0,
+      "alert": "sound",
+      "background_interval_sec": 10,
+      "background_kind": "none",
+      "commitment": "strict",
+      "enabled": 1,
+      "id": "c2",
+      "kind": "checkin",
+      "name": "Morning",
+      "position": 0,
+      "profile_id": "w1",
+      "repeat_kind": "daily",
+      "snooze_minutes": 10,
+      "voice_headphones_only": 1,
+      "voice_source": "text"
+     }
+    ],
+    "checkin_share": [
+     {
+      "checkin_id": "c1",
+      "connection_id": "L1",
+      "profile_id": ""
+     },
+     {
+      "checkin_id": "c2",
+      "connection_id": "L1",
+      "profile_id": "w1"
+     }
+    ],
+    "checkin_trigger": [
+     {
+      "checkin_id": "c1",
+      "hour": 7,
+      "kind": "time",
+      "min_run_minutes": 0,
+      "minute": 0,
+      "once_per_day": 1,
+      "position": 0,
+      "profile_id": "",
+      "where_mode": "anywhere"
+     },
+     {
+      "checkin_id": "c2",
+      "hour": 7,
+      "kind": "time",
+      "min_run_minutes": 0,
+      "minute": 0,
+      "once_per_day": 1,
+      "position": 0,
+      "profile_id": "w1",
+      "where_mode": "anywhere"
+     }
+    ],
+    "comment": [
+     {
+      "created_at": 1,
+      "got_at": 1,
+      "id": "k1",
+      "mine": 1,
+      "profile_id": "",
+      "text": "Hi",
+      "thread": "c1",
+      "updated_at": 1
+     },
+     {
+      "created_at": 1,
+      "got_at": 1,
+      "id": "k2",
+      "mine": 1,
+      "profile_id": "w1",
+      "text": "Hi",
+      "thread": "c2",
+      "updated_at": 1
+     }
+    ],
+    "deleted_item": [
+     {
+      "deleted_at": 5,
+      "item_id": "x",
+      "profile_id": ""
+     },
+     {
+      "deleted_at": 5,
+      "item_id": "x",
+      "profile_id": "w1"
+     }
+    ],
+    "pending": [
+     {
+      "checkin_id": "c1",
+      "day": "2026-12-01",
+      "practice": 0,
+      "profile_id": "",
+      "seq": 0,
+      "time": "07:00"
+     },
+     {
+      "checkin_id": "c2",
+      "day": "2026-12-01",
+      "practice": 0,
+      "profile_id": "w1",
+      "seq": 0,
+      "time": "07:00"
+     }
+    ],
+    "pending_effect": [
+     {
+      "created_at": 1,
+      "key": "comments:c",
+      "kind": "notification",
+      "payload": "",
+      "profile_id": "",
+      "seq": 1
+     },
+     {
+      "created_at": 1,
+      "key": "comments:c",
+      "kind": "notification",
+      "payload": "",
+      "profile_id": "w1",
+      "seq": 1
+     }
+    ],
+    "profile": [
+     {
+      "id": "w1",
+      "name": "Work",
+      "position": 1
+     },
+     {
+      "id": "h1",
+      "name": "Home",
+      "position": 1
+     }
+    ],
+    "question": [
+     {
+      "checkin_id": "c1",
+      "id": "q",
+      "position": 0,
+      "profile_id": "",
+      "step_position": 0,
+      "text": "Q?",
+      "type": "yesNo",
+      "yes_is_good": 1
+     },
+     {
+      "checkin_id": "c2",
+      "id": "q",
+      "position": 0,
+      "profile_id": "w1",
+      "step_position": 0,
+      "text": "Q?",
+      "type": "yesNo",
+      "yes_is_good": 1
+     }
+    ],
+    "setting": [
+     {
+      "key": "theme",
+      "ns": "gist",
+      "profile_id": "",
+      "type": "i",
+      "value": "2"
+     },
+     {
+      "key": "theme",
+      "ns": "gist",
+      "profile_id": "w1",
+      "type": "i",
+      "value": "2"
+     }
+    ],
+    "slot_result": [
+     {
+      "checkin_id": "c1",
+      "day": "2026-12-01",
+      "profile_id": "",
+      "status": "done",
+      "time": "07:00"
+     },
+     {
+      "checkin_id": "c2",
+      "day": "2026-12-01",
+      "profile_id": "w1",
+      "status": "done",
+      "time": "07:00"
+     }
+    ],
+    "step": [
+     {
+      "checkin_id": "c1",
+      "id": "s",
+      "kind": "questions",
+      "math_count": 3,
+      "math_level": 2,
+      "pick_count": 3,
+      "position": 0,
+      "profile_id": ""
+     },
+     {
+      "checkin_id": "c2",
+      "id": "s",
+      "kind": "questions",
+      "math_count": 3,
+      "math_level": 2,
+      "pick_count": 3,
+      "position": 0,
+      "profile_id": "w1"
+     }
+    ]
+   },
+   "request": {
+    "call": "profiles.rename",
+    "args": {
+     "profileId": "",
+     "name": "Me"
+    }
+   },
+   "answer": null,
+   "profileAfter": [
+    {
+     "id": "w1",
+     "name": "Work",
+     "position": 1
+    },
+    {
+     "id": "h1",
+     "name": "Home",
+     "position": 1
+    },
+    {
+     "id": "",
+     "name": "Me",
+     "position": 0
+    }
+   ],
+   "appStateAfter": [
+    {
+     "key": "currentProfile",
+     "value": "w1"
+    },
+    {
+     "key": "other",
+     "value": "x"
+    }
+   ],
+   "countsAfter": {
+    "answer": {
+     "": 1,
+     "w1": 1
+    },
+    "checkin": {
+     "": 1,
+     "w1": 1
+    },
+    "checkin_share": {
+     "": 1,
+     "w1": 1
+    },
+    "checkin_trigger": {
+     "": 1,
+     "w1": 1
+    },
+    "comment": {
+     "": 1,
+     "w1": 1
+    },
+    "deleted_item": {
+     "": 1,
+     "w1": 1
+    },
+    "pending": {
+     "": 1,
+     "w1": 1
+    },
+    "pending_effect": {
+     "": 1,
+     "w1": 1
+    },
+    "question": {
+     "": 1,
+     "w1": 1
+    },
+    "setting": {
+     "": 1,
+     "w1": 1
+    },
+    "slot_result": {
+     "": 1,
+     "w1": 1
+    },
+    "step": {
+     "": 1,
+     "w1": 1
+    }
+   }
+  },
+  {
+   "about": "renaming one that isn't there: nothing",
+   "tables": {
+    "answer": [
+     {
+      "checkin_id": "c1",
+      "day": "2026-12-01",
+      "profile_id": "",
+      "question_id": "q",
+      "time": "07:00",
+      "yes_no": 1
+     },
+     {
+      "checkin_id": "c2",
+      "day": "2026-12-01",
+      "profile_id": "w1",
+      "question_id": "q",
+      "time": "07:00",
+      "yes_no": 1
+     }
+    ],
+    "app_state": [
+     {
+      "key": "currentProfile",
+      "value": "w1"
+     },
+     {
+      "key": "other",
+      "value": "x"
+     }
+    ],
+    "checkin": [
+     {
+      "about_yesterday": 0,
+      "alert": "sound",
+      "background_interval_sec": 10,
+      "background_kind": "none",
+      "commitment": "strict",
+      "enabled": 1,
+      "id": "c1",
+      "kind": "checkin",
+      "name": "Morning",
+      "position": 0,
+      "profile_id": "",
+      "repeat_kind": "daily",
+      "snooze_minutes": 10,
+      "voice_headphones_only": 1,
+      "voice_source": "text"
+     },
+     {
+      "about_yesterday": 0,
+      "alert": "sound",
+      "background_interval_sec": 10,
+      "background_kind": "none",
+      "commitment": "strict",
+      "enabled": 1,
+      "id": "c2",
+      "kind": "checkin",
+      "name": "Morning",
+      "position": 0,
+      "profile_id": "w1",
+      "repeat_kind": "daily",
+      "snooze_minutes": 10,
+      "voice_headphones_only": 1,
+      "voice_source": "text"
+     }
+    ],
+    "checkin_share": [
+     {
+      "checkin_id": "c1",
+      "connection_id": "L1",
+      "profile_id": ""
+     },
+     {
+      "checkin_id": "c2",
+      "connection_id": "L1",
+      "profile_id": "w1"
+     }
+    ],
+    "checkin_trigger": [
+     {
+      "checkin_id": "c1",
+      "hour": 7,
+      "kind": "time",
+      "min_run_minutes": 0,
+      "minute": 0,
+      "once_per_day": 1,
+      "position": 0,
+      "profile_id": "",
+      "where_mode": "anywhere"
+     },
+     {
+      "checkin_id": "c2",
+      "hour": 7,
+      "kind": "time",
+      "min_run_minutes": 0,
+      "minute": 0,
+      "once_per_day": 1,
+      "position": 0,
+      "profile_id": "w1",
+      "where_mode": "anywhere"
+     }
+    ],
+    "comment": [
+     {
+      "created_at": 1,
+      "got_at": 1,
+      "id": "k1",
+      "mine": 1,
+      "profile_id": "",
+      "text": "Hi",
+      "thread": "c1",
+      "updated_at": 1
+     },
+     {
+      "created_at": 1,
+      "got_at": 1,
+      "id": "k2",
+      "mine": 1,
+      "profile_id": "w1",
+      "text": "Hi",
+      "thread": "c2",
+      "updated_at": 1
+     }
+    ],
+    "deleted_item": [
+     {
+      "deleted_at": 5,
+      "item_id": "x",
+      "profile_id": ""
+     },
+     {
+      "deleted_at": 5,
+      "item_id": "x",
+      "profile_id": "w1"
+     }
+    ],
+    "pending": [
+     {
+      "checkin_id": "c1",
+      "day": "2026-12-01",
+      "practice": 0,
+      "profile_id": "",
+      "seq": 0,
+      "time": "07:00"
+     },
+     {
+      "checkin_id": "c2",
+      "day": "2026-12-01",
+      "practice": 0,
+      "profile_id": "w1",
+      "seq": 0,
+      "time": "07:00"
+     }
+    ],
+    "pending_effect": [
+     {
+      "created_at": 1,
+      "key": "comments:c",
+      "kind": "notification",
+      "payload": "",
+      "profile_id": "",
+      "seq": 1
+     },
+     {
+      "created_at": 1,
+      "key": "comments:c",
+      "kind": "notification",
+      "payload": "",
+      "profile_id": "w1",
+      "seq": 1
+     }
+    ],
+    "profile": [
+     {
+      "id": "",
+      "name": "Personal",
+      "position": 0
+     },
+     {
+      "id": "w1",
+      "name": "Work",
+      "position": 1
+     },
+     {
+      "id": "h1",
+      "name": "Home",
+      "position": 1
+     }
+    ],
+    "question": [
+     {
+      "checkin_id": "c1",
+      "id": "q",
+      "position": 0,
+      "profile_id": "",
+      "step_position": 0,
+      "text": "Q?",
+      "type": "yesNo",
+      "yes_is_good": 1
+     },
+     {
+      "checkin_id": "c2",
+      "id": "q",
+      "position": 0,
+      "profile_id": "w1",
+      "step_position": 0,
+      "text": "Q?",
+      "type": "yesNo",
+      "yes_is_good": 1
+     }
+    ],
+    "setting": [
+     {
+      "key": "theme",
+      "ns": "gist",
+      "profile_id": "",
+      "type": "i",
+      "value": "2"
+     },
+     {
+      "key": "theme",
+      "ns": "gist",
+      "profile_id": "w1",
+      "type": "i",
+      "value": "2"
+     }
+    ],
+    "slot_result": [
+     {
+      "checkin_id": "c1",
+      "day": "2026-12-01",
+      "profile_id": "",
+      "status": "done",
+      "time": "07:00"
+     },
+     {
+      "checkin_id": "c2",
+      "day": "2026-12-01",
+      "profile_id": "w1",
+      "status": "done",
+      "time": "07:00"
+     }
+    ],
+    "step": [
+     {
+      "checkin_id": "c1",
+      "id": "s",
+      "kind": "questions",
+      "math_count": 3,
+      "math_level": 2,
+      "pick_count": 3,
+      "position": 0,
+      "profile_id": ""
+     },
+     {
+      "checkin_id": "c2",
+      "id": "s",
+      "kind": "questions",
+      "math_count": 3,
+      "math_level": 2,
+      "pick_count": 3,
+      "position": 0,
+      "profile_id": "w1"
+     }
+    ]
+   },
+   "request": {
+    "call": "profiles.rename",
+    "args": {
+     "profileId": "nope",
+     "name": "Ghost"
+    }
+   },
+   "answer": null,
+   "profileAfter": [
+    {
+     "id": "",
+     "name": "Personal",
+     "position": 0
+    },
+    {
+     "id": "w1",
+     "name": "Work",
+     "position": 1
+    },
+    {
+     "id": "h1",
+     "name": "Home",
+     "position": 1
+    }
+   ],
+   "appStateAfter": [
+    {
+     "key": "currentProfile",
+     "value": "w1"
+    },
+    {
+     "key": "other",
+     "value": "x"
+    }
+   ],
+   "countsAfter": {
+    "answer": {
+     "": 1,
+     "w1": 1
+    },
+    "checkin": {
+     "": 1,
+     "w1": 1
+    },
+    "checkin_share": {
+     "": 1,
+     "w1": 1
+    },
+    "checkin_trigger": {
+     "": 1,
+     "w1": 1
+    },
+    "comment": {
+     "": 1,
+     "w1": 1
+    },
+    "deleted_item": {
+     "": 1,
+     "w1": 1
+    },
+    "pending": {
+     "": 1,
+     "w1": 1
+    },
+    "pending_effect": {
+     "": 1,
+     "w1": 1
+    },
+    "question": {
+     "": 1,
+     "w1": 1
+    },
+    "setting": {
+     "": 1,
+     "w1": 1
+    },
+    "slot_result": {
+     "": 1,
+     "w1": 1
+    },
+    "step": {
+     "": 1,
+     "w1": 1
+    }
+   }
+  },
+  {
+   "about": "deleting one takes everything it kept, and nothing else",
+   "tables": {
+    "answer": [
+     {
+      "checkin_id": "c1",
+      "day": "2026-12-01",
+      "profile_id": "",
+      "question_id": "q",
+      "time": "07:00",
+      "yes_no": 1
+     },
+     {
+      "checkin_id": "c2",
+      "day": "2026-12-01",
+      "profile_id": "w1",
+      "question_id": "q",
+      "time": "07:00",
+      "yes_no": 1
+     }
+    ],
+    "app_state": [
+     {
+      "key": "currentProfile",
+      "value": "w1"
+     },
+     {
+      "key": "other",
+      "value": "x"
+     }
+    ],
+    "checkin": [
+     {
+      "about_yesterday": 0,
+      "alert": "sound",
+      "background_interval_sec": 10,
+      "background_kind": "none",
+      "commitment": "strict",
+      "enabled": 1,
+      "id": "c1",
+      "kind": "checkin",
+      "name": "Morning",
+      "position": 0,
+      "profile_id": "",
+      "repeat_kind": "daily",
+      "snooze_minutes": 10,
+      "voice_headphones_only": 1,
+      "voice_source": "text"
+     },
+     {
+      "about_yesterday": 0,
+      "alert": "sound",
+      "background_interval_sec": 10,
+      "background_kind": "none",
+      "commitment": "strict",
+      "enabled": 1,
+      "id": "c2",
+      "kind": "checkin",
+      "name": "Morning",
+      "position": 0,
+      "profile_id": "w1",
+      "repeat_kind": "daily",
+      "snooze_minutes": 10,
+      "voice_headphones_only": 1,
+      "voice_source": "text"
+     }
+    ],
+    "checkin_share": [
+     {
+      "checkin_id": "c1",
+      "connection_id": "L1",
+      "profile_id": ""
+     },
+     {
+      "checkin_id": "c2",
+      "connection_id": "L1",
+      "profile_id": "w1"
+     }
+    ],
+    "checkin_trigger": [
+     {
+      "checkin_id": "c1",
+      "hour": 7,
+      "kind": "time",
+      "min_run_minutes": 0,
+      "minute": 0,
+      "once_per_day": 1,
+      "position": 0,
+      "profile_id": "",
+      "where_mode": "anywhere"
+     },
+     {
+      "checkin_id": "c2",
+      "hour": 7,
+      "kind": "time",
+      "min_run_minutes": 0,
+      "minute": 0,
+      "once_per_day": 1,
+      "position": 0,
+      "profile_id": "w1",
+      "where_mode": "anywhere"
+     }
+    ],
+    "comment": [
+     {
+      "created_at": 1,
+      "got_at": 1,
+      "id": "k1",
+      "mine": 1,
+      "profile_id": "",
+      "text": "Hi",
+      "thread": "c1",
+      "updated_at": 1
+     },
+     {
+      "created_at": 1,
+      "got_at": 1,
+      "id": "k2",
+      "mine": 1,
+      "profile_id": "w1",
+      "text": "Hi",
+      "thread": "c2",
+      "updated_at": 1
+     }
+    ],
+    "deleted_item": [
+     {
+      "deleted_at": 5,
+      "item_id": "x",
+      "profile_id": ""
+     },
+     {
+      "deleted_at": 5,
+      "item_id": "x",
+      "profile_id": "w1"
+     }
+    ],
+    "pending": [
+     {
+      "checkin_id": "c1",
+      "day": "2026-12-01",
+      "practice": 0,
+      "profile_id": "",
+      "seq": 0,
+      "time": "07:00"
+     },
+     {
+      "checkin_id": "c2",
+      "day": "2026-12-01",
+      "practice": 0,
+      "profile_id": "w1",
+      "seq": 0,
+      "time": "07:00"
+     }
+    ],
+    "pending_effect": [
+     {
+      "created_at": 1,
+      "key": "comments:c",
+      "kind": "notification",
+      "payload": "",
+      "profile_id": "",
+      "seq": 1
+     },
+     {
+      "created_at": 1,
+      "key": "comments:c",
+      "kind": "notification",
+      "payload": "",
+      "profile_id": "w1",
+      "seq": 1
+     }
+    ],
+    "profile": [
+     {
+      "id": "",
+      "name": "Personal",
+      "position": 0
+     },
+     {
+      "id": "w1",
+      "name": "Work",
+      "position": 1
+     },
+     {
+      "id": "h1",
+      "name": "Home",
+      "position": 1
+     }
+    ],
+    "question": [
+     {
+      "checkin_id": "c1",
+      "id": "q",
+      "position": 0,
+      "profile_id": "",
+      "step_position": 0,
+      "text": "Q?",
+      "type": "yesNo",
+      "yes_is_good": 1
+     },
+     {
+      "checkin_id": "c2",
+      "id": "q",
+      "position": 0,
+      "profile_id": "w1",
+      "step_position": 0,
+      "text": "Q?",
+      "type": "yesNo",
+      "yes_is_good": 1
+     }
+    ],
+    "setting": [
+     {
+      "key": "theme",
+      "ns": "gist",
+      "profile_id": "",
+      "type": "i",
+      "value": "2"
+     },
+     {
+      "key": "theme",
+      "ns": "gist",
+      "profile_id": "w1",
+      "type": "i",
+      "value": "2"
+     }
+    ],
+    "slot_result": [
+     {
+      "checkin_id": "c1",
+      "day": "2026-12-01",
+      "profile_id": "",
+      "status": "done",
+      "time": "07:00"
+     },
+     {
+      "checkin_id": "c2",
+      "day": "2026-12-01",
+      "profile_id": "w1",
+      "status": "done",
+      "time": "07:00"
+     }
+    ],
+    "step": [
+     {
+      "checkin_id": "c1",
+      "id": "s",
+      "kind": "questions",
+      "math_count": 3,
+      "math_level": 2,
+      "pick_count": 3,
+      "position": 0,
+      "profile_id": ""
+     },
+     {
+      "checkin_id": "c2",
+      "id": "s",
+      "kind": "questions",
+      "math_count": 3,
+      "math_level": 2,
+      "pick_count": 3,
+      "position": 0,
+      "profile_id": "w1"
+     }
+    ]
+   },
+   "request": {
+    "call": "profiles.delete",
+    "args": {
+     "profileId": "w1"
+    }
+   },
+   "answer": null,
+   "profileAfter": [
+    {
+     "id": "",
+     "name": "Personal",
+     "position": 0
+    },
+    {
+     "id": "h1",
+     "name": "Home",
+     "position": 1
+    }
+   ],
+   "appStateAfter": [
+    {
+     "key": "currentProfile",
+     "value": "w1"
+    },
+    {
+     "key": "other",
+     "value": "x"
+    }
+   ],
+   "countsAfter": {
+    "answer": {
+     "": 1
+    },
+    "checkin": {
+     "": 1
+    },
+    "checkin_share": {
+     "": 1
+    },
+    "checkin_trigger": {
+     "": 1
+    },
+    "comment": {
+     "": 1
+    },
+    "deleted_item": {
+     "": 1
+    },
+    "pending": {
+     "": 1
+    },
+    "pending_effect": {
+     "": 1
+    },
+    "question": {
+     "": 1
+    },
+    "setting": {
+     "": 1
+    },
+    "slot_result": {
+     "": 1
+    },
+    "step": {
+     "": 1
+    }
+   }
+  },
+  {
+   "about": "the profile you're on",
+   "tables": {
+    "answer": [
+     {
+      "checkin_id": "c1",
+      "day": "2026-12-01",
+      "profile_id": "",
+      "question_id": "q",
+      "time": "07:00",
+      "yes_no": 1
+     },
+     {
+      "checkin_id": "c2",
+      "day": "2026-12-01",
+      "profile_id": "w1",
+      "question_id": "q",
+      "time": "07:00",
+      "yes_no": 1
+     }
+    ],
+    "app_state": [
+     {
+      "key": "currentProfile",
+      "value": "w1"
+     },
+     {
+      "key": "other",
+      "value": "x"
+     }
+    ],
+    "checkin": [
+     {
+      "about_yesterday": 0,
+      "alert": "sound",
+      "background_interval_sec": 10,
+      "background_kind": "none",
+      "commitment": "strict",
+      "enabled": 1,
+      "id": "c1",
+      "kind": "checkin",
+      "name": "Morning",
+      "position": 0,
+      "profile_id": "",
+      "repeat_kind": "daily",
+      "snooze_minutes": 10,
+      "voice_headphones_only": 1,
+      "voice_source": "text"
+     },
+     {
+      "about_yesterday": 0,
+      "alert": "sound",
+      "background_interval_sec": 10,
+      "background_kind": "none",
+      "commitment": "strict",
+      "enabled": 1,
+      "id": "c2",
+      "kind": "checkin",
+      "name": "Morning",
+      "position": 0,
+      "profile_id": "w1",
+      "repeat_kind": "daily",
+      "snooze_minutes": 10,
+      "voice_headphones_only": 1,
+      "voice_source": "text"
+     }
+    ],
+    "checkin_share": [
+     {
+      "checkin_id": "c1",
+      "connection_id": "L1",
+      "profile_id": ""
+     },
+     {
+      "checkin_id": "c2",
+      "connection_id": "L1",
+      "profile_id": "w1"
+     }
+    ],
+    "checkin_trigger": [
+     {
+      "checkin_id": "c1",
+      "hour": 7,
+      "kind": "time",
+      "min_run_minutes": 0,
+      "minute": 0,
+      "once_per_day": 1,
+      "position": 0,
+      "profile_id": "",
+      "where_mode": "anywhere"
+     },
+     {
+      "checkin_id": "c2",
+      "hour": 7,
+      "kind": "time",
+      "min_run_minutes": 0,
+      "minute": 0,
+      "once_per_day": 1,
+      "position": 0,
+      "profile_id": "w1",
+      "where_mode": "anywhere"
+     }
+    ],
+    "comment": [
+     {
+      "created_at": 1,
+      "got_at": 1,
+      "id": "k1",
+      "mine": 1,
+      "profile_id": "",
+      "text": "Hi",
+      "thread": "c1",
+      "updated_at": 1
+     },
+     {
+      "created_at": 1,
+      "got_at": 1,
+      "id": "k2",
+      "mine": 1,
+      "profile_id": "w1",
+      "text": "Hi",
+      "thread": "c2",
+      "updated_at": 1
+     }
+    ],
+    "deleted_item": [
+     {
+      "deleted_at": 5,
+      "item_id": "x",
+      "profile_id": ""
+     },
+     {
+      "deleted_at": 5,
+      "item_id": "x",
+      "profile_id": "w1"
+     }
+    ],
+    "pending": [
+     {
+      "checkin_id": "c1",
+      "day": "2026-12-01",
+      "practice": 0,
+      "profile_id": "",
+      "seq": 0,
+      "time": "07:00"
+     },
+     {
+      "checkin_id": "c2",
+      "day": "2026-12-01",
+      "practice": 0,
+      "profile_id": "w1",
+      "seq": 0,
+      "time": "07:00"
+     }
+    ],
+    "pending_effect": [
+     {
+      "created_at": 1,
+      "key": "comments:c",
+      "kind": "notification",
+      "payload": "",
+      "profile_id": "",
+      "seq": 1
+     },
+     {
+      "created_at": 1,
+      "key": "comments:c",
+      "kind": "notification",
+      "payload": "",
+      "profile_id": "w1",
+      "seq": 1
+     }
+    ],
+    "profile": [
+     {
+      "id": "",
+      "name": "Personal",
+      "position": 0
+     },
+     {
+      "id": "w1",
+      "name": "Work",
+      "position": 1
+     },
+     {
+      "id": "h1",
+      "name": "Home",
+      "position": 1
+     }
+    ],
+    "question": [
+     {
+      "checkin_id": "c1",
+      "id": "q",
+      "position": 0,
+      "profile_id": "",
+      "step_position": 0,
+      "text": "Q?",
+      "type": "yesNo",
+      "yes_is_good": 1
+     },
+     {
+      "checkin_id": "c2",
+      "id": "q",
+      "position": 0,
+      "profile_id": "w1",
+      "step_position": 0,
+      "text": "Q?",
+      "type": "yesNo",
+      "yes_is_good": 1
+     }
+    ],
+    "setting": [
+     {
+      "key": "theme",
+      "ns": "gist",
+      "profile_id": "",
+      "type": "i",
+      "value": "2"
+     },
+     {
+      "key": "theme",
+      "ns": "gist",
+      "profile_id": "w1",
+      "type": "i",
+      "value": "2"
+     }
+    ],
+    "slot_result": [
+     {
+      "checkin_id": "c1",
+      "day": "2026-12-01",
+      "profile_id": "",
+      "status": "done",
+      "time": "07:00"
+     },
+     {
+      "checkin_id": "c2",
+      "day": "2026-12-01",
+      "profile_id": "w1",
+      "status": "done",
+      "time": "07:00"
+     }
+    ],
+    "step": [
+     {
+      "checkin_id": "c1",
+      "id": "s",
+      "kind": "questions",
+      "math_count": 3,
+      "math_level": 2,
+      "pick_count": 3,
+      "position": 0,
+      "profile_id": ""
+     },
+     {
+      "checkin_id": "c2",
+      "id": "s",
+      "kind": "questions",
+      "math_count": 3,
+      "math_level": 2,
+      "pick_count": 3,
+      "position": 0,
+      "profile_id": "w1"
+     }
+    ]
+   },
+   "request": {
+    "call": "profiles.current",
+    "args": {}
+   },
+   "answer": "w1",
+   "profileAfter": [
+    {
+     "id": "",
+     "name": "Personal",
+     "position": 0
+    },
+    {
+     "id": "w1",
+     "name": "Work",
+     "position": 1
+    },
+    {
+     "id": "h1",
+     "name": "Home",
+     "position": 1
+    }
+   ],
+   "appStateAfter": [
+    {
+     "key": "currentProfile",
+     "value": "w1"
+    },
+    {
+     "key": "other",
+     "value": "x"
+    }
+   ],
+   "countsAfter": {
+    "answer": {
+     "": 1,
+     "w1": 1
+    },
+    "checkin": {
+     "": 1,
+     "w1": 1
+    },
+    "checkin_share": {
+     "": 1,
+     "w1": 1
+    },
+    "checkin_trigger": {
+     "": 1,
+     "w1": 1
+    },
+    "comment": {
+     "": 1,
+     "w1": 1
+    },
+    "deleted_item": {
+     "": 1,
+     "w1": 1
+    },
+    "pending": {
+     "": 1,
+     "w1": 1
+    },
+    "pending_effect": {
+     "": 1,
+     "w1": 1
+    },
+    "question": {
+     "": 1,
+     "w1": 1
+    },
+    "setting": {
+     "": 1,
+     "w1": 1
+    },
+    "slot_result": {
+     "": 1,
+     "w1": 1
+    },
+    "step": {
+     "": 1,
+     "w1": 1
+    }
+   }
+  },
+  {
+   "about": "the profile you were on is gone: the first",
+   "tables": {
+    "answer": [
+     {
+      "checkin_id": "c1",
+      "day": "2026-12-01",
+      "profile_id": "",
+      "question_id": "q",
+      "time": "07:00",
+      "yes_no": 1
+     },
+     {
+      "checkin_id": "c2",
+      "day": "2026-12-01",
+      "profile_id": "w1",
+      "question_id": "q",
+      "time": "07:00",
+      "yes_no": 1
+     }
+    ],
+    "app_state": [
+     {
+      "key": "currentProfile",
+      "value": "gone"
+     }
+    ],
+    "checkin": [
+     {
+      "about_yesterday": 0,
+      "alert": "sound",
+      "background_interval_sec": 10,
+      "background_kind": "none",
+      "commitment": "strict",
+      "enabled": 1,
+      "id": "c1",
+      "kind": "checkin",
+      "name": "Morning",
+      "position": 0,
+      "profile_id": "",
+      "repeat_kind": "daily",
+      "snooze_minutes": 10,
+      "voice_headphones_only": 1,
+      "voice_source": "text"
+     },
+     {
+      "about_yesterday": 0,
+      "alert": "sound",
+      "background_interval_sec": 10,
+      "background_kind": "none",
+      "commitment": "strict",
+      "enabled": 1,
+      "id": "c2",
+      "kind": "checkin",
+      "name": "Morning",
+      "position": 0,
+      "profile_id": "w1",
+      "repeat_kind": "daily",
+      "snooze_minutes": 10,
+      "voice_headphones_only": 1,
+      "voice_source": "text"
+     }
+    ],
+    "checkin_share": [
+     {
+      "checkin_id": "c1",
+      "connection_id": "L1",
+      "profile_id": ""
+     },
+     {
+      "checkin_id": "c2",
+      "connection_id": "L1",
+      "profile_id": "w1"
+     }
+    ],
+    "checkin_trigger": [
+     {
+      "checkin_id": "c1",
+      "hour": 7,
+      "kind": "time",
+      "min_run_minutes": 0,
+      "minute": 0,
+      "once_per_day": 1,
+      "position": 0,
+      "profile_id": "",
+      "where_mode": "anywhere"
+     },
+     {
+      "checkin_id": "c2",
+      "hour": 7,
+      "kind": "time",
+      "min_run_minutes": 0,
+      "minute": 0,
+      "once_per_day": 1,
+      "position": 0,
+      "profile_id": "w1",
+      "where_mode": "anywhere"
+     }
+    ],
+    "comment": [
+     {
+      "created_at": 1,
+      "got_at": 1,
+      "id": "k1",
+      "mine": 1,
+      "profile_id": "",
+      "text": "Hi",
+      "thread": "c1",
+      "updated_at": 1
+     },
+     {
+      "created_at": 1,
+      "got_at": 1,
+      "id": "k2",
+      "mine": 1,
+      "profile_id": "w1",
+      "text": "Hi",
+      "thread": "c2",
+      "updated_at": 1
+     }
+    ],
+    "deleted_item": [
+     {
+      "deleted_at": 5,
+      "item_id": "x",
+      "profile_id": ""
+     },
+     {
+      "deleted_at": 5,
+      "item_id": "x",
+      "profile_id": "w1"
+     }
+    ],
+    "pending": [
+     {
+      "checkin_id": "c1",
+      "day": "2026-12-01",
+      "practice": 0,
+      "profile_id": "",
+      "seq": 0,
+      "time": "07:00"
+     },
+     {
+      "checkin_id": "c2",
+      "day": "2026-12-01",
+      "practice": 0,
+      "profile_id": "w1",
+      "seq": 0,
+      "time": "07:00"
+     }
+    ],
+    "pending_effect": [
+     {
+      "created_at": 1,
+      "key": "comments:c",
+      "kind": "notification",
+      "payload": "",
+      "profile_id": "",
+      "seq": 1
+     },
+     {
+      "created_at": 1,
+      "key": "comments:c",
+      "kind": "notification",
+      "payload": "",
+      "profile_id": "w1",
+      "seq": 1
+     }
+    ],
+    "profile": [
+     {
+      "id": "",
+      "name": "Personal",
+      "position": 0
+     },
+     {
+      "id": "w1",
+      "name": "Work",
+      "position": 1
+     },
+     {
+      "id": "h1",
+      "name": "Home",
+      "position": 1
+     }
+    ],
+    "question": [
+     {
+      "checkin_id": "c1",
+      "id": "q",
+      "position": 0,
+      "profile_id": "",
+      "step_position": 0,
+      "text": "Q?",
+      "type": "yesNo",
+      "yes_is_good": 1
+     },
+     {
+      "checkin_id": "c2",
+      "id": "q",
+      "position": 0,
+      "profile_id": "w1",
+      "step_position": 0,
+      "text": "Q?",
+      "type": "yesNo",
+      "yes_is_good": 1
+     }
+    ],
+    "setting": [
+     {
+      "key": "theme",
+      "ns": "gist",
+      "profile_id": "",
+      "type": "i",
+      "value": "2"
+     },
+     {
+      "key": "theme",
+      "ns": "gist",
+      "profile_id": "w1",
+      "type": "i",
+      "value": "2"
+     }
+    ],
+    "slot_result": [
+     {
+      "checkin_id": "c1",
+      "day": "2026-12-01",
+      "profile_id": "",
+      "status": "done",
+      "time": "07:00"
+     },
+     {
+      "checkin_id": "c2",
+      "day": "2026-12-01",
+      "profile_id": "w1",
+      "status": "done",
+      "time": "07:00"
+     }
+    ],
+    "step": [
+     {
+      "checkin_id": "c1",
+      "id": "s",
+      "kind": "questions",
+      "math_count": 3,
+      "math_level": 2,
+      "pick_count": 3,
+      "position": 0,
+      "profile_id": ""
+     },
+     {
+      "checkin_id": "c2",
+      "id": "s",
+      "kind": "questions",
+      "math_count": 3,
+      "math_level": 2,
+      "pick_count": 3,
+      "position": 0,
+      "profile_id": "w1"
+     }
+    ]
+   },
+   "request": {
+    "call": "profiles.current",
+    "args": {}
+   },
+   "answer": "",
+   "profileAfter": [
+    {
+     "id": "",
+     "name": "Personal",
+     "position": 0
+    },
+    {
+     "id": "w1",
+     "name": "Work",
+     "position": 1
+    },
+    {
+     "id": "h1",
+     "name": "Home",
+     "position": 1
+    }
+   ],
+   "appStateAfter": [
+    {
+     "key": "currentProfile",
+     "value": "gone"
+    }
+   ],
+   "countsAfter": {
+    "answer": {
+     "": 1,
+     "w1": 1
+    },
+    "checkin": {
+     "": 1,
+     "w1": 1
+    },
+    "checkin_share": {
+     "": 1,
+     "w1": 1
+    },
+    "checkin_trigger": {
+     "": 1,
+     "w1": 1
+    },
+    "comment": {
+     "": 1,
+     "w1": 1
+    },
+    "deleted_item": {
+     "": 1,
+     "w1": 1
+    },
+    "pending": {
+     "": 1,
+     "w1": 1
+    },
+    "pending_effect": {
+     "": 1,
+     "w1": 1
+    },
+    "question": {
+     "": 1,
+     "w1": 1
+    },
+    "setting": {
+     "": 1,
+     "w1": 1
+    },
+    "slot_result": {
+     "": 1,
+     "w1": 1
+    },
+    "step": {
+     "": 1,
+     "w1": 1
+    }
+   }
+  },
+  {
+   "about": "never chosen: the first",
+   "tables": {
+    "answer": [
+     {
+      "checkin_id": "c1",
+      "day": "2026-12-01",
+      "profile_id": "",
+      "question_id": "q",
+      "time": "07:00",
+      "yes_no": 1
+     },
+     {
+      "checkin_id": "c2",
+      "day": "2026-12-01",
+      "profile_id": "w1",
+      "question_id": "q",
+      "time": "07:00",
+      "yes_no": 1
+     }
+    ],
+    "app_state": [],
+    "checkin": [
+     {
+      "about_yesterday": 0,
+      "alert": "sound",
+      "background_interval_sec": 10,
+      "background_kind": "none",
+      "commitment": "strict",
+      "enabled": 1,
+      "id": "c1",
+      "kind": "checkin",
+      "name": "Morning",
+      "position": 0,
+      "profile_id": "",
+      "repeat_kind": "daily",
+      "snooze_minutes": 10,
+      "voice_headphones_only": 1,
+      "voice_source": "text"
+     },
+     {
+      "about_yesterday": 0,
+      "alert": "sound",
+      "background_interval_sec": 10,
+      "background_kind": "none",
+      "commitment": "strict",
+      "enabled": 1,
+      "id": "c2",
+      "kind": "checkin",
+      "name": "Morning",
+      "position": 0,
+      "profile_id": "w1",
+      "repeat_kind": "daily",
+      "snooze_minutes": 10,
+      "voice_headphones_only": 1,
+      "voice_source": "text"
+     }
+    ],
+    "checkin_share": [
+     {
+      "checkin_id": "c1",
+      "connection_id": "L1",
+      "profile_id": ""
+     },
+     {
+      "checkin_id": "c2",
+      "connection_id": "L1",
+      "profile_id": "w1"
+     }
+    ],
+    "checkin_trigger": [
+     {
+      "checkin_id": "c1",
+      "hour": 7,
+      "kind": "time",
+      "min_run_minutes": 0,
+      "minute": 0,
+      "once_per_day": 1,
+      "position": 0,
+      "profile_id": "",
+      "where_mode": "anywhere"
+     },
+     {
+      "checkin_id": "c2",
+      "hour": 7,
+      "kind": "time",
+      "min_run_minutes": 0,
+      "minute": 0,
+      "once_per_day": 1,
+      "position": 0,
+      "profile_id": "w1",
+      "where_mode": "anywhere"
+     }
+    ],
+    "comment": [
+     {
+      "created_at": 1,
+      "got_at": 1,
+      "id": "k1",
+      "mine": 1,
+      "profile_id": "",
+      "text": "Hi",
+      "thread": "c1",
+      "updated_at": 1
+     },
+     {
+      "created_at": 1,
+      "got_at": 1,
+      "id": "k2",
+      "mine": 1,
+      "profile_id": "w1",
+      "text": "Hi",
+      "thread": "c2",
+      "updated_at": 1
+     }
+    ],
+    "deleted_item": [
+     {
+      "deleted_at": 5,
+      "item_id": "x",
+      "profile_id": ""
+     },
+     {
+      "deleted_at": 5,
+      "item_id": "x",
+      "profile_id": "w1"
+     }
+    ],
+    "pending": [
+     {
+      "checkin_id": "c1",
+      "day": "2026-12-01",
+      "practice": 0,
+      "profile_id": "",
+      "seq": 0,
+      "time": "07:00"
+     },
+     {
+      "checkin_id": "c2",
+      "day": "2026-12-01",
+      "practice": 0,
+      "profile_id": "w1",
+      "seq": 0,
+      "time": "07:00"
+     }
+    ],
+    "pending_effect": [
+     {
+      "created_at": 1,
+      "key": "comments:c",
+      "kind": "notification",
+      "payload": "",
+      "profile_id": "",
+      "seq": 1
+     },
+     {
+      "created_at": 1,
+      "key": "comments:c",
+      "kind": "notification",
+      "payload": "",
+      "profile_id": "w1",
+      "seq": 1
+     }
+    ],
+    "profile": [
+     {
+      "id": "",
+      "name": "Personal",
+      "position": 0
+     },
+     {
+      "id": "w1",
+      "name": "Work",
+      "position": 1
+     },
+     {
+      "id": "h1",
+      "name": "Home",
+      "position": 1
+     }
+    ],
+    "question": [
+     {
+      "checkin_id": "c1",
+      "id": "q",
+      "position": 0,
+      "profile_id": "",
+      "step_position": 0,
+      "text": "Q?",
+      "type": "yesNo",
+      "yes_is_good": 1
+     },
+     {
+      "checkin_id": "c2",
+      "id": "q",
+      "position": 0,
+      "profile_id": "w1",
+      "step_position": 0,
+      "text": "Q?",
+      "type": "yesNo",
+      "yes_is_good": 1
+     }
+    ],
+    "setting": [
+     {
+      "key": "theme",
+      "ns": "gist",
+      "profile_id": "",
+      "type": "i",
+      "value": "2"
+     },
+     {
+      "key": "theme",
+      "ns": "gist",
+      "profile_id": "w1",
+      "type": "i",
+      "value": "2"
+     }
+    ],
+    "slot_result": [
+     {
+      "checkin_id": "c1",
+      "day": "2026-12-01",
+      "profile_id": "",
+      "status": "done",
+      "time": "07:00"
+     },
+     {
+      "checkin_id": "c2",
+      "day": "2026-12-01",
+      "profile_id": "w1",
+      "status": "done",
+      "time": "07:00"
+     }
+    ],
+    "step": [
+     {
+      "checkin_id": "c1",
+      "id": "s",
+      "kind": "questions",
+      "math_count": 3,
+      "math_level": 2,
+      "pick_count": 3,
+      "position": 0,
+      "profile_id": ""
+     },
+     {
+      "checkin_id": "c2",
+      "id": "s",
+      "kind": "questions",
+      "math_count": 3,
+      "math_level": 2,
+      "pick_count": 3,
+      "position": 0,
+      "profile_id": "w1"
+     }
+    ]
+   },
+   "request": {
+    "call": "profiles.current",
+    "args": {}
+   },
+   "answer": "",
+   "profileAfter": [
+    {
+     "id": "",
+     "name": "Personal",
+     "position": 0
+    },
+    {
+     "id": "w1",
+     "name": "Work",
+     "position": 1
+    },
+    {
+     "id": "h1",
+     "name": "Home",
+     "position": 1
+    }
+   ],
+   "appStateAfter": [],
+   "countsAfter": {
+    "answer": {
+     "": 1,
+     "w1": 1
+    },
+    "checkin": {
+     "": 1,
+     "w1": 1
+    },
+    "checkin_share": {
+     "": 1,
+     "w1": 1
+    },
+    "checkin_trigger": {
+     "": 1,
+     "w1": 1
+    },
+    "comment": {
+     "": 1,
+     "w1": 1
+    },
+    "deleted_item": {
+     "": 1,
+     "w1": 1
+    },
+    "pending": {
+     "": 1,
+     "w1": 1
+    },
+    "pending_effect": {
+     "": 1,
+     "w1": 1
+    },
+    "question": {
+     "": 1,
+     "w1": 1
+    },
+    "setting": {
+     "": 1,
+     "w1": 1
+    },
+    "slot_result": {
+     "": 1,
+     "w1": 1
+    },
+    "step": {
+     "": 1,
+     "w1": 1
+    }
+   }
+  },
+  {
+   "about": "choosing one",
+   "tables": {
+    "answer": [
+     {
+      "checkin_id": "c1",
+      "day": "2026-12-01",
+      "profile_id": "",
+      "question_id": "q",
+      "time": "07:00",
+      "yes_no": 1
+     },
+     {
+      "checkin_id": "c2",
+      "day": "2026-12-01",
+      "profile_id": "w1",
+      "question_id": "q",
+      "time": "07:00",
+      "yes_no": 1
+     }
+    ],
+    "app_state": [
+     {
+      "key": "currentProfile",
+      "value": "w1"
+     },
+     {
+      "key": "other",
+      "value": "x"
+     }
+    ],
+    "checkin": [
+     {
+      "about_yesterday": 0,
+      "alert": "sound",
+      "background_interval_sec": 10,
+      "background_kind": "none",
+      "commitment": "strict",
+      "enabled": 1,
+      "id": "c1",
+      "kind": "checkin",
+      "name": "Morning",
+      "position": 0,
+      "profile_id": "",
+      "repeat_kind": "daily",
+      "snooze_minutes": 10,
+      "voice_headphones_only": 1,
+      "voice_source": "text"
+     },
+     {
+      "about_yesterday": 0,
+      "alert": "sound",
+      "background_interval_sec": 10,
+      "background_kind": "none",
+      "commitment": "strict",
+      "enabled": 1,
+      "id": "c2",
+      "kind": "checkin",
+      "name": "Morning",
+      "position": 0,
+      "profile_id": "w1",
+      "repeat_kind": "daily",
+      "snooze_minutes": 10,
+      "voice_headphones_only": 1,
+      "voice_source": "text"
+     }
+    ],
+    "checkin_share": [
+     {
+      "checkin_id": "c1",
+      "connection_id": "L1",
+      "profile_id": ""
+     },
+     {
+      "checkin_id": "c2",
+      "connection_id": "L1",
+      "profile_id": "w1"
+     }
+    ],
+    "checkin_trigger": [
+     {
+      "checkin_id": "c1",
+      "hour": 7,
+      "kind": "time",
+      "min_run_minutes": 0,
+      "minute": 0,
+      "once_per_day": 1,
+      "position": 0,
+      "profile_id": "",
+      "where_mode": "anywhere"
+     },
+     {
+      "checkin_id": "c2",
+      "hour": 7,
+      "kind": "time",
+      "min_run_minutes": 0,
+      "minute": 0,
+      "once_per_day": 1,
+      "position": 0,
+      "profile_id": "w1",
+      "where_mode": "anywhere"
+     }
+    ],
+    "comment": [
+     {
+      "created_at": 1,
+      "got_at": 1,
+      "id": "k1",
+      "mine": 1,
+      "profile_id": "",
+      "text": "Hi",
+      "thread": "c1",
+      "updated_at": 1
+     },
+     {
+      "created_at": 1,
+      "got_at": 1,
+      "id": "k2",
+      "mine": 1,
+      "profile_id": "w1",
+      "text": "Hi",
+      "thread": "c2",
+      "updated_at": 1
+     }
+    ],
+    "deleted_item": [
+     {
+      "deleted_at": 5,
+      "item_id": "x",
+      "profile_id": ""
+     },
+     {
+      "deleted_at": 5,
+      "item_id": "x",
+      "profile_id": "w1"
+     }
+    ],
+    "pending": [
+     {
+      "checkin_id": "c1",
+      "day": "2026-12-01",
+      "practice": 0,
+      "profile_id": "",
+      "seq": 0,
+      "time": "07:00"
+     },
+     {
+      "checkin_id": "c2",
+      "day": "2026-12-01",
+      "practice": 0,
+      "profile_id": "w1",
+      "seq": 0,
+      "time": "07:00"
+     }
+    ],
+    "pending_effect": [
+     {
+      "created_at": 1,
+      "key": "comments:c",
+      "kind": "notification",
+      "payload": "",
+      "profile_id": "",
+      "seq": 1
+     },
+     {
+      "created_at": 1,
+      "key": "comments:c",
+      "kind": "notification",
+      "payload": "",
+      "profile_id": "w1",
+      "seq": 1
+     }
+    ],
+    "profile": [
+     {
+      "id": "",
+      "name": "Personal",
+      "position": 0
+     },
+     {
+      "id": "w1",
+      "name": "Work",
+      "position": 1
+     },
+     {
+      "id": "h1",
+      "name": "Home",
+      "position": 1
+     }
+    ],
+    "question": [
+     {
+      "checkin_id": "c1",
+      "id": "q",
+      "position": 0,
+      "profile_id": "",
+      "step_position": 0,
+      "text": "Q?",
+      "type": "yesNo",
+      "yes_is_good": 1
+     },
+     {
+      "checkin_id": "c2",
+      "id": "q",
+      "position": 0,
+      "profile_id": "w1",
+      "step_position": 0,
+      "text": "Q?",
+      "type": "yesNo",
+      "yes_is_good": 1
+     }
+    ],
+    "setting": [
+     {
+      "key": "theme",
+      "ns": "gist",
+      "profile_id": "",
+      "type": "i",
+      "value": "2"
+     },
+     {
+      "key": "theme",
+      "ns": "gist",
+      "profile_id": "w1",
+      "type": "i",
+      "value": "2"
+     }
+    ],
+    "slot_result": [
+     {
+      "checkin_id": "c1",
+      "day": "2026-12-01",
+      "profile_id": "",
+      "status": "done",
+      "time": "07:00"
+     },
+     {
+      "checkin_id": "c2",
+      "day": "2026-12-01",
+      "profile_id": "w1",
+      "status": "done",
+      "time": "07:00"
+     }
+    ],
+    "step": [
+     {
+      "checkin_id": "c1",
+      "id": "s",
+      "kind": "questions",
+      "math_count": 3,
+      "math_level": 2,
+      "pick_count": 3,
+      "position": 0,
+      "profile_id": ""
+     },
+     {
+      "checkin_id": "c2",
+      "id": "s",
+      "kind": "questions",
+      "math_count": 3,
+      "math_level": 2,
+      "pick_count": 3,
+      "position": 0,
+      "profile_id": "w1"
+     }
+    ]
+   },
+   "request": {
+    "call": "profiles.setCurrent",
+    "args": {
+     "profileId": "h1"
+    }
+   },
+   "answer": null,
+   "profileAfter": [
+    {
+     "id": "",
+     "name": "Personal",
+     "position": 0
+    },
+    {
+     "id": "w1",
+     "name": "Work",
+     "position": 1
+    },
+    {
+     "id": "h1",
+     "name": "Home",
+     "position": 1
+    }
+   ],
+   "appStateAfter": [
+    {
+     "key": "currentProfile",
+     "value": "h1"
+    },
+    {
+     "key": "other",
+     "value": "x"
+    }
+   ],
+   "countsAfter": {
+    "answer": {
+     "": 1,
+     "w1": 1
+    },
+    "checkin": {
+     "": 1,
+     "w1": 1
+    },
+    "checkin_share": {
+     "": 1,
+     "w1": 1
+    },
+    "checkin_trigger": {
+     "": 1,
+     "w1": 1
+    },
+    "comment": {
+     "": 1,
+     "w1": 1
+    },
+    "deleted_item": {
+     "": 1,
+     "w1": 1
+    },
+    "pending": {
+     "": 1,
+     "w1": 1
+    },
+    "pending_effect": {
+     "": 1,
+     "w1": 1
+    },
+    "question": {
+     "": 1,
+     "w1": 1
+    },
+    "setting": {
+     "": 1,
+     "w1": 1
+    },
+    "slot_result": {
+     "": 1,
+     "w1": 1
+    },
+    "step": {
+     "": 1,
+     "w1": 1
+    }
+   }
+  },
+  {
+   "about": "choosing one that isn't there: nothing",
+   "tables": {
+    "answer": [
+     {
+      "checkin_id": "c1",
+      "day": "2026-12-01",
+      "profile_id": "",
+      "question_id": "q",
+      "time": "07:00",
+      "yes_no": 1
+     },
+     {
+      "checkin_id": "c2",
+      "day": "2026-12-01",
+      "profile_id": "w1",
+      "question_id": "q",
+      "time": "07:00",
+      "yes_no": 1
+     }
+    ],
+    "app_state": [
+     {
+      "key": "currentProfile",
+      "value": "w1"
+     },
+     {
+      "key": "other",
+      "value": "x"
+     }
+    ],
+    "checkin": [
+     {
+      "about_yesterday": 0,
+      "alert": "sound",
+      "background_interval_sec": 10,
+      "background_kind": "none",
+      "commitment": "strict",
+      "enabled": 1,
+      "id": "c1",
+      "kind": "checkin",
+      "name": "Morning",
+      "position": 0,
+      "profile_id": "",
+      "repeat_kind": "daily",
+      "snooze_minutes": 10,
+      "voice_headphones_only": 1,
+      "voice_source": "text"
+     },
+     {
+      "about_yesterday": 0,
+      "alert": "sound",
+      "background_interval_sec": 10,
+      "background_kind": "none",
+      "commitment": "strict",
+      "enabled": 1,
+      "id": "c2",
+      "kind": "checkin",
+      "name": "Morning",
+      "position": 0,
+      "profile_id": "w1",
+      "repeat_kind": "daily",
+      "snooze_minutes": 10,
+      "voice_headphones_only": 1,
+      "voice_source": "text"
+     }
+    ],
+    "checkin_share": [
+     {
+      "checkin_id": "c1",
+      "connection_id": "L1",
+      "profile_id": ""
+     },
+     {
+      "checkin_id": "c2",
+      "connection_id": "L1",
+      "profile_id": "w1"
+     }
+    ],
+    "checkin_trigger": [
+     {
+      "checkin_id": "c1",
+      "hour": 7,
+      "kind": "time",
+      "min_run_minutes": 0,
+      "minute": 0,
+      "once_per_day": 1,
+      "position": 0,
+      "profile_id": "",
+      "where_mode": "anywhere"
+     },
+     {
+      "checkin_id": "c2",
+      "hour": 7,
+      "kind": "time",
+      "min_run_minutes": 0,
+      "minute": 0,
+      "once_per_day": 1,
+      "position": 0,
+      "profile_id": "w1",
+      "where_mode": "anywhere"
+     }
+    ],
+    "comment": [
+     {
+      "created_at": 1,
+      "got_at": 1,
+      "id": "k1",
+      "mine": 1,
+      "profile_id": "",
+      "text": "Hi",
+      "thread": "c1",
+      "updated_at": 1
+     },
+     {
+      "created_at": 1,
+      "got_at": 1,
+      "id": "k2",
+      "mine": 1,
+      "profile_id": "w1",
+      "text": "Hi",
+      "thread": "c2",
+      "updated_at": 1
+     }
+    ],
+    "deleted_item": [
+     {
+      "deleted_at": 5,
+      "item_id": "x",
+      "profile_id": ""
+     },
+     {
+      "deleted_at": 5,
+      "item_id": "x",
+      "profile_id": "w1"
+     }
+    ],
+    "pending": [
+     {
+      "checkin_id": "c1",
+      "day": "2026-12-01",
+      "practice": 0,
+      "profile_id": "",
+      "seq": 0,
+      "time": "07:00"
+     },
+     {
+      "checkin_id": "c2",
+      "day": "2026-12-01",
+      "practice": 0,
+      "profile_id": "w1",
+      "seq": 0,
+      "time": "07:00"
+     }
+    ],
+    "pending_effect": [
+     {
+      "created_at": 1,
+      "key": "comments:c",
+      "kind": "notification",
+      "payload": "",
+      "profile_id": "",
+      "seq": 1
+     },
+     {
+      "created_at": 1,
+      "key": "comments:c",
+      "kind": "notification",
+      "payload": "",
+      "profile_id": "w1",
+      "seq": 1
+     }
+    ],
+    "profile": [
+     {
+      "id": "",
+      "name": "Personal",
+      "position": 0
+     },
+     {
+      "id": "w1",
+      "name": "Work",
+      "position": 1
+     },
+     {
+      "id": "h1",
+      "name": "Home",
+      "position": 1
+     }
+    ],
+    "question": [
+     {
+      "checkin_id": "c1",
+      "id": "q",
+      "position": 0,
+      "profile_id": "",
+      "step_position": 0,
+      "text": "Q?",
+      "type": "yesNo",
+      "yes_is_good": 1
+     },
+     {
+      "checkin_id": "c2",
+      "id": "q",
+      "position": 0,
+      "profile_id": "w1",
+      "step_position": 0,
+      "text": "Q?",
+      "type": "yesNo",
+      "yes_is_good": 1
+     }
+    ],
+    "setting": [
+     {
+      "key": "theme",
+      "ns": "gist",
+      "profile_id": "",
+      "type": "i",
+      "value": "2"
+     },
+     {
+      "key": "theme",
+      "ns": "gist",
+      "profile_id": "w1",
+      "type": "i",
+      "value": "2"
+     }
+    ],
+    "slot_result": [
+     {
+      "checkin_id": "c1",
+      "day": "2026-12-01",
+      "profile_id": "",
+      "status": "done",
+      "time": "07:00"
+     },
+     {
+      "checkin_id": "c2",
+      "day": "2026-12-01",
+      "profile_id": "w1",
+      "status": "done",
+      "time": "07:00"
+     }
+    ],
+    "step": [
+     {
+      "checkin_id": "c1",
+      "id": "s",
+      "kind": "questions",
+      "math_count": 3,
+      "math_level": 2,
+      "pick_count": 3,
+      "position": 0,
+      "profile_id": ""
+     },
+     {
+      "checkin_id": "c2",
+      "id": "s",
+      "kind": "questions",
+      "math_count": 3,
+      "math_level": 2,
+      "pick_count": 3,
+      "position": 0,
+      "profile_id": "w1"
+     }
+    ]
+   },
+   "request": {
+    "call": "profiles.setCurrent",
+    "args": {
+     "profileId": "nope"
+    }
+   },
+   "answer": null,
+   "profileAfter": [
+    {
+     "id": "",
+     "name": "Personal",
+     "position": 0
+    },
+    {
+     "id": "w1",
+     "name": "Work",
+     "position": 1
+    },
+    {
+     "id": "h1",
+     "name": "Home",
+     "position": 1
+    }
+   ],
+   "appStateAfter": [
+    {
+     "key": "currentProfile",
+     "value": "w1"
+    },
+    {
+     "key": "other",
+     "value": "x"
+    }
+   ],
+   "countsAfter": {
+    "answer": {
+     "": 1,
+     "w1": 1
+    },
+    "checkin": {
+     "": 1,
+     "w1": 1
+    },
+    "checkin_share": {
+     "": 1,
+     "w1": 1
+    },
+    "checkin_trigger": {
+     "": 1,
+     "w1": 1
+    },
+    "comment": {
+     "": 1,
+     "w1": 1
+    },
+    "deleted_item": {
+     "": 1,
+     "w1": 1
+    },
+    "pending": {
+     "": 1,
+     "w1": 1
+    },
+    "pending_effect": {
+     "": 1,
+     "w1": 1
+    },
+    "question": {
+     "": 1,
+     "w1": 1
+    },
+    "setting": {
+     "": 1,
+     "w1": 1
+    },
+    "slot_result": {
+     "": 1,
+     "w1": 1
+    },
+    "step": {
+     "": 1,
+     "w1": 1
+    }
+   }
+  },
+  {
+   "about": "a device-wide value",
+   "tables": {
+    "answer": [
+     {
+      "checkin_id": "c1",
+      "day": "2026-12-01",
+      "profile_id": "",
+      "question_id": "q",
+      "time": "07:00",
+      "yes_no": 1
+     },
+     {
+      "checkin_id": "c2",
+      "day": "2026-12-01",
+      "profile_id": "w1",
+      "question_id": "q",
+      "time": "07:00",
+      "yes_no": 1
+     }
+    ],
+    "app_state": [
+     {
+      "key": "currentProfile",
+      "value": "w1"
+     },
+     {
+      "key": "other",
+      "value": "x"
+     }
+    ],
+    "checkin": [
+     {
+      "about_yesterday": 0,
+      "alert": "sound",
+      "background_interval_sec": 10,
+      "background_kind": "none",
+      "commitment": "strict",
+      "enabled": 1,
+      "id": "c1",
+      "kind": "checkin",
+      "name": "Morning",
+      "position": 0,
+      "profile_id": "",
+      "repeat_kind": "daily",
+      "snooze_minutes": 10,
+      "voice_headphones_only": 1,
+      "voice_source": "text"
+     },
+     {
+      "about_yesterday": 0,
+      "alert": "sound",
+      "background_interval_sec": 10,
+      "background_kind": "none",
+      "commitment": "strict",
+      "enabled": 1,
+      "id": "c2",
+      "kind": "checkin",
+      "name": "Morning",
+      "position": 0,
+      "profile_id": "w1",
+      "repeat_kind": "daily",
+      "snooze_minutes": 10,
+      "voice_headphones_only": 1,
+      "voice_source": "text"
+     }
+    ],
+    "checkin_share": [
+     {
+      "checkin_id": "c1",
+      "connection_id": "L1",
+      "profile_id": ""
+     },
+     {
+      "checkin_id": "c2",
+      "connection_id": "L1",
+      "profile_id": "w1"
+     }
+    ],
+    "checkin_trigger": [
+     {
+      "checkin_id": "c1",
+      "hour": 7,
+      "kind": "time",
+      "min_run_minutes": 0,
+      "minute": 0,
+      "once_per_day": 1,
+      "position": 0,
+      "profile_id": "",
+      "where_mode": "anywhere"
+     },
+     {
+      "checkin_id": "c2",
+      "hour": 7,
+      "kind": "time",
+      "min_run_minutes": 0,
+      "minute": 0,
+      "once_per_day": 1,
+      "position": 0,
+      "profile_id": "w1",
+      "where_mode": "anywhere"
+     }
+    ],
+    "comment": [
+     {
+      "created_at": 1,
+      "got_at": 1,
+      "id": "k1",
+      "mine": 1,
+      "profile_id": "",
+      "text": "Hi",
+      "thread": "c1",
+      "updated_at": 1
+     },
+     {
+      "created_at": 1,
+      "got_at": 1,
+      "id": "k2",
+      "mine": 1,
+      "profile_id": "w1",
+      "text": "Hi",
+      "thread": "c2",
+      "updated_at": 1
+     }
+    ],
+    "deleted_item": [
+     {
+      "deleted_at": 5,
+      "item_id": "x",
+      "profile_id": ""
+     },
+     {
+      "deleted_at": 5,
+      "item_id": "x",
+      "profile_id": "w1"
+     }
+    ],
+    "pending": [
+     {
+      "checkin_id": "c1",
+      "day": "2026-12-01",
+      "practice": 0,
+      "profile_id": "",
+      "seq": 0,
+      "time": "07:00"
+     },
+     {
+      "checkin_id": "c2",
+      "day": "2026-12-01",
+      "practice": 0,
+      "profile_id": "w1",
+      "seq": 0,
+      "time": "07:00"
+     }
+    ],
+    "pending_effect": [
+     {
+      "created_at": 1,
+      "key": "comments:c",
+      "kind": "notification",
+      "payload": "",
+      "profile_id": "",
+      "seq": 1
+     },
+     {
+      "created_at": 1,
+      "key": "comments:c",
+      "kind": "notification",
+      "payload": "",
+      "profile_id": "w1",
+      "seq": 1
+     }
+    ],
+    "profile": [
+     {
+      "id": "",
+      "name": "Personal",
+      "position": 0
+     },
+     {
+      "id": "w1",
+      "name": "Work",
+      "position": 1
+     },
+     {
+      "id": "h1",
+      "name": "Home",
+      "position": 1
+     }
+    ],
+    "question": [
+     {
+      "checkin_id": "c1",
+      "id": "q",
+      "position": 0,
+      "profile_id": "",
+      "step_position": 0,
+      "text": "Q?",
+      "type": "yesNo",
+      "yes_is_good": 1
+     },
+     {
+      "checkin_id": "c2",
+      "id": "q",
+      "position": 0,
+      "profile_id": "w1",
+      "step_position": 0,
+      "text": "Q?",
+      "type": "yesNo",
+      "yes_is_good": 1
+     }
+    ],
+    "setting": [
+     {
+      "key": "theme",
+      "ns": "gist",
+      "profile_id": "",
+      "type": "i",
+      "value": "2"
+     },
+     {
+      "key": "theme",
+      "ns": "gist",
+      "profile_id": "w1",
+      "type": "i",
+      "value": "2"
+     }
+    ],
+    "slot_result": [
+     {
+      "checkin_id": "c1",
+      "day": "2026-12-01",
+      "profile_id": "",
+      "status": "done",
+      "time": "07:00"
+     },
+     {
+      "checkin_id": "c2",
+      "day": "2026-12-01",
+      "profile_id": "w1",
+      "status": "done",
+      "time": "07:00"
+     }
+    ],
+    "step": [
+     {
+      "checkin_id": "c1",
+      "id": "s",
+      "kind": "questions",
+      "math_count": 3,
+      "math_level": 2,
+      "pick_count": 3,
+      "position": 0,
+      "profile_id": ""
+     },
+     {
+      "checkin_id": "c2",
+      "id": "s",
+      "kind": "questions",
+      "math_count": 3,
+      "math_level": 2,
+      "pick_count": 3,
+      "position": 0,
+      "profile_id": "w1"
+     }
+    ]
+   },
+   "request": {
+    "call": "state.get",
+    "args": {
+     "key": "other"
+    }
+   },
+   "answer": "x",
+   "profileAfter": [
+    {
+     "id": "",
+     "name": "Personal",
+     "position": 0
+    },
+    {
+     "id": "w1",
+     "name": "Work",
+     "position": 1
+    },
+    {
+     "id": "h1",
+     "name": "Home",
+     "position": 1
+    }
+   ],
+   "appStateAfter": [
+    {
+     "key": "currentProfile",
+     "value": "w1"
+    },
+    {
+     "key": "other",
+     "value": "x"
+    }
+   ],
+   "countsAfter": {
+    "answer": {
+     "": 1,
+     "w1": 1
+    },
+    "checkin": {
+     "": 1,
+     "w1": 1
+    },
+    "checkin_share": {
+     "": 1,
+     "w1": 1
+    },
+    "checkin_trigger": {
+     "": 1,
+     "w1": 1
+    },
+    "comment": {
+     "": 1,
+     "w1": 1
+    },
+    "deleted_item": {
+     "": 1,
+     "w1": 1
+    },
+    "pending": {
+     "": 1,
+     "w1": 1
+    },
+    "pending_effect": {
+     "": 1,
+     "w1": 1
+    },
+    "question": {
+     "": 1,
+     "w1": 1
+    },
+    "setting": {
+     "": 1,
+     "w1": 1
+    },
+    "slot_result": {
+     "": 1,
+     "w1": 1
+    },
+    "step": {
+     "": 1,
+     "w1": 1
+    }
+   }
+  },
+  {
+   "about": "one that isn't set",
+   "tables": {
+    "answer": [
+     {
+      "checkin_id": "c1",
+      "day": "2026-12-01",
+      "profile_id": "",
+      "question_id": "q",
+      "time": "07:00",
+      "yes_no": 1
+     },
+     {
+      "checkin_id": "c2",
+      "day": "2026-12-01",
+      "profile_id": "w1",
+      "question_id": "q",
+      "time": "07:00",
+      "yes_no": 1
+     }
+    ],
+    "app_state": [
+     {
+      "key": "currentProfile",
+      "value": "w1"
+     },
+     {
+      "key": "other",
+      "value": "x"
+     }
+    ],
+    "checkin": [
+     {
+      "about_yesterday": 0,
+      "alert": "sound",
+      "background_interval_sec": 10,
+      "background_kind": "none",
+      "commitment": "strict",
+      "enabled": 1,
+      "id": "c1",
+      "kind": "checkin",
+      "name": "Morning",
+      "position": 0,
+      "profile_id": "",
+      "repeat_kind": "daily",
+      "snooze_minutes": 10,
+      "voice_headphones_only": 1,
+      "voice_source": "text"
+     },
+     {
+      "about_yesterday": 0,
+      "alert": "sound",
+      "background_interval_sec": 10,
+      "background_kind": "none",
+      "commitment": "strict",
+      "enabled": 1,
+      "id": "c2",
+      "kind": "checkin",
+      "name": "Morning",
+      "position": 0,
+      "profile_id": "w1",
+      "repeat_kind": "daily",
+      "snooze_minutes": 10,
+      "voice_headphones_only": 1,
+      "voice_source": "text"
+     }
+    ],
+    "checkin_share": [
+     {
+      "checkin_id": "c1",
+      "connection_id": "L1",
+      "profile_id": ""
+     },
+     {
+      "checkin_id": "c2",
+      "connection_id": "L1",
+      "profile_id": "w1"
+     }
+    ],
+    "checkin_trigger": [
+     {
+      "checkin_id": "c1",
+      "hour": 7,
+      "kind": "time",
+      "min_run_minutes": 0,
+      "minute": 0,
+      "once_per_day": 1,
+      "position": 0,
+      "profile_id": "",
+      "where_mode": "anywhere"
+     },
+     {
+      "checkin_id": "c2",
+      "hour": 7,
+      "kind": "time",
+      "min_run_minutes": 0,
+      "minute": 0,
+      "once_per_day": 1,
+      "position": 0,
+      "profile_id": "w1",
+      "where_mode": "anywhere"
+     }
+    ],
+    "comment": [
+     {
+      "created_at": 1,
+      "got_at": 1,
+      "id": "k1",
+      "mine": 1,
+      "profile_id": "",
+      "text": "Hi",
+      "thread": "c1",
+      "updated_at": 1
+     },
+     {
+      "created_at": 1,
+      "got_at": 1,
+      "id": "k2",
+      "mine": 1,
+      "profile_id": "w1",
+      "text": "Hi",
+      "thread": "c2",
+      "updated_at": 1
+     }
+    ],
+    "deleted_item": [
+     {
+      "deleted_at": 5,
+      "item_id": "x",
+      "profile_id": ""
+     },
+     {
+      "deleted_at": 5,
+      "item_id": "x",
+      "profile_id": "w1"
+     }
+    ],
+    "pending": [
+     {
+      "checkin_id": "c1",
+      "day": "2026-12-01",
+      "practice": 0,
+      "profile_id": "",
+      "seq": 0,
+      "time": "07:00"
+     },
+     {
+      "checkin_id": "c2",
+      "day": "2026-12-01",
+      "practice": 0,
+      "profile_id": "w1",
+      "seq": 0,
+      "time": "07:00"
+     }
+    ],
+    "pending_effect": [
+     {
+      "created_at": 1,
+      "key": "comments:c",
+      "kind": "notification",
+      "payload": "",
+      "profile_id": "",
+      "seq": 1
+     },
+     {
+      "created_at": 1,
+      "key": "comments:c",
+      "kind": "notification",
+      "payload": "",
+      "profile_id": "w1",
+      "seq": 1
+     }
+    ],
+    "profile": [
+     {
+      "id": "",
+      "name": "Personal",
+      "position": 0
+     },
+     {
+      "id": "w1",
+      "name": "Work",
+      "position": 1
+     },
+     {
+      "id": "h1",
+      "name": "Home",
+      "position": 1
+     }
+    ],
+    "question": [
+     {
+      "checkin_id": "c1",
+      "id": "q",
+      "position": 0,
+      "profile_id": "",
+      "step_position": 0,
+      "text": "Q?",
+      "type": "yesNo",
+      "yes_is_good": 1
+     },
+     {
+      "checkin_id": "c2",
+      "id": "q",
+      "position": 0,
+      "profile_id": "w1",
+      "step_position": 0,
+      "text": "Q?",
+      "type": "yesNo",
+      "yes_is_good": 1
+     }
+    ],
+    "setting": [
+     {
+      "key": "theme",
+      "ns": "gist",
+      "profile_id": "",
+      "type": "i",
+      "value": "2"
+     },
+     {
+      "key": "theme",
+      "ns": "gist",
+      "profile_id": "w1",
+      "type": "i",
+      "value": "2"
+     }
+    ],
+    "slot_result": [
+     {
+      "checkin_id": "c1",
+      "day": "2026-12-01",
+      "profile_id": "",
+      "status": "done",
+      "time": "07:00"
+     },
+     {
+      "checkin_id": "c2",
+      "day": "2026-12-01",
+      "profile_id": "w1",
+      "status": "done",
+      "time": "07:00"
+     }
+    ],
+    "step": [
+     {
+      "checkin_id": "c1",
+      "id": "s",
+      "kind": "questions",
+      "math_count": 3,
+      "math_level": 2,
+      "pick_count": 3,
+      "position": 0,
+      "profile_id": ""
+     },
+     {
+      "checkin_id": "c2",
+      "id": "s",
+      "kind": "questions",
+      "math_count": 3,
+      "math_level": 2,
+      "pick_count": 3,
+      "position": 0,
+      "profile_id": "w1"
+     }
+    ]
+   },
+   "request": {
+    "call": "state.get",
+    "args": {
+     "key": "missing"
+    }
+   },
+   "answer": null,
+   "profileAfter": [
+    {
+     "id": "",
+     "name": "Personal",
+     "position": 0
+    },
+    {
+     "id": "w1",
+     "name": "Work",
+     "position": 1
+    },
+    {
+     "id": "h1",
+     "name": "Home",
+     "position": 1
+    }
+   ],
+   "appStateAfter": [
+    {
+     "key": "currentProfile",
+     "value": "w1"
+    },
+    {
+     "key": "other",
+     "value": "x"
+    }
+   ],
+   "countsAfter": {
+    "answer": {
+     "": 1,
+     "w1": 1
+    },
+    "checkin": {
+     "": 1,
+     "w1": 1
+    },
+    "checkin_share": {
+     "": 1,
+     "w1": 1
+    },
+    "checkin_trigger": {
+     "": 1,
+     "w1": 1
+    },
+    "comment": {
+     "": 1,
+     "w1": 1
+    },
+    "deleted_item": {
+     "": 1,
+     "w1": 1
+    },
+    "pending": {
+     "": 1,
+     "w1": 1
+    },
+    "pending_effect": {
+     "": 1,
+     "w1": 1
+    },
+    "question": {
+     "": 1,
+     "w1": 1
+    },
+    "setting": {
+     "": 1,
+     "w1": 1
+    },
+    "slot_result": {
+     "": 1,
+     "w1": 1
+    },
+    "step": {
+     "": 1,
+     "w1": 1
+    }
+   }
+  },
+  {
+   "about": "setting one",
+   "tables": {
+    "answer": [
+     {
+      "checkin_id": "c1",
+      "day": "2026-12-01",
+      "profile_id": "",
+      "question_id": "q",
+      "time": "07:00",
+      "yes_no": 1
+     },
+     {
+      "checkin_id": "c2",
+      "day": "2026-12-01",
+      "profile_id": "w1",
+      "question_id": "q",
+      "time": "07:00",
+      "yes_no": 1
+     }
+    ],
+    "app_state": [
+     {
+      "key": "currentProfile",
+      "value": "w1"
+     },
+     {
+      "key": "other",
+      "value": "x"
+     }
+    ],
+    "checkin": [
+     {
+      "about_yesterday": 0,
+      "alert": "sound",
+      "background_interval_sec": 10,
+      "background_kind": "none",
+      "commitment": "strict",
+      "enabled": 1,
+      "id": "c1",
+      "kind": "checkin",
+      "name": "Morning",
+      "position": 0,
+      "profile_id": "",
+      "repeat_kind": "daily",
+      "snooze_minutes": 10,
+      "voice_headphones_only": 1,
+      "voice_source": "text"
+     },
+     {
+      "about_yesterday": 0,
+      "alert": "sound",
+      "background_interval_sec": 10,
+      "background_kind": "none",
+      "commitment": "strict",
+      "enabled": 1,
+      "id": "c2",
+      "kind": "checkin",
+      "name": "Morning",
+      "position": 0,
+      "profile_id": "w1",
+      "repeat_kind": "daily",
+      "snooze_minutes": 10,
+      "voice_headphones_only": 1,
+      "voice_source": "text"
+     }
+    ],
+    "checkin_share": [
+     {
+      "checkin_id": "c1",
+      "connection_id": "L1",
+      "profile_id": ""
+     },
+     {
+      "checkin_id": "c2",
+      "connection_id": "L1",
+      "profile_id": "w1"
+     }
+    ],
+    "checkin_trigger": [
+     {
+      "checkin_id": "c1",
+      "hour": 7,
+      "kind": "time",
+      "min_run_minutes": 0,
+      "minute": 0,
+      "once_per_day": 1,
+      "position": 0,
+      "profile_id": "",
+      "where_mode": "anywhere"
+     },
+     {
+      "checkin_id": "c2",
+      "hour": 7,
+      "kind": "time",
+      "min_run_minutes": 0,
+      "minute": 0,
+      "once_per_day": 1,
+      "position": 0,
+      "profile_id": "w1",
+      "where_mode": "anywhere"
+     }
+    ],
+    "comment": [
+     {
+      "created_at": 1,
+      "got_at": 1,
+      "id": "k1",
+      "mine": 1,
+      "profile_id": "",
+      "text": "Hi",
+      "thread": "c1",
+      "updated_at": 1
+     },
+     {
+      "created_at": 1,
+      "got_at": 1,
+      "id": "k2",
+      "mine": 1,
+      "profile_id": "w1",
+      "text": "Hi",
+      "thread": "c2",
+      "updated_at": 1
+     }
+    ],
+    "deleted_item": [
+     {
+      "deleted_at": 5,
+      "item_id": "x",
+      "profile_id": ""
+     },
+     {
+      "deleted_at": 5,
+      "item_id": "x",
+      "profile_id": "w1"
+     }
+    ],
+    "pending": [
+     {
+      "checkin_id": "c1",
+      "day": "2026-12-01",
+      "practice": 0,
+      "profile_id": "",
+      "seq": 0,
+      "time": "07:00"
+     },
+     {
+      "checkin_id": "c2",
+      "day": "2026-12-01",
+      "practice": 0,
+      "profile_id": "w1",
+      "seq": 0,
+      "time": "07:00"
+     }
+    ],
+    "pending_effect": [
+     {
+      "created_at": 1,
+      "key": "comments:c",
+      "kind": "notification",
+      "payload": "",
+      "profile_id": "",
+      "seq": 1
+     },
+     {
+      "created_at": 1,
+      "key": "comments:c",
+      "kind": "notification",
+      "payload": "",
+      "profile_id": "w1",
+      "seq": 1
+     }
+    ],
+    "profile": [
+     {
+      "id": "",
+      "name": "Personal",
+      "position": 0
+     },
+     {
+      "id": "w1",
+      "name": "Work",
+      "position": 1
+     },
+     {
+      "id": "h1",
+      "name": "Home",
+      "position": 1
+     }
+    ],
+    "question": [
+     {
+      "checkin_id": "c1",
+      "id": "q",
+      "position": 0,
+      "profile_id": "",
+      "step_position": 0,
+      "text": "Q?",
+      "type": "yesNo",
+      "yes_is_good": 1
+     },
+     {
+      "checkin_id": "c2",
+      "id": "q",
+      "position": 0,
+      "profile_id": "w1",
+      "step_position": 0,
+      "text": "Q?",
+      "type": "yesNo",
+      "yes_is_good": 1
+     }
+    ],
+    "setting": [
+     {
+      "key": "theme",
+      "ns": "gist",
+      "profile_id": "",
+      "type": "i",
+      "value": "2"
+     },
+     {
+      "key": "theme",
+      "ns": "gist",
+      "profile_id": "w1",
+      "type": "i",
+      "value": "2"
+     }
+    ],
+    "slot_result": [
+     {
+      "checkin_id": "c1",
+      "day": "2026-12-01",
+      "profile_id": "",
+      "status": "done",
+      "time": "07:00"
+     },
+     {
+      "checkin_id": "c2",
+      "day": "2026-12-01",
+      "profile_id": "w1",
+      "status": "done",
+      "time": "07:00"
+     }
+    ],
+    "step": [
+     {
+      "checkin_id": "c1",
+      "id": "s",
+      "kind": "questions",
+      "math_count": 3,
+      "math_level": 2,
+      "pick_count": 3,
+      "position": 0,
+      "profile_id": ""
+     },
+     {
+      "checkin_id": "c2",
+      "id": "s",
+      "kind": "questions",
+      "math_count": 3,
+      "math_level": 2,
+      "pick_count": 3,
+      "position": 0,
+      "profile_id": "w1"
+     }
+    ]
+   },
+   "request": {
+    "call": "state.set",
+    "args": {
+     "key": "other",
+     "value": "y"
+    }
+   },
+   "answer": null,
+   "profileAfter": [
+    {
+     "id": "",
+     "name": "Personal",
+     "position": 0
+    },
+    {
+     "id": "w1",
+     "name": "Work",
+     "position": 1
+    },
+    {
+     "id": "h1",
+     "name": "Home",
+     "position": 1
+    }
+   ],
+   "appStateAfter": [
+    {
+     "key": "currentProfile",
+     "value": "w1"
+    },
+    {
+     "key": "other",
+     "value": "y"
+    }
+   ],
+   "countsAfter": {
+    "answer": {
+     "": 1,
+     "w1": 1
+    },
+    "checkin": {
+     "": 1,
+     "w1": 1
+    },
+    "checkin_share": {
+     "": 1,
+     "w1": 1
+    },
+    "checkin_trigger": {
+     "": 1,
+     "w1": 1
+    },
+    "comment": {
+     "": 1,
+     "w1": 1
+    },
+    "deleted_item": {
+     "": 1,
+     "w1": 1
+    },
+    "pending": {
+     "": 1,
+     "w1": 1
+    },
+    "pending_effect": {
+     "": 1,
+     "w1": 1
+    },
+    "question": {
+     "": 1,
+     "w1": 1
+    },
+    "setting": {
+     "": 1,
+     "w1": 1
+    },
+    "slot_result": {
+     "": 1,
+     "w1": 1
+    },
+    "step": {
+     "": 1,
+     "w1": 1
+    }
+   }
+  },
+  {
+   "about": "removing one",
+   "tables": {
+    "answer": [
+     {
+      "checkin_id": "c1",
+      "day": "2026-12-01",
+      "profile_id": "",
+      "question_id": "q",
+      "time": "07:00",
+      "yes_no": 1
+     },
+     {
+      "checkin_id": "c2",
+      "day": "2026-12-01",
+      "profile_id": "w1",
+      "question_id": "q",
+      "time": "07:00",
+      "yes_no": 1
+     }
+    ],
+    "app_state": [
+     {
+      "key": "currentProfile",
+      "value": "w1"
+     },
+     {
+      "key": "other",
+      "value": "x"
+     }
+    ],
+    "checkin": [
+     {
+      "about_yesterday": 0,
+      "alert": "sound",
+      "background_interval_sec": 10,
+      "background_kind": "none",
+      "commitment": "strict",
+      "enabled": 1,
+      "id": "c1",
+      "kind": "checkin",
+      "name": "Morning",
+      "position": 0,
+      "profile_id": "",
+      "repeat_kind": "daily",
+      "snooze_minutes": 10,
+      "voice_headphones_only": 1,
+      "voice_source": "text"
+     },
+     {
+      "about_yesterday": 0,
+      "alert": "sound",
+      "background_interval_sec": 10,
+      "background_kind": "none",
+      "commitment": "strict",
+      "enabled": 1,
+      "id": "c2",
+      "kind": "checkin",
+      "name": "Morning",
+      "position": 0,
+      "profile_id": "w1",
+      "repeat_kind": "daily",
+      "snooze_minutes": 10,
+      "voice_headphones_only": 1,
+      "voice_source": "text"
+     }
+    ],
+    "checkin_share": [
+     {
+      "checkin_id": "c1",
+      "connection_id": "L1",
+      "profile_id": ""
+     },
+     {
+      "checkin_id": "c2",
+      "connection_id": "L1",
+      "profile_id": "w1"
+     }
+    ],
+    "checkin_trigger": [
+     {
+      "checkin_id": "c1",
+      "hour": 7,
+      "kind": "time",
+      "min_run_minutes": 0,
+      "minute": 0,
+      "once_per_day": 1,
+      "position": 0,
+      "profile_id": "",
+      "where_mode": "anywhere"
+     },
+     {
+      "checkin_id": "c2",
+      "hour": 7,
+      "kind": "time",
+      "min_run_minutes": 0,
+      "minute": 0,
+      "once_per_day": 1,
+      "position": 0,
+      "profile_id": "w1",
+      "where_mode": "anywhere"
+     }
+    ],
+    "comment": [
+     {
+      "created_at": 1,
+      "got_at": 1,
+      "id": "k1",
+      "mine": 1,
+      "profile_id": "",
+      "text": "Hi",
+      "thread": "c1",
+      "updated_at": 1
+     },
+     {
+      "created_at": 1,
+      "got_at": 1,
+      "id": "k2",
+      "mine": 1,
+      "profile_id": "w1",
+      "text": "Hi",
+      "thread": "c2",
+      "updated_at": 1
+     }
+    ],
+    "deleted_item": [
+     {
+      "deleted_at": 5,
+      "item_id": "x",
+      "profile_id": ""
+     },
+     {
+      "deleted_at": 5,
+      "item_id": "x",
+      "profile_id": "w1"
+     }
+    ],
+    "pending": [
+     {
+      "checkin_id": "c1",
+      "day": "2026-12-01",
+      "practice": 0,
+      "profile_id": "",
+      "seq": 0,
+      "time": "07:00"
+     },
+     {
+      "checkin_id": "c2",
+      "day": "2026-12-01",
+      "practice": 0,
+      "profile_id": "w1",
+      "seq": 0,
+      "time": "07:00"
+     }
+    ],
+    "pending_effect": [
+     {
+      "created_at": 1,
+      "key": "comments:c",
+      "kind": "notification",
+      "payload": "",
+      "profile_id": "",
+      "seq": 1
+     },
+     {
+      "created_at": 1,
+      "key": "comments:c",
+      "kind": "notification",
+      "payload": "",
+      "profile_id": "w1",
+      "seq": 1
+     }
+    ],
+    "profile": [
+     {
+      "id": "",
+      "name": "Personal",
+      "position": 0
+     },
+     {
+      "id": "w1",
+      "name": "Work",
+      "position": 1
+     },
+     {
+      "id": "h1",
+      "name": "Home",
+      "position": 1
+     }
+    ],
+    "question": [
+     {
+      "checkin_id": "c1",
+      "id": "q",
+      "position": 0,
+      "profile_id": "",
+      "step_position": 0,
+      "text": "Q?",
+      "type": "yesNo",
+      "yes_is_good": 1
+     },
+     {
+      "checkin_id": "c2",
+      "id": "q",
+      "position": 0,
+      "profile_id": "w1",
+      "step_position": 0,
+      "text": "Q?",
+      "type": "yesNo",
+      "yes_is_good": 1
+     }
+    ],
+    "setting": [
+     {
+      "key": "theme",
+      "ns": "gist",
+      "profile_id": "",
+      "type": "i",
+      "value": "2"
+     },
+     {
+      "key": "theme",
+      "ns": "gist",
+      "profile_id": "w1",
+      "type": "i",
+      "value": "2"
+     }
+    ],
+    "slot_result": [
+     {
+      "checkin_id": "c1",
+      "day": "2026-12-01",
+      "profile_id": "",
+      "status": "done",
+      "time": "07:00"
+     },
+     {
+      "checkin_id": "c2",
+      "day": "2026-12-01",
+      "profile_id": "w1",
+      "status": "done",
+      "time": "07:00"
+     }
+    ],
+    "step": [
+     {
+      "checkin_id": "c1",
+      "id": "s",
+      "kind": "questions",
+      "math_count": 3,
+      "math_level": 2,
+      "pick_count": 3,
+      "position": 0,
+      "profile_id": ""
+     },
+     {
+      "checkin_id": "c2",
+      "id": "s",
+      "kind": "questions",
+      "math_count": 3,
+      "math_level": 2,
+      "pick_count": 3,
+      "position": 0,
+      "profile_id": "w1"
+     }
+    ]
+   },
+   "request": {
+    "call": "state.set",
+    "args": {
+     "key": "other",
+     "value": null
+    }
+   },
+   "answer": null,
+   "profileAfter": [
+    {
+     "id": "",
+     "name": "Personal",
+     "position": 0
+    },
+    {
+     "id": "w1",
+     "name": "Work",
+     "position": 1
+    },
+    {
+     "id": "h1",
+     "name": "Home",
+     "position": 1
+    }
+   ],
+   "appStateAfter": [
+    {
+     "key": "currentProfile",
+     "value": "w1"
+    }
+   ],
+   "countsAfter": {
+    "answer": {
+     "": 1,
+     "w1": 1
+    },
+    "checkin": {
+     "": 1,
+     "w1": 1
+    },
+    "checkin_share": {
+     "": 1,
+     "w1": 1
+    },
+    "checkin_trigger": {
+     "": 1,
+     "w1": 1
+    },
+    "comment": {
+     "": 1,
+     "w1": 1
+    },
+    "deleted_item": {
+     "": 1,
+     "w1": 1
+    },
+    "pending": {
+     "": 1,
+     "w1": 1
+    },
+    "pending_effect": {
+     "": 1,
+     "w1": 1
+    },
+    "question": {
+     "": 1,
+     "w1": 1
+    },
+    "setting": {
+     "": 1,
+     "w1": 1
+    },
+    "slot_result": {
+     "": 1,
+     "w1": 1
+    },
+    "step": {
+     "": 1,
+     "w1": 1
+    }
+   }
+  },
+  {
+   "about": "adding one needs an id",
+   "tables": {
+    "answer": [
+     {
+      "checkin_id": "c1",
+      "day": "2026-12-01",
+      "profile_id": "",
+      "question_id": "q",
+      "time": "07:00",
+      "yes_no": 1
+     },
+     {
+      "checkin_id": "c2",
+      "day": "2026-12-01",
+      "profile_id": "w1",
+      "question_id": "q",
+      "time": "07:00",
+      "yes_no": 1
+     }
+    ],
+    "app_state": [
+     {
+      "key": "currentProfile",
+      "value": "w1"
+     },
+     {
+      "key": "other",
+      "value": "x"
+     }
+    ],
+    "checkin": [
+     {
+      "about_yesterday": 0,
+      "alert": "sound",
+      "background_interval_sec": 10,
+      "background_kind": "none",
+      "commitment": "strict",
+      "enabled": 1,
+      "id": "c1",
+      "kind": "checkin",
+      "name": "Morning",
+      "position": 0,
+      "profile_id": "",
+      "repeat_kind": "daily",
+      "snooze_minutes": 10,
+      "voice_headphones_only": 1,
+      "voice_source": "text"
+     },
+     {
+      "about_yesterday": 0,
+      "alert": "sound",
+      "background_interval_sec": 10,
+      "background_kind": "none",
+      "commitment": "strict",
+      "enabled": 1,
+      "id": "c2",
+      "kind": "checkin",
+      "name": "Morning",
+      "position": 0,
+      "profile_id": "w1",
+      "repeat_kind": "daily",
+      "snooze_minutes": 10,
+      "voice_headphones_only": 1,
+      "voice_source": "text"
+     }
+    ],
+    "checkin_share": [
+     {
+      "checkin_id": "c1",
+      "connection_id": "L1",
+      "profile_id": ""
+     },
+     {
+      "checkin_id": "c2",
+      "connection_id": "L1",
+      "profile_id": "w1"
+     }
+    ],
+    "checkin_trigger": [
+     {
+      "checkin_id": "c1",
+      "hour": 7,
+      "kind": "time",
+      "min_run_minutes": 0,
+      "minute": 0,
+      "once_per_day": 1,
+      "position": 0,
+      "profile_id": "",
+      "where_mode": "anywhere"
+     },
+     {
+      "checkin_id": "c2",
+      "hour": 7,
+      "kind": "time",
+      "min_run_minutes": 0,
+      "minute": 0,
+      "once_per_day": 1,
+      "position": 0,
+      "profile_id": "w1",
+      "where_mode": "anywhere"
+     }
+    ],
+    "comment": [
+     {
+      "created_at": 1,
+      "got_at": 1,
+      "id": "k1",
+      "mine": 1,
+      "profile_id": "",
+      "text": "Hi",
+      "thread": "c1",
+      "updated_at": 1
+     },
+     {
+      "created_at": 1,
+      "got_at": 1,
+      "id": "k2",
+      "mine": 1,
+      "profile_id": "w1",
+      "text": "Hi",
+      "thread": "c2",
+      "updated_at": 1
+     }
+    ],
+    "deleted_item": [
+     {
+      "deleted_at": 5,
+      "item_id": "x",
+      "profile_id": ""
+     },
+     {
+      "deleted_at": 5,
+      "item_id": "x",
+      "profile_id": "w1"
+     }
+    ],
+    "pending": [
+     {
+      "checkin_id": "c1",
+      "day": "2026-12-01",
+      "practice": 0,
+      "profile_id": "",
+      "seq": 0,
+      "time": "07:00"
+     },
+     {
+      "checkin_id": "c2",
+      "day": "2026-12-01",
+      "practice": 0,
+      "profile_id": "w1",
+      "seq": 0,
+      "time": "07:00"
+     }
+    ],
+    "pending_effect": [
+     {
+      "created_at": 1,
+      "key": "comments:c",
+      "kind": "notification",
+      "payload": "",
+      "profile_id": "",
+      "seq": 1
+     },
+     {
+      "created_at": 1,
+      "key": "comments:c",
+      "kind": "notification",
+      "payload": "",
+      "profile_id": "w1",
+      "seq": 1
+     }
+    ],
+    "profile": [
+     {
+      "id": "",
+      "name": "Personal",
+      "position": 0
+     },
+     {
+      "id": "w1",
+      "name": "Work",
+      "position": 1
+     },
+     {
+      "id": "h1",
+      "name": "Home",
+      "position": 1
+     }
+    ],
+    "question": [
+     {
+      "checkin_id": "c1",
+      "id": "q",
+      "position": 0,
+      "profile_id": "",
+      "step_position": 0,
+      "text": "Q?",
+      "type": "yesNo",
+      "yes_is_good": 1
+     },
+     {
+      "checkin_id": "c2",
+      "id": "q",
+      "position": 0,
+      "profile_id": "w1",
+      "step_position": 0,
+      "text": "Q?",
+      "type": "yesNo",
+      "yes_is_good": 1
+     }
+    ],
+    "setting": [
+     {
+      "key": "theme",
+      "ns": "gist",
+      "profile_id": "",
+      "type": "i",
+      "value": "2"
+     },
+     {
+      "key": "theme",
+      "ns": "gist",
+      "profile_id": "w1",
+      "type": "i",
+      "value": "2"
+     }
+    ],
+    "slot_result": [
+     {
+      "checkin_id": "c1",
+      "day": "2026-12-01",
+      "profile_id": "",
+      "status": "done",
+      "time": "07:00"
+     },
+     {
+      "checkin_id": "c2",
+      "day": "2026-12-01",
+      "profile_id": "w1",
+      "status": "done",
+      "time": "07:00"
+     }
+    ],
+    "step": [
+     {
+      "checkin_id": "c1",
+      "id": "s",
+      "kind": "questions",
+      "math_count": 3,
+      "math_level": 2,
+      "pick_count": 3,
+      "position": 0,
+      "profile_id": ""
+     },
+     {
+      "checkin_id": "c2",
+      "id": "s",
+      "kind": "questions",
+      "math_count": 3,
+      "math_level": 2,
+      "pick_count": 3,
+      "position": 0,
+      "profile_id": "w1"
+     }
+    ]
+   },
+   "request": {
+    "call": "profiles.add",
+    "args": {
+     "name": "No id"
+    }
+   },
+   "error": "invalid",
+   "profileAfter": [
+    {
+     "id": "",
+     "name": "Personal",
+     "position": 0
+    },
+    {
+     "id": "w1",
+     "name": "Work",
+     "position": 1
+    },
+    {
+     "id": "h1",
+     "name": "Home",
+     "position": 1
+    }
+   ],
+   "appStateAfter": [
+    {
+     "key": "currentProfile",
+     "value": "w1"
+    },
+    {
+     "key": "other",
+     "value": "x"
+    }
+   ],
+   "countsAfter": {
+    "answer": {
+     "": 1,
+     "w1": 1
+    },
+    "checkin": {
+     "": 1,
+     "w1": 1
+    },
+    "checkin_share": {
+     "": 1,
+     "w1": 1
+    },
+    "checkin_trigger": {
+     "": 1,
+     "w1": 1
+    },
+    "comment": {
+     "": 1,
+     "w1": 1
+    },
+    "deleted_item": {
+     "": 1,
+     "w1": 1
+    },
+    "pending": {
+     "": 1,
+     "w1": 1
+    },
+    "pending_effect": {
+     "": 1,
+     "w1": 1
+    },
+    "question": {
+     "": 1,
+     "w1": 1
+    },
+    "setting": {
+     "": 1,
+     "w1": 1
+    },
+    "slot_result": {
+     "": 1,
+     "w1": 1
+    },
+    "step": {
+     "": 1,
+     "w1": 1
+    }
+   }
+  }
+ ]
+}

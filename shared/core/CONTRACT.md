@@ -78,6 +78,15 @@ glue the same size as calls are added; package `commands` is the list (`commands
   read; `settings.commit(ns, clear, puts)` applies [{key, type, value}] in order ({key} alone
   removes it), clearing the namespace first with `clear`. A value not of its type's kind is
   refused. The app keeps the cache (`DbPrefs`).
+- **Profiles and device-wide values** (G2.5, tables `profile` and `app_state`; no `profile`
+  argument): `profiles.all` (in order, the first profile there even before it has a row),
+  `profiles.add(profileId, name)` (last; name trimmed, "Profile" if blank),
+  `profiles.rename(profileId, name)` (blank: unchanged; the first profile gets its row),
+  `profiles.delete(profileId)` (with everything the profile keeps), `profiles.current`,
+  `profiles.setCurrent(profileId)` (only one that's there), `state.get(key)` and
+  `state.set(key, value)` (null removes). Whether a profile may be removed, and setting up a
+  new one's empty list, stay in `ProfileList` (Store's save). `vectors/profiles.json` checks
+  them.
 
 The core meets the app at three kinds of boundary, and only these:
 

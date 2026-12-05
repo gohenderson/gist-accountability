@@ -125,6 +125,7 @@ object GoCore {
     const val RESULTS = "results"
     const val CHECKINS = "checkins"
     const val SETTINGS = "settings"
+    const val PROFILES = "profiles"
 
     /** The Go core, when this build has it (set by the app at start). */
     @Volatile var go: GoCoreCalls? = null

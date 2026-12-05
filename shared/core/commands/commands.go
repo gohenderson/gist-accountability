@@ -7,12 +7,14 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"strings"
 
 	"gist.dev/core/checkins"
 	"gist.dev/core/comments"
 	"gist.dev/core/dbx"
 	"gist.dev/core/ids"
 	"gist.dev/core/model"
+	"gist.dev/core/profiles"
 	"gist.dev/core/results"
 	"gist.dev/core/settings"
 )
@@ -55,9 +57,13 @@ type args struct {
 	Pending  []checkins.Pending   `json:"pending"`
 	Deleted  [][2]json.RawMessage `json:"deleted"`
 	// settings.load and settings.commit.
-	NS    string      `json:"ns"`
-	Clear bool        `json:"clear"`
-	Puts  []settingAt `json:"puts"`
+	// profiles.* and state.*: a profile's id and name, a device-wide key and value.
+	ProfileID string      `json:"profileId"`
+	Key       string      `json:"key"`
+	Value     *string     `json:"value"`
+	NS        string      `json:"ns"`
+	Clear     bool        `json:"clear"`
+	Puts      []settingAt `json:"puts"`
 }
 
 // settingAt is one setting change: a type and value, or no type to remove the key.
@@ -156,6 +162,13 @@ var Calls = []string{
 	"results.query", "results.put", "results.delete",
 	"checkins.read", "checkins.write", "pending.read", "pending.write", "deleted.read", "deleted.write",
 	"checkins.save", "settings.load", "settings.commit",
+	"profiles.all", "profiles.add", "profiles.rename", "profiles.delete", "profiles.current", "profiles.setCurrent",
+	"state.get", "state.set",
+}
+
+// deviceWide calls aren't about one profile (no "profile" argument).
+func deviceWide(call string) bool {
+	return strings.HasPrefix(call, "profiles.") || strings.HasPrefix(call, "state.")
 }
 
 // Run runs one request on db and returns its answer.
@@ -169,6 +182,9 @@ func Run(db dbx.DB, req []byte) ([]byte, error) {
 		if err := json.Unmarshal(r.Args, &a); err != nil {
 			return nil, invalid("%s: arguments: %v", r.Call, err)
 		}
+	}
+	if deviceWide(r.Call) {
+		return runDeviceWide(db, r.Call, a)
 	}
 	if a.Profile == nil {
 		return nil, invalid("%s: no profile", r.Call)
@@ -311,6 +327,42 @@ func Run(db dbx.DB, req []byte) ([]byte, error) {
 		err = checkins.WriteDeleted(db, p, list)
 	default:
 		return nil, invalid("unknown call %q", r.Call)
+	}
+	if err != nil {
+		return nil, err
+	}
+	return json.Marshal(out)
+}
+
+func runDeviceWide(db dbx.DB, call string, a args) ([]byte, error) {
+	var out any
+	var err error
+	switch call {
+	case "profiles.all":
+		out, err = profiles.All(db)
+	case "profiles.add":
+		if a.ProfileID == "" {
+			return nil, invalid("profiles.add: no id")
+		}
+		out, err = profiles.Add(db, a.ProfileID, a.Name)
+	case "profiles.rename":
+		err = profiles.Rename(db, a.ProfileID, a.Name)
+	case "profiles.delete":
+		err = profiles.Delete(db, a.ProfileID)
+	case "profiles.current":
+		out, err = profiles.Current(db)
+	case "profiles.setCurrent":
+		err = profiles.SetCurrent(db, a.ProfileID)
+	case "state.get":
+		v, ok, e := profiles.State(db, a.Key)
+		if ok {
+			out = v
+		}
+		err = e
+	case "state.set":
+		err = profiles.SetState(db, a.Key, a.Value)
+	default:
+		return nil, invalid("unknown call %q", call)
 	}
 	if err != nil {
 		return nil, err
