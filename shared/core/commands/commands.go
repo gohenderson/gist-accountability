@@ -8,8 +8,11 @@ import (
 	"errors"
 	"fmt"
 
+	"gist.dev/core/checkins"
 	"gist.dev/core/comments"
 	"gist.dev/core/dbx"
+	"gist.dev/core/ids"
+	"gist.dev/core/model"
 	"gist.dev/core/results"
 )
 
@@ -46,6 +49,24 @@ type args struct {
 	Time    string          `json:"time"`
 	Slots   []slotAt        `json:"slots"`
 	Replace string          `json:"replace"`
+	// checkins.write: the list (canonical check-ins), pending.write and deleted.write: theirs.
+	Checkins []json.RawMessage    `json:"checkins"`
+	Pending  []checkins.Pending   `json:"pending"`
+	Deleted  [][2]json.RawMessage `json:"deleted"`
+}
+
+// newID is an id for a step or question saved without one (the apps always send them).
+func newID() string { id, _ := ids.New(); return id }
+
+// checkinJSON is a check-in in its canonical form, with backlogAt also kept for one that isn't
+// a task (the database keeps it; the stored form drops it).
+func checkinJSON(c model.Checkin) (json.RawMessage, error) {
+	b, err := model.Encode(c)
+	if err != nil || c.Task || c.BacklogAt == nil {
+		return b, err
+	}
+	out := append([]byte{}, b[:len(b)-1]...)
+	return append(out, fmt.Sprintf(`,"backlogAt":%d}`, *c.BacklogAt)...), nil
 }
 
 // slotAt is a slot and where it goes.
@@ -91,6 +112,7 @@ var Calls = []string{
 	"comments.all", "comments.on", "comments.get", "comments.add", "comments.edit", "comments.delete",
 	"comments.restore", "comments.takeDeviceItems", "comments.linkItems", "comments.takeLinkItems",
 	"results.query", "results.put", "results.delete",
+	"checkins.read", "checkins.write", "pending.read", "pending.write", "deleted.read", "deleted.write",
 }
 
 // Run runs one request on db and returns its answer.
@@ -160,6 +182,47 @@ func Run(db dbx.DB, req []byte) ([]byte, error) {
 			return nil, invalid("results.delete: no check-in")
 		}
 		err = results.Delete(db, p, results.Scope{CheckinID: a.Checkin, Day: a.Day, Time: a.Time})
+	case "checkins.read":
+		list, e := checkins.Read(db, p)
+		if e != nil {
+			return nil, e
+		}
+		raw := make([]json.RawMessage, 0, len(list))
+		for _, c := range list {
+			b, e := checkinJSON(c)
+			if e != nil {
+				return nil, e
+			}
+			raw = append(raw, b)
+		}
+		out = raw
+	case "checkins.write":
+		list := make([]model.Checkin, 0, len(a.Checkins))
+		for i, raw := range a.Checkins {
+			c, e := model.Parse(raw, newID)
+			if e != nil {
+				return nil, invalid("checkins.write: check-in %d: %v", i, e)
+			}
+			list = append(list, c)
+		}
+		err = checkins.Write(db, p, list, a.Gone)
+	case "pending.read":
+		out, err = checkins.ReadPending(db, p)
+	case "pending.write":
+		err = checkins.WritePending(db, p, a.Pending)
+	case "deleted.read":
+		out, err = checkins.ReadDeleted(db, p)
+	case "deleted.write":
+		list := make([]checkins.Deleted, 0, len(a.Deleted))
+		for _, d := range a.Deleted {
+			var id string
+			var at int64
+			if json.Unmarshal(d[0], &id) != nil || json.Unmarshal(d[1], &at) != nil {
+				return nil, invalid("deleted.write: [id, when]")
+			}
+			list = append(list, checkins.Deleted{ID: id, At: at})
+		}
+		err = checkins.WriteDeleted(db, p, list)
 	default:
 		return nil, invalid("unknown call %q", r.Call)
 	}

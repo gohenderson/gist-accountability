@@ -30,10 +30,12 @@ class Store(private val db: GistDb, val profile: String, private val clock: Cloc
             synchronized(lock) {
                 db.checkinCache[profile]?.let { return it }
                 if (!prefs.getBoolean(K_CHECKINS_SAVED, false)) return DEFAULT_CHECKINS
-                return CheckinRows.read(db.sql, profile).also { db.checkinCache[profile] = it }
+                return rows.read().also { db.checkinCache[profile] = it }
             }
         }
         set(v) = synchronized(lock) { writeCheckins(v) }
+
+    private val rows get() = Checkins(db, profile)
 
     private fun writeCheckins(v: List<Checkin>) {
             // A task that's just gone into the backlog (new, or turned off) gets stamped,
@@ -65,10 +67,9 @@ class Store(private val db: GistDb, val profile: String, private val clock: Cloc
                 was.keys.filter { it in kept } != newIds.filter { it in was }
             }
             db.checkinCache.remove(profile)
-            db.tx { w ->
-                CheckinRows.write(w, profile, list)
+            db.tx {
                 // Deleted: its comments go too.
-                gone.forEach { w.delete("comment", "profile_id = ? AND thread = ?", profile, it) }
+                rows.write(list, gone)
                 if (!saved) prefs.edit().putBoolean(K_CHECKINS_SAVED, true).commit()
                 if (reordered) prefs.edit().putLong(K_ORDER_AT, now).commit()
             }
@@ -90,8 +91,8 @@ class Store(private val db: GistDb, val profile: String, private val clock: Cloc
 
     /** Check-ins deleted here or on your other devices: id → when (so they stay deleted everywhere). */
     var deleted: Map<String, Long>
-        get() = DeletedRows.read(db.sql, profile)
-        set(v) { db.tx { DeletedRows.write(it, profile, v) } }
+        get() = rows.deleted()
+        set(v) { rows.writeDeleted(v) }
 
     /**
      * This device rings for check-ins (on by default). Off: they remind quietly here, like No
@@ -130,8 +131,8 @@ class Store(private val db: GistDb, val profile: String, private val clock: Cloc
         get() = pending.filter { it.practice || (ringHere && checkin(it.checkinId)?.quiet != true) }
 
     var pending: List<Pending>
-        get() = PendingRows.read(db.sql, profile)
-        set(v) { db.tx { PendingRows.write(it, profile, v) } }
+        get() = rows.pending()
+        set(v) { rows.writePending(v) }
 
     fun addPending(p: Pending) {
         val list = pending
@@ -555,7 +556,7 @@ class Store(private val db: GistDb, val profile: String, private val clock: Cloc
             }
         }
 
-        private fun parseCheckinKotlin(o: JSONObject): Checkin {
+        internal fun parseCheckinKotlin(o: JSONObject): Checkin {
             // Each time is "HH:mm", or {"t": "HH:mm", "days": {…}} when it has its own days.
             val ts = o.optJSONArray("times") ?: JSONArray()
             val c = Checkin(
@@ -634,7 +635,7 @@ class Store(private val db: GistDb, val profile: String, private val clock: Cloc
             }
         }
 
-        private fun checkinJsonKotlin(c: Checkin): JSONObject {
+        internal fun checkinJsonKotlin(c: Checkin): JSONObject {
             return JSONObject()
                 .put("id", c.id)
                 .put("name", c.name)

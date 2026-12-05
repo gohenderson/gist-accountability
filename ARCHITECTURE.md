@@ -151,7 +151,9 @@ How Gist is put together, for anyone reading or changing the code. To build it, 
     and when Gist comes to the front (`PhoneEffects`), deleting what it did. Check-in results
     followed (`Results`, used by `Store`): reading, writing and forgetting slots and their
     answers go through the Go core (`results`) in their JSON form, while `Store` still
-    decides what to write. For time, the
+    decides what to write. Then check-ins themselves (`Checkins`, used by `Store`): the list,
+    the waiting list and deletions are read and written through the Go core (`checkins`),
+    each check-in in its canonical stored form; `Store` keeps the stamps and the cache. For time, the
     app passes its own zone's offsets for the window a call needs (`TimeContext`), so the
     phone's zone database stays the authority; text for people (day names, "every day")
     stays in the apps. Random answers
