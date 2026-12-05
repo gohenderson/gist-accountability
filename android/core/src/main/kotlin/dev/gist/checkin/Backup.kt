@@ -57,6 +57,35 @@ class Backup(
         /** The oldest this version reads (3 has no typed answers, so nothing to convert). */
         const val MIN_VERSION = 3
 
+        /** [plan] in the Kotlin core. */
+        fun planKotlin(local: List<Checkin>, file: List<Checkin>, choices: List<ImportChoice>, newIds: List<String>): List<Step> {
+            val list = local.toMutableList()
+            val out = mutableListOf<Step>()
+            choices.forEachIndexed { i, choice ->
+                val src = file.firstOrNull { it.id == choice.checkinId } ?: return@forEachIndexed
+                val match = match(list, src)
+                val mode = if (match == null && choice.mode != Mode.COPY) Mode.NEW else choice.mode
+                when (mode) {
+                    Mode.NEW, Mode.COPY -> {
+                        val idFree = list.none { it.id == src.id }
+                        val id = if (mode == Mode.NEW && idFree) src.id else newIds[i]
+                        val names = list.map { it.name.lowercase() }.toSet()
+                        val name = if (src.name.lowercase() !in names) src.name else
+                            (listOf("${src.name} (imported)") + (2..99).map { "${src.name} (imported $it)" })
+                                .firstOrNull { it.lowercase() !in names } ?: "${src.name} (imported 99)"
+                        list += src.copy(id = id, name = name)
+                        out += Step(src.id, mode, id, name)
+                    }
+                    Mode.UPDATE, Mode.REPLACE -> {
+                        val keep = match!!.id
+                        list.replaceAll { if (it.id == keep) src.copy(id = keep) else it }
+                        out += Step(src.id, mode, keep, src.name)
+                    }
+                }
+            }
+            return out
+        }
+
         /** Your check-in that the file's [c] would update or replace: same id, else same name. */
         fun match(local: List<Checkin>, c: Checkin): Checkin? =
             local.firstOrNull { it.id == c.id } ?: local.firstOrNull { it.name.equals(c.name, ignoreCase = true) }
@@ -83,6 +112,32 @@ class Backup(
     }
 
     class Media(val photos: List<ByteArray>, val video: ByteArray?, val voice: ByteArray? = null)
+
+    /** What one import choice does here: its mode, and the id and name the check-in gets (for update and replace: yours). */
+    data class Step(val fileId: String, val mode: Mode, val id: String, val name: String)
+
+    /**
+     * What each choice does, in order, on a phone whose check-ins are [local] (each one's effect
+     * counts for the next); [newIds]: a fresh id per choice. Through the Kotlin core, the Go
+     * core or both (GoCore piece BACKUP).
+     */
+    internal fun plan(local: List<Checkin>, file: List<Checkin>, choices: List<ImportChoice>, newIds: List<String>): List<Step> {
+        val kotlin = { planKotlin(local, file, choices, newIds) }
+        if (!usesGo()) return kotlin()
+        val req = JSONObject().put("local", JSONArray(local.map { store.checkinToJson(it) }))
+            .put("file", JSONArray(file.map { store.checkinToJson(it) }))
+            .put("imports", JSONArray(choices.map {
+                JSONObject().put("checkinId", it.checkinId).put("mode", it.mode.name.lowercase()).put("withHistory", it.withHistory)
+            }))
+            .put("newIds", JSONArray(newIds))
+        return GoCore.pick(GoCore.BACKUP, { "backup.plan ${choices.size}" }, kotlin) { g ->
+            JSONArray(go(g, "plan", req)).let { a ->
+                (0 until a.length()).map { i ->
+                    a.getJSONObject(i).let { o -> Step(o.getString("fileId"), Mode.valueOf(o.getString("mode").uppercase()), o.getString("id"), o.getString("name")) }
+                }
+            }
+        }
+    }
 
     class Contents(
         val checkins: List<Checkin>,
@@ -127,6 +182,61 @@ class Backup(
     fun allChoices(): List<ExportChoice> = store.checkins.map { ExportChoice(it.id, true) }
 
     fun export(choices: List<ExportChoice> = allChoices()): String {
+        val tree = exportTree(choices, Instant.ofEpochMilli(clock.now()).toString())
+        val checkins = store.checkins.filter { c -> choices.any { it.checkinId == c.id } }
+        val mediaOut = JSONObject()
+        for (c in checkins) {
+            val m = JSONObject()
+            val bg = c.background
+            if (bg.kind == Background.PHOTO || bg.kind == Background.SLIDESHOW) {
+                val photos = JSONArray()
+                media.photos(c.id).forEach { photos.put(b64(it)) }
+                if (photos.length() > 0) m.put("photos", photos)
+            }
+            if (bg.kind == Background.VIDEO) media.video(c.id)?.let { m.put("video", b64(it)) }
+            if (c.voice) media.voice(c.id)?.takeIf { it.isNotEmpty() }?.let { m.put("voice", b64(it)) }
+            if (m.length() > 0) mediaOut.put(c.id, m)
+        }
+        // The data in its order, with the media after the history.
+        val root = JSONObject()
+        tree.keys().forEach { k ->
+            if (k == "comments") root.put("media", mediaOut)
+            root.put(k, tree.get(k))
+        }
+        if (!root.has("media")) root.put("media", mediaOut)
+        return Yaml.dump(
+            root,
+            header = "Gist backup. Import it with Settings → Import backup… (you choose what to bring in).\n" +
+                "You can edit check-ins here; times are \"HH:mm\", repeat kinds are daily / weekly / monthly / once (a task).",
+        )
+    }
+
+    private fun usesGo() = GoCore.go != null && GoCore.useFor(GoCore.BACKUP) != GoCore.Use.KOTLIN
+
+    private fun request(call: String, args: JSONObject) =
+        JSONObject().put("call", "backup.$call").put("args", args.put("profile", store.profile)).toString()
+
+    /** [call]'s answer from the Go core, in a transaction of the profile's database. */
+    private fun go(g: GoCoreCalls, call: String, args: JSONObject): String = store.database.tx { w -> g.run(w, request(call, args)) }
+
+    /**
+     * A backup's data without its media: {format, version, exportedAt, checkins, entries,
+     * comments?}. Through the Kotlin core, the Go core or both (GoCore piece BACKUP).
+     */
+    internal fun exportTree(choices: List<ExportChoice>, exportedAt: String): JSONObject {
+        val args = {
+            JSONObject().put("choices", JSONArray(choices.map { JSONObject().put("checkinId", it.checkinId).put("withHistory", it.withHistory) }))
+                .put("myName", comments.myNameNow()).put("exportedAt", exportedAt)
+        }
+        if (!usesGo()) return exportTreeKotlin(choices, exportedAt)
+        return GoCore.pickChecked(GoCore.BACKUP, { "backup.export ${choices.size}" }, { exportTreeKotlin(choices, exportedAt) },
+            { g -> JSONObject(go(g, "export", args())) }) { g, k ->
+            val theirs = JSONObject(go(g, "export", args()))
+            if (JsonTrees.same(k, theirs, k.toString())) null else "exports $theirs"
+        }
+    }
+
+    private fun exportTreeKotlin(choices: List<ExportChoice>, exportedAt: String): JSONObject {
         val chosen = choices.associateBy { it.checkinId }
         val checkins = store.checkins.filter { it.id in chosen }
         val entries = JSONObject()
@@ -146,62 +256,26 @@ class Backup(
             val list = comments.backup(comments.threadOf(c))
             if (list.length() > 0) commentsOut.put(c.id, list)
         }
-        val mediaOut = JSONObject()
-        for (c in checkins) {
-            val m = JSONObject()
-            val bg = c.background
-            if (bg.kind == Background.PHOTO || bg.kind == Background.SLIDESHOW) {
-                val photos = JSONArray()
-                media.photos(c.id).forEach { photos.put(b64(it)) }
-                if (photos.length() > 0) m.put("photos", photos)
-            }
-            if (bg.kind == Background.VIDEO) media.video(c.id)?.let { m.put("video", b64(it)) }
-            if (c.voice) media.voice(c.id)?.takeIf { it.isNotEmpty() }?.let { m.put("voice", b64(it)) }
-            if (m.length() > 0) mediaOut.put(c.id, m)
-        }
-        val root = JSONObject()
+        return JSONObject()
             .put("format", FORMAT)
             .put("version", when {
                 commentsOut.length() > 0 || checkins.any { it.note || it.seeNote != null } -> VERSION
                 checkins.any { needsVersion5(it) } -> VERSION_WITH_TASKS
                 else -> VERSION_WITHOUT_TASKS
             })
-            .put("exportedAt", Instant.ofEpochMilli(clock.now()).toString())
+            .put("exportedAt", exportedAt)
             .put("checkins", arr)
             .put("entries", sortedByDay(entries))
-            .put("media", mediaOut)
             .apply { if (commentsOut.length() > 0) put("comments", commentsOut) }
-        return Yaml.dump(
-            root,
-            header = "Gist backup. Import it with Settings → Import backup… (you choose what to bring in).\n" +
-                "You can edit check-ins here; times are \"HH:mm\", repeat kinds are daily / weekly / monthly / once (a task).",
-        )
     }
 
     /** Reads and checks a backup without changing anything. Throws with a readable message. */
     fun parse(text: String): Contents {
-        val root = Yaml.toJson(Yaml.load(text)) as? JSONObject
-            ?: throw IllegalArgumentException("This isn't a Gist backup file.")
-        if (root.optString("format") != FORMAT) {
-            throw IllegalArgumentException("This isn't a Gist backup file.")
-        }
-        val version = root.optInt("version", 0)
-        if (version > VERSION) {
-            throw IllegalArgumentException("This backup is from a newer version of Gist. Update the app first.")
-        }
-        if (version < MIN_VERSION) {
-            throw IllegalArgumentException("This backup is from an older version of Gist that this one can't read.")
-        }
+        val root: Any? = Yaml.toJson(Yaml.load(text))
+        val p = parseTree(root)
+        p.problem?.let { throw IllegalArgumentException(message(it, p.detail)) }
+        root as JSONObject
         try {
-            val arr = root.getJSONArray("checkins")
-            val checkins = (0 until arr.length()).map { store.checkinFromJson(arr.getJSONObject(it)) }
-            if (checkins.map { it.id }.toSet().size != checkins.size) {
-                throw IllegalArgumentException("The backup has duplicate check-ins.")
-            }
-            val entries = root.optJSONObject("entries") ?: JSONObject()
-            entries.keys().forEach { day ->
-                entries.getJSONObject(day) // each day must be an object of answers
-            }
             val media = mutableMapOf<String, Media>()
             val mj = root.optJSONObject("media") ?: JSONObject()
             mj.keys().forEach { id ->
@@ -211,6 +285,76 @@ class Backup(
                 val voice = m.optString("voice", "").ifEmpty { null }?.let { unb64(it) }
                 media[id] = Media(photos.orEmpty(), video, voice)
             }
+            return Contents(p.checkins, p.entries, media, p.comments)
+        } catch (e: JSONException) {
+            throw IllegalArgumentException("The backup file is damaged: ${e.message}")
+        }
+    }
+
+    /** What a backup's data holds, or why it can't be imported (a problem code and a detail). */
+    class Parsed(
+        val problem: String? = null,
+        val detail: String = "",
+        val checkins: List<Checkin> = emptyList(),
+        val entries: JSONObject = JSONObject(),
+        val comments: Map<String, JSONArray> = emptyMap(),
+    )
+
+    private fun message(problem: String, detail: String): String = when (problem) {
+        "notBackup" -> "This isn't a Gist backup file."
+        "newer" -> "This backup is from a newer version of Gist. Update the app first."
+        "older" -> "This backup is from an older version of Gist that this one can't read."
+        "duplicates" -> "The backup has duplicate check-ins."
+        else -> "The backup file is damaged: $detail"
+    }
+
+    /**
+     * Reads and checks a backup's data (the YAML as JSON), without its media. Through the
+     * Kotlin core, the Go core or both (GoCore piece BACKUP).
+     */
+    internal fun parseTree(root: Any?): Parsed {
+        if (!usesGo()) return parseTreeKotlin(root)
+        val args = { JSONObject().put("root", root ?: JSONObject.NULL) }
+        return GoCore.pickChecked(GoCore.BACKUP, { "backup.parse" }, { parseTreeKotlin(root) },
+            { g -> decodeParsed(go(g, "parse", args())) }) { g, k ->
+            val theirs = decodeParsed(go(g, "parse", args()))
+            when {
+                theirs.problem != k.problem -> "reads it as ${theirs.problem ?: "fine"}"
+                k.problem != null -> null
+                theirs.checkins != k.checkins -> "reads its check-ins as ${theirs.checkins.map { it.id }}"
+                !JsonTrees.same(theirs.entries, k.entries) -> "reads its history differently"
+                theirs.comments.keys != k.comments.keys || theirs.comments.any { (id, l) -> !JsonTrees.same(l, k.comments[id]) } ->
+                    "reads its comments differently"
+                else -> null
+            }
+        }
+    }
+
+    private fun decodeParsed(answer: String): Parsed {
+        val o = JSONObject(answer)
+        if (o.has("problem")) return Parsed(o.getString("problem"), o.optString("detail"))
+        val a = o.getJSONArray("checkins")
+        val cm = o.optJSONObject("comments") ?: JSONObject()
+        return Parsed(
+            checkins = (0 until a.length()).map { store.checkinFromJson(a.getJSONObject(it)) },
+            entries = o.optJSONObject("entries") ?: JSONObject(),
+            comments = cm.keys().asSequence().associateWith { cm.getJSONArray(it) },
+        )
+    }
+
+    private fun parseTreeKotlin(root: Any?): Parsed {
+        if (root !is JSONObject || root.optString("format") != FORMAT) return Parsed("notBackup")
+        val version = root.optInt("version", 0)
+        if (version > VERSION) return Parsed("newer")
+        if (version < MIN_VERSION) return Parsed("older")
+        try {
+            val arr = root.getJSONArray("checkins")
+            val checkins = (0 until arr.length()).map { store.checkinFromJson(arr.getJSONObject(it)) }
+            if (checkins.map { it.id }.toSet().size != checkins.size) return Parsed("duplicates")
+            val entries = root.optJSONObject("entries") ?: JSONObject()
+            entries.keys().forEach { day ->
+                entries.getJSONObject(day) // each day must be an object of answers
+            }
             val comments = mutableMapOf<String, JSONArray>()
             val cj = root.optJSONObject("comments") ?: JSONObject()
             cj.keys().forEach { id ->
@@ -218,9 +362,9 @@ class Backup(
                 (0 until list.length()).forEach { list.getJSONObject(it) } // each must be a comment
                 comments[id] = list
             }
-            return Contents(checkins, entries, media, comments)
+            return Parsed(checkins = checkins, entries = entries, comments = comments)
         } catch (e: JSONException) {
-            throw IllegalArgumentException("The backup file is damaged: ${e.message}")
+            return Parsed("damaged", e.message ?: "")
         }
     }
 
@@ -228,26 +372,18 @@ class Backup(
     fun import(contents: Contents, choices: List<ImportChoice>): List<Checkin> {
         val written = mutableListOf<Checkin>()
         val ids = mutableMapOf<String, String>() // the file's id → the one it got here
-        for (choice in choices) {
-            val src = contents.checkins.firstOrNull { it.id == choice.checkinId } ?: continue
+        val steps = plan(store.checkins, contents.checkins, choices, List(choices.size) { Store.newId() })
+        for (step in steps) {
+            val src = contents.checkins.first { it.id == step.fileId }
+            val choice = choices.first { it.checkinId == step.fileId }
             val list = store.checkins
-            val local = match(list, src)
-            val mode = if (local == null && choice.mode != Mode.COPY) Mode.NEW else choice.mode
+            val mode = step.mode
             val history = contents.history(src.id)
             val target: Checkin = when (mode) {
-                Mode.NEW, Mode.COPY -> {
-                    val idFree = list.none { it.id == src.id }
-                    val id = if (mode == Mode.NEW && idFree) src.id else Store.newId()
-                    val names = list.map { it.name.lowercase() }.toSet()
-                    val name = if (src.name.lowercase() !in names) src.name else
-                        (listOf("${src.name} (imported)") + (2..99).map { "${src.name} (imported $it)" })
-                            .first { it.lowercase() !in names }
-                    src.copy(id = id, name = name).also { store.checkins = list + it }
-                }
+                Mode.NEW, Mode.COPY -> src.copy(id = step.id, name = step.name).also { store.checkins = list + it }
                 Mode.UPDATE, Mode.REPLACE -> {
-                    val keep = local!!
-                    alarms.cancel(keep.id)
-                    src.copy(id = keep.id).also { n -> store.checkins = list.map { if (it.id == keep.id) n else it } }
+                    alarms.cancel(step.id)
+                    src.copy(id = step.id).also { n -> store.checkins = list.map { if (it.id == step.id) n else it } }
                 }
             }
             // Media follows the file's settings.

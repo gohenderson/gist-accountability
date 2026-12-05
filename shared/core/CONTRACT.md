@@ -87,6 +87,15 @@ glue the same size as calls are added; package `commands` is the list (`commands
   `state.set(key, value)` (null removes). Whether a profile may be removed, and setting up a
   new one's empty list, stay in `ProfileList` (Store's save). `vectors/profiles.json` checks
   them.
+- **Backups** (G2.6): `backup.export(choices, myName, exportedAt)` answers a backup's data
+  without its media ({format, version, exportedAt, checkins, entries, comments?}: version 6 with
+  notes or comments, 5 with tasks, "once" or pick-tasks, else 4); `backup.parse(root)` checks a
+  file's data (the YAML as JSON) and answers {checkins, entries, comments}, or {problem, detail}
+  with problem `notBackup`, `newer`, `older`, `duplicates` or `damaged`;
+  `backup.plan(local, file, imports, newIds)` answers what each import choice does, in order:
+  [{fileId, mode, id, name}]. What stays in the apps: the YAML, photos, videos and clips (files
+  on the phone, base64 in the file), messages for people, and the import's writes and alarms,
+  which go through the calls above. `vectors/backup.json` checks them.
 
 The core meets the app at three kinds of boundary, and only these:
 

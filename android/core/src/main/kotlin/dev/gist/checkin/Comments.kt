@@ -48,6 +48,9 @@ class Comments(
     private val seen = db.prefs(profile, SEEN_NS)
     private val store get() = Store(db, profile, clock)
 
+    /** Your name, as your comments are signed. */
+    internal fun myNameNow(): String = myName()
+
     /** The thread for [c]: its connection's item for one you added, else its own id. */
     fun threadOf(c: Checkin): String = c.linkedFrom ?: c.id
 
