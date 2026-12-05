@@ -141,7 +141,14 @@ How Gist is put together, for anyone reading or changing the code. To build it, 
     keeps to Go's standard library. Before G2, the database adapter was proved on the
     emulator (`GoDatabaseTest`, `dbx.Trial`): the core reads and writes through
     `gistcore.Sql` (`GoSql` over `SqlBridge`) inside the app's transaction, on its thread,
-    with typed values and query arguments (`SqlTx.queryTyped`) and savepoints. For time, the
+    with typed values and query arguments (`SqlTx.queryTyped`) and savepoints. G2 started with
+    comments (`Comments`): every call goes to the Go core as one request (`GoCoreCalls.run`,
+    `gistcore.Run`, package `commands`), and a call that writes runs through
+    `GoCore.pickWrite` (debug builds: Go writes in a savepoint that's undone, Kotlin writes,
+    and the two cores' rows are compared). New comments from someone else no longer call the
+    phone directly: the call writes a notification **effect** in its transaction
+    (`pending_effect`, `Effects`), and `Effects.run` carries it out after the sync, at start
+    and when Gist comes to the front (`PhoneEffects`), deleting what it did. For time, the
     app passes its own zone's offsets for the window a call needs (`TimeContext`), so the
     phone's zone database stays the authority; text for people (day names, "every day")
     stays in the apps. Random answers

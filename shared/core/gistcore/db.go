@@ -3,8 +3,10 @@ package gistcore
 import (
 	"encoding/json"
 	"errors"
+	"fmt"
 	"time"
 
+	"gist.dev/core/commands"
 	"gist.dev/core/dbx"
 )
 
@@ -110,4 +112,19 @@ func BenchQuery(s Sql, table string) (rows int, err error) {
 	defer guard(&err)
 	r, err := bridge{s}.Query("SELECT * FROM " + table)
 	return len(r), err
+}
+
+// Run runs one call on the database (package commands: {"call", "args"} → its answer, JSON),
+// through the app's connection inside the transaction the app opened. The app rolls the
+// transaction back when it returns an error.
+func Run(s Sql, request string) (answer string, err error) {
+	defer guard(&err)
+	out, err := commands.Run(bridge{s}, []byte(request))
+	if err != nil {
+		if errors.Is(err, commands.ErrInvalid) {
+			return "", err // "invalid: …"
+		}
+		return "", fmt.Errorf("%s: %v", dbx.Category(err), err)
+	}
+	return string(out), nil
 }

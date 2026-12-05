@@ -30,6 +30,21 @@ class PhoneHost(private val context: Context) : Host {
     }
 }
 
+/**
+ * Carries out the effects waiting in every profile (Effects: notifications so far), off the main
+ * thread: at start and when Gist comes to the front, in case the app ended before doing them.
+ */
+object PhoneEffects {
+    fun runAll(context: Context) {
+        val app = context.applicationContext
+        Thread {
+            for (p in Profiles.contexts(app)) {
+                runCatching { Effects.run(Db.get(p).core, Profiles.of(p), PhoneHost(p)) }
+            }
+        }.start()
+    }
+}
+
 /** The picture [l]'s person shares (their profile's), or null; decoded once per picture. */
 fun Connections.picture(l: Link): Bitmap? {
     val jpeg = pictureJpeg(l) ?: return null

@@ -220,6 +220,13 @@ class GoCoreOnPhone(private val app: Context) : GoCoreCalls {
 
     override fun normalizeCheckin(json: String): String = go { Gistcore.normalizeCheckin(json) }
 
+    override fun run(tx: SqlTx, request: String): String = go { Gistcore.run(GoSql(tx), request) }
+
+    /** Loads the library now if it isn't yet (and times it, for Diagnostics). */
+    fun load() {
+        check(ready)
+    }
+
     /** Every call: the first one loads the library (and times it). */
     private inline fun <T> go(call: () -> T): T {
         check(ready)
@@ -271,6 +278,7 @@ class GistApp : Application() {
     override fun onCreate() {
         super.onCreate()
         GoCoreOnPhone.install(this)
+        PhoneEffects.runAll(this)
     }
 }
 

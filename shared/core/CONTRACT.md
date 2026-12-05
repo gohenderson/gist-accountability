@@ -31,6 +31,27 @@ a facade of its own. Parts marked **G2+**, **G3+** or **G4** start with that ste
   one database transaction each. The core never calls the app to cause a side effect: it
   records **effects** (below) for the app to carry out.
 
+### Calls on the database (G2+)
+
+Every call that reads or writes `gist.db` goes through one facade call, `Run(sql, request)`:
+the request is JSON {"call": "comments.add", "args": {...}} and the answer is JSON (a record,
+a list, `true`/`false`, a number or `null`). One entry point keeps gomobile's and each app's
+glue the same size as calls are added; package `commands` is the list (`commands.Calls`).
+
+- **Args** always carry `profile`. Anything random or from the clock comes from the app: new
+  ids (`id`, `newIds`) and `now`, so both cores write the same rows.
+- **Sync items** cross as a list of [key, text] pairs, in the order the app read them (a map
+  would lose it); items the core writes for sync come back as values (JSON objects) that the
+  app writes out, so the files keep the app's formatting.
+- **What stays in the app:** settings (when you last read a thread), backup formats, text for
+  people, and carrying out effects.
+- **Comments** (G2.1): `all`, `on(thread)`, `get(id)`, `add(thread, text, id, name, now)`,
+  `edit(id, text, now)`, `delete(id, now)`, `restore(thread, list, keepIds, newIds, now)`,
+  `takeDeviceItems(items, gone, now)`, `linkItems(linkId, shared, myName)`,
+  `takeLinkItems(linkId, items, shared, now)`. A comment is {id, thread, text, name, mine, via,
+  at, updatedAt, deleted, gotAt}; the takes answer {news, changed} and ask for a notification
+  per thread with news. `vectors/comments.json` checks them.
+
 The core meets the app at three kinds of boundary, and only these:
 
 | Boundary | Direction | What |
@@ -62,8 +83,8 @@ this thing". Setting a check-in's alarm again replaces it; showing a notificatio
 replaces it; asking for a sync again is harmless. So effects are reconciled, not delivered
 exactly once:
 
-- **The table:** `pending_effect(kind, key, seq, payload, created_at)`, primary key
-  `(kind, key)`. Kinds: `alarm` (key: check-in id), `notification` (its id), `sync`
+- **The table:** `pending_effect(profile_id, kind, key, seq, payload, created_at, failures)`,
+  primary key `(profile_id, kind, key)` (each profile's effects are its own, and go with it). Kinds: `alarm` (key: check-in id), `notification` (its id), `sync`
   (connection id), `location` and `movement` (the place and step watchers). Writing the same
   kind and key again replaces the row and raises `seq`, so effects coalesce. The payload is
   versioned (`{"v":1,…}`) and may be empty when the app reads the state itself (an alarm).
@@ -74,8 +95,10 @@ exactly once:
   of the same effect isn't lost).
 - **The app dies between doing and deleting:** the next drain does it again, which is
   harmless because every kind is idempotent.
-- **Failure:** an effect that fails stays pending with a failure count, shown in Diagnostics.
-  Nothing is dropped.
+- **Failure:** an effect that fails (or that the app's version doesn't know) stays pending
+  with its `failures` counted, shown in Diagnostics ("Effects waiting"). Nothing is dropped.
+- **Kinds in use:** `notification` for new comments (G2.1): key `comments:<thread>`, payload
+  {"v":1, "thread", "ids"}; writing it again adds ids to those still waiting.
 - **Safety net:** the app's full reconcile (`AlarmScheduler.scheduleAll`: after every ring, on
   boot, after an update, when the time or zone changes) stays.
 - An effect that couldn't be repeated safely gets its own rule when one appears; none does
@@ -214,5 +237,7 @@ cause.
 The Kotlin core answers; the Go core runs too and any difference is kept on the phone
 (`GoCore.pick`). Random answers are checked, not compared (`GoCore.pickChecked`). Byte answers
 show as a hash; keys, tokens and codes never show. G2+: database writes are compared by running
-Go inside a savepoint and rolling it back; effects are compared as data (the `pending_effect`
-rows each core would write), and neither core's are carried out twice.
+Go inside a savepoint, reading the rows it touched, and rolling it back; then Kotlin writes and
+the rows are read again (`GoCore.pickWrite`). Effects are compared as data (the `pending_effect`
+rows each core wrote; payloads as JSON), and only Kotlin's are kept and carried out. With Go
+alone, Go writes in a savepoint that's undone if it fails, and Kotlin writes instead.

@@ -17,7 +17,7 @@ class GistDbTest {
     fun aNewDatabaseHasEveryTableAndTheFirstProfile() {
         val sql = JdbcSql.open()
         assertTrue(tables(sql).containsAll(listOf("profile", "app_state", "setting", "checkin", "checkin_trigger", "step",
-            "question", "checkin_share", "slot_result", "answer", "pending", "deleted_item", "comment", "comment_thread")))
+            "question", "checkin_share", "slot_result", "answer", "pending", "deleted_item", "comment", "comment_thread", "pending_effect")))
         val p = sql.query("SELECT id, name FROM profile").single()
         assertEquals(GistDb.DEFAULT_PROFILE, p.str("id"))
         assertEquals("Personal", p.str("name"))
@@ -28,7 +28,7 @@ class GistDbTest {
         val sql = JdbcSql.open(create = false)
         // Version 1: the checkin table without is_note and note_id, and no comments.
         sql.tx { w ->
-            (GistDb.SCHEMA - GistDb.COMMENTS.toSet()).forEach { s ->
+            (GistDb.SCHEMA - GistDb.COMMENTS.toSet() - GistDb.EFFECTS.toSet()).forEach { s ->
                 w.exec(s.replace(Regex("\\s*is_note INTEGER NOT NULL DEFAULT 0,\\s*note_id TEXT,"), ""))
             }
         }
@@ -46,12 +46,13 @@ class GistDbTest {
         assertEquals(0, c.int("is_note"))
         assertTrue(c.isNull("note_id"))
         assertTrue("and it gets comments", "comment" in tables(sql))
+        assertTrue("and effects", "pending_effect" in tables(sql))
     }
 
     @Test
     fun version2GetsComments() {
         val sql = JdbcSql.open(create = false)
-        sql.tx { w -> (GistDb.SCHEMA - GistDb.COMMENTS.toSet()).forEach { w.exec(it) } }
+        sql.tx { w -> (GistDb.SCHEMA - GistDb.COMMENTS.toSet() - GistDb.EFFECTS.toSet()).forEach { w.exec(it) } }
         assertFalse("comment" in tables(sql))
         sql.tx { w -> GistDb.upgrade(w, 2) }
         assertTrue(tables(sql).containsAll(listOf("comment", "comment_thread")))
@@ -63,6 +64,19 @@ class GistDbTest {
         assertEquals("", c.str("author_name"))
         assertEquals("", c.str("via"))
         assertEquals(0, c.int("deleted"))
+    }
+
+    @Test
+    fun version3GetsEffects() {
+        val sql = JdbcSql.open(create = false)
+        sql.tx { w -> (GistDb.SCHEMA - GistDb.EFFECTS.toSet()).forEach { w.exec(it) } }
+        assertFalse("pending_effect" in tables(sql))
+        sql.tx { w -> GistDb.upgrade(w, 3) }
+        assertTrue("pending_effect" in tables(sql))
+        sql.tx { w -> w.exec("INSERT INTO pending_effect (profile_id, kind, key, seq, created_at) VALUES ('', 'notification', 'k', 1, 1)") }
+        val e = sql.query("SELECT payload, failures FROM pending_effect").single()
+        assertEquals("", e.str("payload"))
+        assertEquals(0, e.int("failures"))
     }
 
     @Test

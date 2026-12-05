@@ -84,6 +84,7 @@ object Gistcore {
     @JvmStatic fun benchEcho(payload: String): String = missing()
     @JvmStatic fun benchEchoNanos(payload: String): Long = missing()
     @JvmStatic fun benchQuery(s: Sql, table: String): Long = missing()
+    @JvmStatic fun run(s: Sql, request: String): String = missing()
 }
 
 /** A stand-in for gomobile's interface for the app's database connection (see GoSql). */

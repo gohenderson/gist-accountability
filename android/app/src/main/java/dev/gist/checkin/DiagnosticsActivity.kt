@@ -117,7 +117,7 @@ class DiagnosticsActivity : BaseActivity() {
             "database" to "Database", "version" to "Versions"),
         "Syncthing" to listOf("syncthing" to "Syncthing"),
         "Go core" to listOf("go-core" to "Go core", "go-load" to "Last load", "go-alarms" to "Alarm to sound",
-            "go-differences" to "Differences", "go-speed" to "Speed test (p50 / p95)"),
+            "go-differences" to "Differences", "go-effects" to "Effects waiting", "go-speed" to "Speed test (p50 / p95)"),
     )
 
     /**
@@ -131,6 +131,7 @@ class DiagnosticsActivity : BaseActivity() {
         toast("Running the speed test…")
         val app = applicationContext
         Thread {
+            runCatching { (GoCore.go as? GoCoreOnPhone)?.load() } // so Last load says how long it took
             val kind = if (GoCoreOnPhone.debuggable(app)) "debug build" else "release build"
             val text = try {
                 "On a $kind:\n" + GoBench.run { step -> speedRunning = "Running… $step of ${GoBench.STEPS}" }.joinToString("\n") { it.describe() }
@@ -212,6 +213,9 @@ class DiagnosticsActivity : BaseActivity() {
         set("go-speed", speedRunning ?: GoCoreLog.speed(this) ?: speedLast ?: "Not run")
         val alarms = GoCoreLog.alarms(this).take(3)
         set("go-alarms", if (alarms.isEmpty()) "None yet" else alarms.joinToString("\n") { AlarmTiming.describe(it) })
+        val effects = runCatching { Effects.all(Db.get(this).core) }.getOrDefault(emptyList())
+        set("go-effects", if (effects.isEmpty()) "None" else "${effects.size}" +
+            effects.count { it.failures > 0 }.let { if (it > 0) ", $it failed (last: ${effects.first { e -> e.failures > 0 }.let { e -> "${e.kind} ${e.key}" }})" else "" })
         val diffs = GoCoreLog.differences(this)
         set("go-differences", if (diffs.isEmpty()) "None" else
             "${diffs.size}${if (diffs.size >= GoCoreLog.KEEP) "+" else ""}, last: " + diffs[0].let {

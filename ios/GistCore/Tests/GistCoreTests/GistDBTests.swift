@@ -40,6 +40,7 @@ final class GistDBTests: XCTestCase {
             try db.exec("ALTER TABLE checkin DROP COLUMN note_id")
             try db.exec("ALTER TABLE checkin DROP COLUMN is_note")
             try db.exec("DROP TABLE comment")
+            try db.exec("DROP TABLE pending_effect")
             try db.exec("PRAGMA user_version = 1")
         }
         var task = Checkin(id: "t", name: "Wash", times: [])
@@ -56,6 +57,7 @@ final class GistDBTests: XCTestCase {
         do {
             let db = try open()
             try db.exec("DROP TABLE comment")
+            try db.exec("DROP TABLE pending_effect")
             try db.exec("PRAGMA user_version = 2")
         }
         let db = try open()
@@ -65,6 +67,17 @@ final class GistDBTests: XCTestCase {
         let comments = Comments(db: db)
         let c = try XCTUnwrap(comments.add("c", "Nice"))
         XCTAssertEqual(comments.get(c.id)?.text, "Nice")
+    }
+
+    func testAVersion3DatabaseGetsEffects() throws {
+        do {
+            let db = try open()
+            try db.exec("DROP TABLE pending_effect")
+            try db.exec("PRAGMA user_version = 3")
+        }
+        let db = try open()
+        XCTAssertEqual(db.query("PRAGMA user_version").first?.int("user_version"), GistDB.version)
+        XCTAssertTrue(db.query("SELECT name FROM sqlite_master WHERE type = 'table'").map { $0.str("name") }.contains("pending_effect"))
     }
 
     func testANewDatabaseHasTheFirstProfile() throws {

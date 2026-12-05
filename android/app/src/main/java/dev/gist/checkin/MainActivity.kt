@@ -65,6 +65,7 @@ class MainActivity : BaseActivity() {
         // An unanswered alarm always takes priority, whichever profile it's from (it's
         // answered in its own profile; you stay on this one).
         store.prunePending()
+        PhoneEffects.runAll(this)
         if (Profiles.withAlarm(this, profileId) != null) startActivity(CheckinActivity.alarmIntent(this))
         render()
         Connections.syncInBackground(this) { render() } // what connections share with you
