@@ -19,6 +19,9 @@ import java.util.UUID
  *  "w": when it last changed, while syncing your devices.) See [ResultRows].
  */
 class Store(private val db: GistDb, val profile: String, private val clock: Clock = Clock.SYSTEM) {
+    /** The database it keeps the profile in (for calls on the database that span several parts). */
+    internal val database: GistDb get() = db
+
     private val prefs = db.prefs(profile, PREFS)
     private val lock get() = db.sql.lock
 

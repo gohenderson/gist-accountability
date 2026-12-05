@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"strings"
 
+	"gist.dev/core/backup"
 	"gist.dev/core/checkins"
 	"gist.dev/core/comments"
 	"gist.dev/core/dbx"
@@ -58,12 +59,19 @@ type args struct {
 	Deleted  [][2]json.RawMessage `json:"deleted"`
 	// settings.load and settings.commit.
 	// profiles.* and state.*: a profile's id and name, a device-wide key and value.
-	ProfileID string      `json:"profileId"`
-	Key       string      `json:"key"`
-	Value     *string     `json:"value"`
-	NS        string      `json:"ns"`
-	Clear     bool        `json:"clear"`
-	Puts      []settingAt `json:"puts"`
+	ProfileID string  `json:"profileId"`
+	Key       string  `json:"key"`
+	Value     *string `json:"value"`
+	// backup.*: what to export or import, the file's JSON and its check-ins.
+	Choices    []backup.Choice       `json:"choices"`
+	ExportedAt string                `json:"exportedAt"`
+	Root       json.RawMessage       `json:"root"`
+	File       []json.RawMessage     `json:"file"`
+	Local      []json.RawMessage     `json:"local"`
+	Imports    []backup.ImportChoice `json:"imports"`
+	NS         string                `json:"ns"`
+	Clear      bool                  `json:"clear"`
+	Puts       []settingAt           `json:"puts"`
 }
 
 // settingAt is one setting change: a type and value, or no type to remove the key.
@@ -164,6 +172,31 @@ var Calls = []string{
 	"checkins.save", "settings.load", "settings.commit",
 	"profiles.all", "profiles.add", "profiles.rename", "profiles.delete", "profiles.current", "profiles.setCurrent",
 	"state.get", "state.set",
+	"backup.export", "backup.parse", "backup.plan",
+}
+
+func parseAll(call string, raws []json.RawMessage) ([]model.Checkin, error) {
+	out := make([]model.Checkin, 0, len(raws))
+	for i, raw := range raws {
+		c, err := model.Parse(raw, newID)
+		if err != nil {
+			return nil, invalid("%s: check-in %d: %v", call, i, err)
+		}
+		out = append(out, c)
+	}
+	return out, nil
+}
+
+func encodeAll(list []model.Checkin) ([]json.RawMessage, error) {
+	out := make([]json.RawMessage, 0, len(list))
+	for _, c := range list {
+		b, err := model.Encode(c)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, b)
+	}
+	return out, nil
 }
 
 // deviceWide calls aren't about one profile (no "profile" argument).
@@ -308,6 +341,33 @@ func Run(db dbx.DB, req []byte) ([]byte, error) {
 		if errors.As(err, &bad) {
 			return nil, invalid("%v", err)
 		}
+	case "backup.export":
+		b, e := backup.Export(db, p, a.Choices, a.MyName, a.ExportedAt)
+		if e != nil {
+			return nil, e
+		}
+		return b, nil
+	case "backup.parse":
+		c, problem, detail := backup.Parse(a.Root, newID)
+		if problem != "" {
+			out = map[string]string{"problem": string(problem), "detail": detail}
+			break
+		}
+		list, e := encodeAll(c.Checkins)
+		if e != nil {
+			return nil, e
+		}
+		out = map[string]any{"checkins": list, "entries": c.Entries, "comments": c.Comments}
+	case "backup.plan":
+		local, e := parseAll(r.Call, a.Local)
+		if e != nil {
+			return nil, e
+		}
+		file, e := parseAll(r.Call, a.File)
+		if e != nil {
+			return nil, e
+		}
+		out = backup.Plan(local, file, a.Imports, a.NewIDs)
 	case "pending.read":
 		out, err = checkins.ReadPending(db, p)
 	case "pending.write":
