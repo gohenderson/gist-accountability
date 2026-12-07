@@ -5,7 +5,7 @@ buildscript {
         // AGP 9 compiles Kotlin itself, with the Kotlin Gradle plugin it finds here. Its own is
         // 2.2.10, which has GHSA-r937-wjx7-w2jp (unsafe deserialization in the build cache), so
         // this asks for a newer one. :core's org.jetbrains.kotlin.jvm uses it too.
-        classpath("org.jetbrains.kotlin:kotlin-gradle-plugin:2.4.21")
+        classpath("org.jetbrains.kotlin:kotlin-gradle-plugin:2.5.0")
 
         // Libraries AGP brings in at versions with known vulnerabilities (Security report).
         // Raise them past the fixed version; drop a line once AGP ships a fixed one itself.
