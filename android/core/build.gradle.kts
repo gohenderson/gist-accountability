@@ -30,5 +30,5 @@ dependencies {
     testImplementation("org.json:json:20260814")
     testImplementation("junit:junit:4.13.2")
     // A desktop SQLite for the database tests (the phone uses Android's).
-    testImplementation("org.xerial:sqlite-jdbc:3.53.4.0")
+    testImplementation("org.xerial:sqlite-jdbc:3.54.1.0")
 }
