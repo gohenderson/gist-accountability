@@ -126,7 +126,7 @@ jobs:
           name: syncthing-ios
           path: ios/Syncthing/build
           if-no-files-found: error
-          retention-days: 7
+          retention-days: 3
 
   build:
     name: Build, unit tests (iOS)
@@ -231,7 +231,7 @@ jobs:
           name: ios-logs
           path: build-logs/
           if-no-files-found: ignore
-          retention-days: 14
+          retention-days: 5
 
   ui:
     name: UI tests (simulator)
@@ -310,4 +310,4 @@ jobs:
           name: ios-ui-test-results
           path: build-logs/
           if-no-files-found: ignore
-          retention-days: 14
+          retention-days: 5
