@@ -146,7 +146,7 @@ jobs:
           name: ios-release-logs
           path: build-logs/
           if-no-files-found: ignore
-          retention-days: 14
+          retention-days: 5
 
       - name: Check and name it
         env:

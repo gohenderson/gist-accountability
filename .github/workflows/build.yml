@@ -133,7 +133,7 @@ jobs:
           name: syncthing-native
           path: android/syncthing
           if-no-files-found: error
-          retention-days: 7
+          retention-days: 3
 
   build:
     name: Build, unit tests, lint
@@ -263,7 +263,7 @@ jobs:
           name: gist-debug-apk
           path: android/app/build/outputs/apk/debug/*.apk
           if-no-files-found: warn
-          retention-days: 14
+          retention-days: 3
 
       - name: Upload logs and reports
 
@@ -280,7 +280,7 @@ jobs:
             android/core/build/test-results/
             android/build/reports/
           if-no-files-found: ignore
-          retention-days: 14
+          retention-days: 5
 
       - name: Report failure
         if: failure()
@@ -354,7 +354,7 @@ jobs:
             android/app/build/reports/androidTests/
             android/app/build/outputs/androidTest-results/
           if-no-files-found: ignore
-          retention-days: 14
+          retention-days: 5
 
       - name: Report failure
         if: failure()
@@ -425,4 +425,4 @@ jobs:
             android/app/build/reports/androidTests/
             android/app/build/outputs/androidTest-results/
           if-no-files-found: ignore
-          retention-days: 14
+          retention-days: 5

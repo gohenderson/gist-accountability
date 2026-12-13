@@ -219,7 +219,7 @@ jobs:
             app/build/reports/
             build/reports/
           if-no-files-found: ignore
-          retention-days: 30
+          retention-days: 7
 
       - name: Clean up keystore
         if: always()

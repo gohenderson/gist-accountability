@@ -96,7 +96,7 @@ jobs:
           name: screenshots
           path: screenshots/*.png
           if-no-files-found: warn
-          retention-days: 30
+          retention-days: 7
 
       - name: Attach to release
         if: env.TAG != ''
@@ -160,7 +160,7 @@ jobs:
             build-logs/
             ${{ env.ANDROID_DIR }}/app/build/reports/
           if-no-files-found: ignore
-          retention-days: 14
+          retention-days: 5
 
       - name: Report failure
         if: failure()
