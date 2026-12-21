@@ -165,7 +165,7 @@ jobs:
         run: xcodegen generate
 
       - name: Initialize CodeQL (Swift)
-        uses: github/codeql-action/init@915412ff23e8b7659517e607487dbeae018f2934 # v4
+        uses: github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4
         with:
           languages: swift
           build-mode: manual
@@ -195,7 +195,7 @@ jobs:
           { echo "### App build failed"; echo '```'; grep -E "error:" "$log" | sort -u | head -n 60; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
 
       - name: CodeQL analysis (Swift)
-        uses: github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934 # v4
+        uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4
         with:
           category: "/language:swift"
 
