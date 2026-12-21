@@ -25,9 +25,9 @@ dependencies {
     // SnakeYAML Engine (Apache-2.0), the YAML 1.2 parser/emitter for backup files.
     implementation("org.snakeyaml:snakeyaml-engine:3.2")
     // org.json: Android has its own, so the app gets that one; only the tests bring this.
-    compileOnly("org.json:json:20260814")
+    compileOnly("org.json:json:20261213")
 
-    testImplementation("org.json:json:20260814")
+    testImplementation("org.json:json:20261213")
     testImplementation("junit:junit:4.13.2")
     // A desktop SQLite for the database tests (the phone uses Android's).
     testImplementation("org.xerial:sqlite-jdbc:3.53.4.0")
