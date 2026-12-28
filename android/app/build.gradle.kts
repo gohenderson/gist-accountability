@@ -109,7 +109,7 @@ dependencies {
     implementation(project(":core"))
     // A small pure-Java library, no network access, no Google Play services: ZXing's barcode
     // decoder (Apache-2.0, https://github.com/zxing/zxing) for scanning.
-    implementation("com.google.zxing:core:3.5.4")
+    implementation("com.google.zxing:core:3.6.0")
     // Syncthing (MPL-2.0, https://syncthing.net) with Gist's bridge, for automatic connections:
     // gomobile's library (libgojni.so and its Java), built from Syncthing's source by CI.
     if (hasSyncthing) implementation(files(syncthingAar))
